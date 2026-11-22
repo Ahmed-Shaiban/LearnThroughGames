@@ -244,6 +244,19 @@
             "required": ["kind", "name", "amount"],
             "additionalProperties": false
           }
+        },
+        "learnMore": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "body": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "body"],
+          "additionalProperties": false
         }
       },
       "required": ["type", "challengeId", "correct", "correctAnswer", "explanation", "rewards"],
