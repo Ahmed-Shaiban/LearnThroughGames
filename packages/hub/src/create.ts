@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { Pack } from '@game-learning/content';
+import { Pack } from '@game-learning/content/fs';
 import { DeathRecovery, Engine } from '@game-learning/core';
 import { configDir } from '@game-learning/protocol/discovery';
 import { FileProgressStore } from './progress-store.ts';

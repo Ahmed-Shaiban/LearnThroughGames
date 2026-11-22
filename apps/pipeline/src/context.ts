@@ -1,4 +1,5 @@
-import { Pack, type PackManifest } from '@game-learning/content';
+import type { PackManifest } from '@game-learning/content';
+import { Pack } from '@game-learning/content/fs';
 import type { LlmProvider } from '@game-learning/providers';
 
 export interface StepContext {

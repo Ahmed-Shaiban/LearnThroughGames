@@ -94,6 +94,21 @@ Apply it **on the game's main thread**, then answer:
 
 Screens say hello with `"role": "client"` and a `client` object instead of `integration`/`game`. They receive `state`, `challenge`, `feedback` and `reward` messages, and send `answer` and `dismiss`. The answer to a question never reaches a screen before the player answers.
 
+## 6. Surfaces and other devices
+
+Any screen can say what it is, so the hub can adapt (all optional):
+
+```json
+"surface": { "kind": "phone", "input": ["touch"], "audio": true, "lineLength": 32 }
+```
+
+`kind`: `overlay`, `phone`, `tablet`, `tv`, `web`, `terminal`, `in-game`. `input`: `keyboard`, `mouse`, `touch`, `controller`, `voice`.
+
+- **Screens** put it in their hello (`"surface": …` next to `client`).
+- **Games that can show questions in their own UI** put it in `capabilities.surface`. They then receive `challenge`, `feedback` and `reward` like a screen, and may send `answer` and `dismiss`. A game without `capabilities.surface` that sends an answer gets a `bad-message` error.
+
+This is how console players can learn inside a game (for example through a Minecraft Bedrock server). See [PLATFORMS.md](PLATFORMS.md).
+
 ## Versioning
 
 Within v1, changes only add optional fields and new message types. A breaking change means protocol `2`, and the hub will speak both for a while.

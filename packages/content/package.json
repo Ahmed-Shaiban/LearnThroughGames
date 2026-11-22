@@ -6,7 +6,8 @@
   "description": "Content pack format: schemas, loader and validator",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./fs": "./src/fs.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

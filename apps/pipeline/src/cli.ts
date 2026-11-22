@@ -1,7 +1,7 @@
 #!/usr/bin/env -S npx tsx
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { Pack } from '@game-learning/content';
+import { Pack } from '@game-learning/content/fs';
 import { GeminiProvider, geminiKeysFromEnv, type LlmProvider } from '@game-learning/providers';
 import { Command } from 'commander';
 import type { StepContext } from './context.ts';

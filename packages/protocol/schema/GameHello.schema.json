@@ -71,6 +71,34 @@
             "pattern": "^([a-z0-9-]+:)?[a-z0-9-]+(\\.[a-z0-9-]+)*$"
           },
           "description": "Effect names this integration can apply"
+        },
+        "surface": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["overlay", "phone", "tablet", "tv", "web", "terminal", "in-game"]
+            },
+            "input": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["keyboard", "mouse", "touch", "controller", "voice"]
+              },
+              "description": "Ways the player can answer here"
+            },
+            "audio": {
+              "description": "Can play sound",
+              "type": "boolean"
+            },
+            "lineLength": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["kind", "input"],
+          "additionalProperties": false
         }
       },
       "required": ["events", "effects"],

@@ -41,6 +41,33 @@ export const StandardEffects = {
   messageShow: 'message.show',
 } as const;
 
+// ─── Devices and surfaces ───────────────────────────────────────────────────────
+// The protocol does not assume a PC. A "surface" is anything that shows questions:
+// a PC overlay, a phone page, a TV app, or the game's own UI (for example a console
+// player in a Minecraft Bedrock server). See docs/PLATFORMS.md.
+
+/** How a player can answer on a surface. */
+export const InputKind = z.enum(['keyboard', 'mouse', 'touch', 'controller', 'voice']);
+
+export const SurfaceKind = z.enum([
+  'overlay',
+  'phone',
+  'tablet',
+  'tv',
+  'web',
+  'terminal',
+  'in-game',
+]);
+
+/** What a surface can do, so the hub can adapt (shorter text, no audio, controller hints…). */
+export const SurfaceInfo = z.object({
+  kind: SurfaceKind,
+  input: z.array(InputKind).describe('Ways the player can answer here'),
+  audio: z.boolean().optional().describe('Can play sound'),
+  /** Roughly how many characters fit on one line; omit if unknown. */
+  lineLength: z.number().int().positive().optional(),
+});
+
 // ─── Handshake ─────────────────────────────────────────────────────────────────
 
 export const GameHello = z.object({
@@ -58,6 +85,12 @@ export const GameHello = z.object({
   capabilities: z.object({
     events: z.array(Name).describe('Event names this integration can send'),
     effects: z.array(Name).describe('Effect names this integration can apply'),
+    /**
+     * Set when the game can show questions in its own UI and send the answers back.
+     * The hub then sends it "challenge", "feedback" and "reward" like any screen.
+     * This is how players on consoles or phones can learn inside the game.
+     */
+    surface: SurfaceInfo.optional(),
   }),
 });
 
@@ -69,6 +102,8 @@ export const ClientHello = z.object({
   client: z.object({ id: Id, name: z.string(), version: z.string() }),
   /** BCP 47 language the client prefers for UI text, e.g. "ar". */
   language: z.string().optional(),
+  /** What this screen is and how the player answers on it. Older clients omit it. */
+  surface: SurfaceInfo.optional(),
 });
 
 export const Hello = z.discriminatedUnion('role', [GameHello, ClientHello]);
@@ -181,8 +216,20 @@ export const StateMessage = z.object({
 
 // ─── Unions per direction ─────────────────────────────────────────────────────
 
-export const GameToHub = z.discriminatedUnion('type', [GameEvent, EffectResult]);
-export const HubToGame = z.discriminatedUnion('type', [Welcome, ErrorMessage, Effect]);
+export const GameToHub = z.discriminatedUnion('type', [
+  GameEvent,
+  EffectResult,
+  AnswerMessage, // only from games that declared a surface
+  DismissMessage,
+]);
+export const HubToGame = z.discriminatedUnion('type', [
+  Welcome,
+  ErrorMessage,
+  Effect,
+  ChallengeMessage, // only to games that declared a surface
+  FeedbackMessage,
+  RewardMessage,
+]);
 export const ClientToHub = z.discriminatedUnion('type', [AnswerMessage, DismissMessage]);
 export const HubToClient = z.discriminatedUnion('type', [
   Welcome,
@@ -196,6 +243,8 @@ export const HubToClient = z.discriminatedUnion('type', [
 export type GameHello = z.infer<typeof GameHello>;
 export type ClientHello = z.infer<typeof ClientHello>;
 export type Hello = z.infer<typeof Hello>;
+export type InputKind = z.infer<typeof InputKind>;
+export type SurfaceInfo = z.infer<typeof SurfaceInfo>;
 export type Welcome = z.infer<typeof Welcome>;
 export type ErrorMessage = z.infer<typeof ErrorMessage>;
 export type GameEvent = z.infer<typeof GameEvent>;

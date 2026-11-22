@@ -133,6 +133,7 @@ Let people who are not developers try it.
 - An AI tutor that explains a wrong answer in conversation.
 - A community pack library.
 - macOS and Linux; new games such as Hollow Knight: Silksong.
+- Consoles and phones through the routes in [PLATFORMS.md](PLATFORMS.md) (phone companion, Minecraft Bedrock server, Android overlay). The foundations are already in place.
 
 ---
 

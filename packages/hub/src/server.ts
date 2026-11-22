@@ -17,6 +17,11 @@ export interface HubOptions {
   engine: Engine;
   /** 0 picks a free port. */
   port: number;
+  /**
+   * Network interface to listen on. Keep the default (this computer only). Other devices
+   * (phones, a console-facing game server) need LAN pairing first: see docs/PLATFORMS.md.
+   */
+  host?: string;
   /** Defaults to a fresh random token. */
   token?: string;
   /** Browser origins allowed to connect (e.g. the desktop app's renderer). Mods send no Origin. */
@@ -27,12 +32,15 @@ export interface HubOptions {
 }
 
 type Peer =
-  | { role: 'game'; socket: WebSocket; integrationId: string }
+  | { role: 'game'; socket: WebSocket; integrationId: string; showsChallenges: boolean }
   | { role: 'client'; socket: WebSocket };
 
 const HELLO_TIMEOUT_MS = 5_000;
 
-/** The hub: accepts games and clients over WebSocket on 127.0.0.1 and runs the engine. */
+/**
+ * The hub: accepts games and screens over WebSocket and runs the engine.
+ * It is platform-neutral: a "screen" can be a PC overlay, a phone page, or a game's own UI.
+ */
 export class Hub {
   readonly token: string;
   readonly #options: HubOptions;
@@ -56,7 +64,7 @@ export class Hub {
   async start(): Promise<void> {
     const allowed = new Set(this.#options.allowedOrigins ?? []);
     const server = new WebSocketServer({
-      host: '127.0.0.1',
+      host: this.#options.host ?? '127.0.0.1',
       port: this.#options.port,
       maxPayload: 64 * 1024,
       verifyClient: ({ origin }: { origin: string | undefined }) => !origin || allowed.has(origin),
@@ -115,7 +123,12 @@ export class Hub {
 
       if (hello.data.role === 'game') {
         const integrationId = hello.data.integration.id;
-        const peer: Peer = { role: 'game', socket, integrationId };
+        const peer: Peer = {
+          role: 'game',
+          socket,
+          integrationId,
+          showsChallenges: hello.data.capabilities.surface !== undefined,
+        };
         this.#peers.add(peer);
         send(socket, welcome);
         this.#log(
@@ -144,12 +157,19 @@ export class Hub {
     const message = GameToHub.safeParse(parse(raw));
     if (!message.success) return send(peer.socket, badMessage(message.error.message));
     const { engine } = this.#options;
-    if (message.data.type === 'event') {
-      this.#log(`hub: event ${message.data.name} from ${peer.integrationId}`);
-      this.#dispatch(engine.handleGameEvent(peer.integrationId, message.data));
+    const data = message.data;
+    if (data.type === 'event') {
+      this.#log(`hub: event ${data.name} from ${peer.integrationId}`);
+      this.#dispatch(engine.handleGameEvent(peer.integrationId, data));
+    } else if (data.type === 'effect.result') {
+      this.#log(`hub: effect ${data.effectId} ${data.status}`);
+      this.#dispatch(engine.handleEffectResult(data));
+    } else if (!peer.showsChallenges) {
+      send(peer.socket, badMessage('Answers need a "surface" in the hello capabilities'));
+    } else if (data.type === 'answer') {
+      this.#dispatch(engine.handleAnswer(data));
     } else {
-      this.#log(`hub: effect ${message.data.effectId} ${message.data.status}`);
-      this.#dispatch(engine.handleEffectResult(message.data));
+      this.#dispatch(engine.handleDismiss(data.challengeId));
     }
   }
 
@@ -173,6 +193,15 @@ export class Hub {
         this.#log(`hub: asking the game for ${m.name} ${JSON.stringify(m.params)}`);
       for (const peer of this.#peers) {
         if (item.to === 'clients' && peer.role === 'client') send(peer.socket, item.message);
+        // Games with their own UI (e.g. a console game server) get questions like a screen.
+        if (
+          item.to === 'clients' &&
+          peer.role === 'game' &&
+          peer.showsChallenges &&
+          isForSurface(item.message)
+        ) {
+          send(peer.socket, item.message);
+        }
         if (
           item.to === 'game' &&
           peer.role === 'game' &&
@@ -193,6 +222,12 @@ export class Hub {
     send(socket, { type: 'error', code, message });
     socket.close(4001, code);
   }
+}
+
+function isForSurface(
+  m: HubToClient,
+): m is Extract<HubToClient, { type: 'challenge' | 'feedback' | 'reward' }> {
+  return m.type === 'challenge' || m.type === 'feedback' || m.type === 'reward';
 }
 
 function parse(raw: unknown): unknown {

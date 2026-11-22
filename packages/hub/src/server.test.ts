@@ -111,4 +111,35 @@ describe('Hub', () => {
     await app.next('welcome');
     app.socket.close();
   });
+
+  it('lets a game with its own UI (e.g. a console game server) show and answer questions', async () => {
+    const h = await startHub();
+    const game = await connect(h, {
+      ...gameHello,
+      capabilities: {
+        ...gameHello.capabilities,
+        surface: { kind: 'in-game', input: ['controller'] },
+      },
+    });
+    await game.next('welcome');
+    game.send({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() });
+    const challenge = (await game.next('challenge')) as { id: string };
+    game.send({
+      type: 'answer',
+      challengeId: challenge.id,
+      answer: { kind: 'boolean', value: true },
+    });
+    expect(await game.next('feedback')).toMatchObject({ correct: true });
+    expect(await game.next('effect')).toMatchObject({ name: 'currency.grant' });
+    game.socket.close();
+  });
+
+  it('refuses answers from a game that did not declare a surface', async () => {
+    const h = await startHub();
+    const game = await connect(h, gameHello);
+    await game.next('welcome');
+    game.send({ type: 'answer', challengeId: 'x', answer: { kind: 'boolean', value: true } });
+    expect(await game.next('error')).toMatchObject({ code: 'bad-message' });
+    game.socket.close();
+  });
 });

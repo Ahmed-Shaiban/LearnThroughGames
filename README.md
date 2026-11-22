@@ -17,6 +17,7 @@ You keep playing your game (Hollow Knight first; Minecraft, Terraria… later). 
 | [CONTENT-FORMAT.md](docs/CONTENT-FORMAT.md) | How study material is stored                              |
 | [IDEAS.md](docs/IDEAS.md)                   | Every idea, scored and placed in V1, V2 or V3             |
 | [PRIVACY.md](docs/PRIVACY.md)               | What stays on the PC and what is sent                     |
+| [PLATFORMS.md](docs/PLATFORMS.md)           | PC today; how consoles and phones can be added later      |
 | [adr/](docs/adr/)                           | Big decisions and why                                     |
 
 ## How it fits together
