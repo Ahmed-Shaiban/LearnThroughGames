@@ -1,5 +1,6 @@
 import { Question } from '@game-learning/content';
 import { z } from 'zod';
+import { balanceAnswers } from '../balance.ts';
 import { audienceText, type StepContext, selectedUnits } from '../context.ts';
 import { factsAsText, QUESTIONS_SYSTEM } from '../prompts.ts';
 import { renderLesson } from '../render.ts';
@@ -62,7 +63,9 @@ export async function questions(ctx: StepContext): Promise<void> {
           `questions: ${source.id} facts without a question: ${untested.map((f) => f.id).join(', ')}`,
         );
       }
-      all = [...all.filter((q) => !q.id.startsWith(prefix)), ...lessonQuestions];
+      // Models put the right answer first too often; spread it over the positions.
+      const balanced = balanceAnswers(lessonQuestions).questions;
+      all = [...all.filter((q) => !q.id.startsWith(prefix)), ...balanced];
       await ctx.pack.writeQuestions(all);
       ctx.log(`questions: ${source.id} → ${lessonQuestions.length} questions`);
     }

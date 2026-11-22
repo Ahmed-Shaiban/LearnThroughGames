@@ -13,6 +13,7 @@ import {
 import { Command } from 'commander';
 import { laddersFromEnv, type StepContext } from './context.ts';
 import { audio } from './steps/audio.ts';
+import { balance } from './steps/balance.ts';
 import { check } from './steps/check.ts';
 import { facts } from './steps/facts.ts';
 import { questions } from './steps/questions.ts';
@@ -20,8 +21,8 @@ import { read } from './steps/read.ts';
 import { rework } from './steps/rework.ts';
 import { verify } from './steps/verify.ts';
 
-// `all` runs them in this order. `audio` needs a text-to-speech model; `check` is offline.
-const STEPS = { read, facts, rework, verify, questions, audio, check } as const;
+// `all` runs them in this order. `audio` needs a text-to-speech model; `balance` and `check` are offline.
+const STEPS = { read, facts, rework, verify, questions, balance, audio, check } as const;
 type StepName = keyof typeof STEPS;
 
 loadEnv();

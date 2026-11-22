@@ -1,4 +1,5 @@
 import type { CoverageReport } from '@game-learning/content';
+import { answerPositions } from '../balance.ts';
 import type { StepContext } from '../context.ts';
 import { renderLesson } from '../render.ts';
 
@@ -57,5 +58,12 @@ export async function check(ctx: StepContext): Promise<CoverageReport> {
     ctx.log(`check: not taught: ${report.missingFactIds.join(', ')}`);
   if (untested.length) ctx.log(`check: not tested: ${untested.join(', ')}`);
   if (unknown.length) ctx.log(`check: unknown fact ids: ${unknown.join(', ')}`);
+  const positions = answerPositions(questions);
+  const top = Math.max(0, ...positions);
+  if (questions.filter((q) => q.type === 'multiple-choice').length >= 8 && top > 0.5) {
+    ctx.log(
+      `check: warning: ${Math.round(top * 100)}% of right answers are choice ${positions.indexOf(top) + 1}; run "balance"`,
+    );
+  }
   return report;
 }

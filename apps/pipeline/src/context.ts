@@ -65,7 +65,17 @@ export function audienceText(m: PackManifest): string {
     m.audience.grade ? `grade ${m.audience.grade} students` : 'students',
     m.audience.ageRange ? `aged ${m.audience.ageRange}` : '',
   ];
-  return `${parts.filter(Boolean).join(' ')}, studying ${m.subject}, language "${m.language}"`;
+  // Name the language explicitly: weaker models otherwise copy the Arabic example in the prompts.
+  return `${parts.filter(Boolean).join(' ')}, studying ${m.subject}. Write everything in ${languageName(m.language)} (language code "${m.language}"), never in another language`;
+}
+
+/** "en" → "English", "ar" → "Arabic"; falls back to the code. */
+export function languageName(code: string): string {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
 }
 
 export { Pack };

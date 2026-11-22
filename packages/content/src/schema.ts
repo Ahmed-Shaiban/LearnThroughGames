@@ -42,9 +42,12 @@ export const PackManifest = z.object({
   source: z.object({
     title: z.string(),
     publisher: z.string().optional(),
-    /** Path to the source file, relative to the pack folder or absolute. Never committed. */
+    /**
+     * Path to the source: a PDF book, or notes as Markdown / text (.md, .txt; each `## ` section
+     * is one page). Relative to the pack folder or absolute. Copyrighted books are never committed.
+     */
     file: z.string().optional(),
-    /** PDF page number = printed page number + pageOffset. */
+    /** PDF page number = printed page number + pageOffset (PDF only). */
     pageOffset: z.number().int().default(0),
   }),
   license: z.string().optional(),

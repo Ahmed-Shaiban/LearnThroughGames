@@ -1,14 +1,22 @@
+import { readFile } from 'node:fs/promises';
 import { SourcePage } from '@game-learning/content';
 import { z } from 'zod';
 import { range, type StepContext, selectedUnits } from '../context.ts';
+import { isTextSource, splitNotes } from '../notes.ts';
 import { PdfSource } from '../pdf.ts';
 import { READ_SYSTEM } from '../prompts.ts';
 
 const BATCH = 4;
 
-/** Step 1: transcribe every page of the selected units from the page images. */
+/**
+ * Step 1: turn the source into `source/pNNN.json` pages.
+ * - Notes (.md, .txt): split into pages without AI (see splitNotes).
+ * - PDF: transcribe every page of the selected units from the page images.
+ */
 export async function read(ctx: StepContext): Promise<void> {
-  const pdf = await PdfSource.open(await ctx.pack.sourceFile());
+  const file = await ctx.pack.sourceFile();
+  if (isTextSource(file)) return readNotes(ctx, file);
+  const pdf = await PdfSource.open(file);
   const offset = ctx.manifest.source.pageOffset;
   const pages = selectedUnits(ctx).flatMap((u) => [
     ...u.lessons.flatMap((l) => range(l.pages)),
@@ -45,5 +53,18 @@ export async function read(ctx: StepContext): Promise<void> {
       );
     }
     ctx.log(`read: pages ${batch.join(', ')} done`);
+  }
+}
+
+/** Notes are already text: each `## ` section becomes one page. No AI call, so it always reruns. */
+async function readNotes(ctx: StepContext, file: string): Promise<void> {
+  const pages = splitNotes(await readFile(file, 'utf8'));
+  for (const page of pages) await ctx.pack.writeSourcePage(page);
+  ctx.log(`read: ${pages.length} pages from notes (one per "## " section)`);
+  const last = Math.max(0, ...ctx.manifest.units.flatMap((u) => u.lessons.map((l) => l.pages[1])));
+  if (last > pages.length) {
+    ctx.log(
+      `read: warning: lessons point at page ${last}, but the notes have only ${pages.length}`,
+    );
   }
 }
