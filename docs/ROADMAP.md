@@ -23,7 +23,7 @@ Ideas are judged in [IDEAS.md](IDEAS.md) before they get a version.
 | Architecture, protocol v1, CI                                                    | ✅ Done                                                       |
 | Hub + engine (death questions, spaced repetition, rewards confirmed by the game) | ✅ Done, tested                                               |
 | Overlay on top of the game (Arabic + English, number keys)                       | ✅ Works with the simulator                                   |
-| Hollow Knight mod (deaths, bench rests, Geo, health)                             | 🟡 Builds; first real in-game test pending                    |
+| Hollow Knight mod (deaths, bench rests, Geo, health)                             | ✅ Works in the real game (deaths, Geo); bench untested       |
 | Content pipeline (book → facts → lessons → questions)                            | 🟡 Built; one unit made, AI run on the free tier not finished |
 
 ---
