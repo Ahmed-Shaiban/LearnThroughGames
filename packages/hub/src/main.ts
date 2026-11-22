@@ -3,26 +3,32 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DEFAULT_PORT } from '@game-learning/protocol/discovery';
 import { createHub } from './create.ts';
+import { loadSettings } from './settings.ts';
 
 const { values } = parseArgs({
   allowPositionals: true,
   options: {
     pack: { type: 'string' },
     port: { type: 'string', default: String(DEFAULT_PORT) },
-    cooldown: { type: 'string', default: '30' },
+    cooldown: { type: 'string' },
   },
 });
 if (!values.pack) {
-  console.error('Usage: gl-hub --pack <content pack folder> [--port 47474] [--cooldown 30]');
+  console.error('Usage: gl-hub --pack <content pack folder> [--port 47474] [--cooldown <seconds>]');
   process.exit(2);
 }
 
 const log = (message: string) => console.log(`[${new Date().toLocaleTimeString()}] ${message}`);
+// Command-line flags win over settings.json.
+const settings = loadSettings(undefined, log);
 const running = await createHub({
   // pnpm runs scripts inside the package folder; resolve the path from where the user typed it.
   packDir: resolve(process.env.INIT_CWD ?? process.cwd(), values.pack),
   port: Number(values.port),
-  cooldownSeconds: Number(values.cooldown),
+  cooldownSeconds:
+    values.cooldown === undefined ? settings.cooldownSeconds : Number(values.cooldown),
+  currencyReward: settings.currencyReward,
+  rewardsInGame: settings.rewardsInGame,
   log,
 });
 log(`hub: studying "${running.manifest.title}" (${running.questions} questions)`);

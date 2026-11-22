@@ -1,8 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { createHub } from '@game-learning/hub';
+import { createHub, loadSettings, type Settings } from '@game-learning/hub';
 import { type Answer, HubToClient, PROTOCOL_VERSION } from '@game-learning/protocol';
-import { configDir, DEFAULT_PORT } from '@game-learning/protocol/discovery';
+import { DEFAULT_PORT } from '@game-learning/protocol/discovery';
 import { app, BrowserWindow, globalShortcut, ipcMain, screen } from 'electron';
 import WebSocket from 'ws';
 import { IPC } from '../shared/bridge.ts';
@@ -12,15 +12,11 @@ const log = (message: string) => console.log(`[${new Date().toLocaleTimeString()
 if (!app.requestSingleInstanceLock()) app.quit();
 
 /** Which content pack to study: --pack=<dir>, then GL_PACK, then settings.json, then the dev default. */
-function packDir(): string {
+function packDir(settings: Settings): string {
   const arg = process.argv.find((a) => a.startsWith('--pack='));
   if (arg) return resolve(arg.slice('--pack='.length));
   if (process.env.GL_PACK) return resolve(process.env.GL_PACK);
-  const settings = join(configDir(), 'settings.json');
-  if (existsSync(settings)) {
-    const value = (JSON.parse(readFileSync(settings, 'utf8')) as { packDir?: string }).packDir;
-    if (value) return value;
-  }
+  if (settings.packDir) return settings.packDir;
   // Development default: the maintainer's private pack if present, otherwise the public sample.
   const privatePack = resolve(app.getAppPath(), '../../content/private/yemen-g4-science-1');
   return existsSync(privatePack)
@@ -111,14 +107,22 @@ function setInteractive(overlay: BrowserWindow, interactive: boolean) {
 }
 
 app.whenReady().then(async () => {
-  const pack = packDir();
+  const settings = loadSettings(undefined, log);
+  const pack = packDir(settings);
   log(`studying pack: ${pack}`);
+  const hubOptions = {
+    packDir: pack,
+    cooldownSeconds: settings.cooldownSeconds,
+    currencyReward: settings.currencyReward,
+    rewardsInGame: settings.rewardsInGame,
+    log,
+  };
   let running: Awaited<ReturnType<typeof createHub>>;
   try {
-    running = await createHub({ packDir: pack, port: DEFAULT_PORT, log });
+    running = await createHub({ ...hubOptions, port: DEFAULT_PORT });
   } catch (error) {
     log(`port ${DEFAULT_PORT} busy or pack invalid (${String(error)}); trying a free port`);
-    running = await createHub({ packDir: pack, port: 0, log });
+    running = await createHub({ ...hubOptions, port: 0 });
   }
 
   const overlay = createOverlay();

@@ -12,6 +12,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   cooldownSeconds?: number;
   /** Geo (or other currency) granted for a right answer, when the game supports it. */
   currencyReward?: number;
+  /** When false, rewards stay in the companion (XP only). */
+  rewardsInGame?: boolean;
 }
 
 /** Wires a hub from a content pack with the default mechanics and rewards. */
@@ -27,7 +29,10 @@ export async function createHub(options: CreateHubOptions) {
     mechanics: [new DeathRecovery({ cooldownMs: (options.cooldownSeconds ?? 30) * 1000 })],
     rewards: {
       xpForCorrect: 10,
-      effects: [{ name: 'currency.grant', amount: options.currencyReward ?? 50 }],
+      effects:
+        options.rewardsInGame === false
+          ? []
+          : [{ name: 'currency.grant', amount: options.currencyReward ?? 50 }],
     },
   });
   const hub = new Hub({ ...options, engine });

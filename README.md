@@ -54,7 +54,19 @@ Then start Hollow Knight in **windowed or borderless** mode (the overlay cannot 
 
 Without the game: run `pnpm sim` in a second terminal and press `d` to "die".
 
-Choose the content pack with `--pack=<folder>`, the `GL_PACK` variable, or `packDir` in `%APPDATA%\game-learning\settings.json`.
+## Settings
+
+The app creates `%APPDATA%\game-learning\settings.json` on first start. Edit it and restart the app:
+
+| Setting           | Default | What it does                                       |
+| ----------------- | ------- | -------------------------------------------------- |
+| `cooldownSeconds` | `30`    | Minimum seconds between two questions after deaths |
+| `currencyReward`  | `50`    | Geo (in-game money) for a right answer             |
+| `rewardsInGame`   | `true`  | `false` keeps rewards in the companion (XP only)   |
+| `textScale`       | `1`     | Size of the question text (`1.5` = 50% bigger)     |
+| `packDir`         | (none)  | Folder of the content pack to study                |
+
+The pack can also be chosen with `--pack=<folder>` or the `GL_PACK` variable. If the file has a mistake, the app tells you in its log and uses the defaults.
 
 ## License
 
