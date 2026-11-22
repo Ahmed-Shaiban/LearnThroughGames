@@ -44,11 +44,49 @@ Have a new idea? Open an issue with the **Idea** template. We add it here after 
 
 ## Social
 
-| Idea                                                 | Value | Effort | Risk             | Verdict | Why                                                                                   |
-| ---------------------------------------------------- | ----- | ------ | ---------------- | ------- | ------------------------------------------------------------------------------------- |
-| Study raid (shared health and questions)             | 5     | 5      | High             | **V3**  | Needs networking between players' hubs; exciting, but only after single-player works. |
-| Archipelago "learning link" / learning-locked checks | 4     | 4      | Medium           | **V3**  | Great fit (the maintainer uses Archipelago), but heavy setup for players.             |
-| Leaderboards                                         | 3     | 4      | Server, fairness | **V3**  | Needs a server; must reward improvement, not only speed.                              |
+| Idea                                                           | Value | Effort | Risk                  | Verdict                        | Why                                                                                                    |
+| -------------------------------------------------------------- | ----- | ------ | --------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Study raid (shared health and questions)                       | 5     | 5      | High                  | **V3**                         | Needs networking between players' hubs; exciting, but only after single-player works.                  |
+| Archipelago "learning link" / learning-locked checks           | 4     | 4      | Medium                | **V3**                         | Great fit (the maintainer uses Archipelago), but heavy setup for players.                              |
+| Leaderboards                                                   | 3     | 4      | Server, fairness      | **V3**                         | Needs a server; must reward improvement, not only speed.                                               |
+| Study race: answer right to boost yourself or sabotage a rival | 5     | 4      | Frustration, cheating | **V3** (with study raids, #38) | Strong motivation, and the effect system already exists. Needs networking between hubs. Details below. |
+
+### Study race (race and sabotage)
+
+Two or more players play the same game at the same time and race to the same goal, for example beating a boss or reaching an area. Questions appear as usual (on death, and at intervals). A right answer gives a **power card**. The player uses it to speed themselves up (**boost**) or to slow a rival down (**sabotage**).
+
+**Examples in Hollow Knight**
+
+| Boosts (for me)                        | Sabotage (for a rival, short and visible)      |
+| -------------------------------------- | ---------------------------------------------- |
+| Geo, a health mask, full soul          | 10 seconds of darkness around the Knight       |
+| Short speed boost                      | Soul drained                                   |
+| A shield that blocks the next sabotage | Geo taken (moved to me: "steal")               |
+| Skip the next death cooldown           | Controls feel heavy (slower) for a few seconds |
+
+**More ideas to add to it**
+
+| Idea                                                                                                    | Why                                                                                                         |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Answer to defend:** when you are sabotaged, you get a question; a right answer cancels the sabotage   | Sabotage then makes the target learn too, and nobody feels helpless.                                        |
+| **Each player gets their own questions** (own pack, own FSRS level)                                     | A 4th grader can race an older friend fairly: each answers at their own level, so learning is the handicap. |
+| **Buzzer round:** sometimes everyone gets the same question; the first right answer wins a big card     | Quiz-show excitement; good for friends studying the same subject.                                           |
+| **Combo:** 3 right answers in a row upgrade the next card                                               | Rewards focus, not guessing (works with the V1 streak bonus).                                               |
+| **Catch-up:** the player behind gets stronger cards                                                     | Keeps the race close until the end, like Mario Kart items.                                                  |
+| **Teams (2 vs 2):** teammates share cards; one can play while the other only answers                    | Lets a parent or sibling join without playing the game.                                                     |
+| **Ghost race:** race a friend's recorded run (their time and answers) instead of racing live            | Works with weak or no internet: no need to be online at the same time.                                      |
+| **Cross-game race:** each player plays a different game; progress is measured as a percentage of a goal | The protocol is game-neutral, so one friend can play Hollow Knight while another plays Minecraft.           |
+| **End-of-race summary:** who won, plus the facts each player learned or missed                          | The learning stays visible after the fun.                                                                   |
+
+**Rules so it stays fun and fair**
+
+- Sabotage is short (5–15 seconds), shown on screen, and never kills directly or touches save files.
+- Wrong answers give nothing; they never hurt the player (the brief warns against punishing learners).
+- A short cooldown between cards, and a limit on how often one player can be targeted.
+- Answers are checked by the player's own hub; among friends that is trusted enough. Public races would need a server.
+- Opt-in, and off for children unless a parent turns it on.
+
+**How it fits the design:** the hub already sends effects and waits for the game to confirm them (`effect` / `effect.result`). A race adds a small relay between hubs (LAN first, then online), and lets an effect target another player. Each game integration declares which sabotage effects it supports. A good first version: 2 players on the same LAN, Hollow Knight only, 3 boosts and 3 sabotages, plus "answer to defend".
 
 ## Platform
 
