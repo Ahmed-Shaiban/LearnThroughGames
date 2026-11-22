@@ -10,13 +10,16 @@ const WORDS: Record<string, { numbers: string[]; trueFalse: string }> = {
   en: { numbers: ['One', 'Two', 'Three', 'Four'], trueFalse: 'True or false?' },
 };
 
-/** What is read aloud for a question: the prompt, then the numbered choices. */
+/**
+ * What is read aloud for a question: the prompt, a blank line, then one numbered choice per line.
+ * Line breaks mark pauses (a longer one after the question); voice providers turn them into gaps.
+ */
 export function speechText(question: Question, language: string): string {
   const words = WORDS[language.split('-')[0] ?? 'en'] ?? WORDS.en;
   if (!words) return question.prompt;
-  if (question.type === 'true-false') return `${question.prompt} ${words.trueFalse}`;
-  const choices = question.choices.map((c, i) => `${words.numbers[i] ?? i + 1}: ${c}.`).join(' ');
-  return `${question.prompt} ${choices}`;
+  if (question.type === 'true-false') return [question.prompt, '', words.trueFalse].join('\n');
+  const choices = question.choices.map((c, i) => `${words.numbers[i] ?? i + 1}: ${c}.`);
+  return [question.prompt, '', ...choices].join('\n');
 }
 
 /**

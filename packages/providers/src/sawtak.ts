@@ -7,13 +7,19 @@ export interface SawtakOptions {
   voice: string;
   /** Add Arabic diacritics before speaking, in the voice's dialect (default true: clearer for learners). */
   enhancePronunciation?: boolean;
+  /** Audio sample rate in Hz (default 48 000: clearer than 24 000). */
+  sampleRate?: number;
+  /** Model guidance strength, 0–10 (service default 2). Higher follows the text more strictly. */
+  cfgValue?: number;
+  /** Sampling randomness, 0–2 (service default 1). Lower is steadier, higher more expressive. */
+  temperature?: number;
   baseUrl?: string;
   log?: (message: string) => void;
   /** For tests. */
   fetch?: typeof fetch;
 }
 
-const SAMPLE_RATE = 24_000;
+const SAMPLE_RATE = 48_000;
 
 /**
  * Sawtak Arabi text-to-speech (https://sawtakarabi.ai/docs), an Arabic-first speech model with
@@ -37,9 +43,13 @@ export class SawtakProvider implements TtsProvider {
     const body = JSON.stringify({
       model: options.model ?? 'arabic-tts-1',
       voice: options.voice ?? this.#options.voice,
-      input: text,
+      input: withPauses(text),
       response_format: 'pcm',
-      sample_rate: SAMPLE_RATE,
+      sample_rate: this.#options.sampleRate ?? SAMPLE_RATE,
+      ...(this.#options.cfgValue === undefined ? {} : { cfg_value: this.#options.cfgValue }),
+      ...(this.#options.temperature === undefined
+        ? {}
+        : { temperature: this.#options.temperature }),
       enhance_pronunciation: this.#options.enhancePronunciation ?? true,
     });
     for (let attempt = 1; ; attempt++) {
@@ -68,8 +78,22 @@ export class SawtakProvider implements TtsProvider {
       const pcm = new Uint8Array(await response.arrayBuffer());
       if (pcm.length === 0)
         throw new Error(`Sawtak Arabi returned no audio (request ${requestId})`);
-      const rate = Number(response.headers.get('x-sample-rate') ?? SAMPLE_RATE);
+      const rate = Number(
+        response.headers.get('x-sample-rate') ?? this.#options.sampleRate ?? SAMPLE_RATE,
+      );
       return { mimeType: 'audio/wav', data: pcmToWav(pcm, rate), seconds: pcm.length / (rate * 2) };
     }
   }
+}
+
+/**
+ * Turns line breaks into Sawtak pause tags: a blank line becomes a longer pause, a single line
+ * break a short one. This gives the listener time between the question and each choice.
+ */
+export function withPauses(text: string): string {
+  return text
+    .trim()
+    .replace(/\n\s*\n/g, ' [pause] ')
+    .replace(/\n/g, ' [short pause] ')
+    .replace(/\s+/g, ' ');
 }

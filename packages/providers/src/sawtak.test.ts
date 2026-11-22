@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SawtakProvider } from './sawtak.ts';
+import { SawtakProvider, withPauses } from './sawtak.ts';
 
 function fakeFetch(responses: Response[], seen: RequestInit[] = []): typeof fetch {
   return (async (_url: string | URL | Request, init?: RequestInit) => {
@@ -10,10 +10,17 @@ function fakeFetch(responses: Response[], seen: RequestInit[] = []): typeof fetc
   }) as typeof fetch;
 }
 
+describe('withPauses', () => {
+  it('turns a blank line into a long pause and a line break into a short one', () => {
+    const text = ['سؤال؟', '', 'واحد: أ.', 'اثنان: ب.'].join('\n');
+    expect(withPauses(text)).toBe('سؤال؟ [pause] واحد: أ. [short pause] اثنان: ب.');
+  });
+});
+
 describe('SawtakProvider', () => {
   it('asks for raw PCM with the voice and wraps it in a WAV file', async () => {
     const seen: RequestInit[] = [];
-    const pcm = new Uint8Array(48_000); // 1 second at 24 kHz, 16-bit
+    const pcm = new Uint8Array(48_000); // 1 second at 24 kHz, 16-bit (the server says 24 kHz)
     const provider = new SawtakProvider({
       apiKey: 'k',
       voice: 'v1',
@@ -37,7 +44,7 @@ describe('SawtakProvider', () => {
         new Response(new Uint8Array(480)),
       ]),
     });
-    expect((await provider.speak('نص')).seconds).toBeCloseTo(0.01);
+    expect((await provider.speak('نص')).seconds).toBeCloseTo(0.005, 4); // 480 bytes at 48 kHz
   });
 
   it('reports errors with the request id', async () => {
