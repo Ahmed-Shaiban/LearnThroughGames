@@ -84,7 +84,7 @@ Two or more players play the same game at the same time and race to the same goa
 - Wrong answers give nothing; they never hurt the player (the brief warns against punishing learners).
 - A short cooldown between cards, and a limit on how often one player can be targeted.
 - Answers are checked by the player's own hub; among friends that is trusted enough. Public races would need a server.
-- Opt-in, and off for children unless a parent turns it on.
+- Every rule above is a setting (sabotage length, cooldown, targeting limit, whether wrong answers cost anything). These are the gentle defaults; a _Hardcore_ room can turn them up. A parent can lock them for a child (see [ADR 0008](adr/0008-everything-configurable.md)).
 
 **How it fits the design:** the hub already sends effects and waits for the game to confirm them (`effect` / `effect.result`). A race adds a small relay between hubs (LAN first, then online), and lets an effect target another player. Each game integration declares which sabotage effects it supports. A good first version: 2 players on the same LAN, Hollow Knight only, 3 boosts and 3 sabotages, plus "answer to defend".
 
@@ -106,18 +106,55 @@ Two or more players play the same game at the same time and race to the same goa
 | **Trackers** (a map of what is found and what is left)                  | The progress report as a tracker: facts mastered, weak, and not seen yet.                                                                  |
 | **APWorlds** (each game added by the community as a plugin)             | Same model as our game integrations and content packs.                                                                                     |
 
+**Decision: Archipelago will be one way to connect players (V3).** Our own LAN relay stays possible, but we reuse Archipelago's server and ideas where they fit.
+
 **Biggest practical win: reuse Archipelago's server instead of building our own network.** Its protocol already passes messages between players (Death Link works this way, with a "bounce" message to clients that share a tag). The study race, raids and Question Link could run over an Archipelago room. We would not have to build our own relay, and players who already use Archipelago would already have the setup. Two ways to plug in:
 
 1. **Hub as an Archipelago client:** our hub joins a room and sends and receives learning messages (races, links, traps) next to any game.
 2. **A "Learning" APWorld:** a game whose locations are questions. Add it to a multiworld, and a friend's Hollow Knight items are locked behind the learner's answers.
 
-To check first: whether the bounce messages are enough for races, how heavy the setup is for a child, and whether Archipelago's server can run on the LAN with no internet.
+To check first: whether the bounce messages are enough for races, how heavy the setup is for a new player, and whether Archipelago's server can run on the LAN with no internet.
+
+## Audiences and configuration
+
+Game Learning is for anyone who plays games: children with their school books, adults learning a language, students preparing for exams, and players who want a real challenge. So everything is configurable, with gentle defaults ([ADR 0008](adr/0008-everything-configurable.md)).
+
+| Idea                                                                                                | Value | Effort | Risk        | Verdict                       | Why                                                           |
+| --------------------------------------------------------------------------------------------------- | ----- | ------ | ----------- | ----------------------------- | ------------------------------------------------------------- |
+| Basic settings file (cooldown, Geo, voice, XP badge, text size)                                     | 4     | 1      | Low         | **V1 ✅ done**                | Play-testers tune it themselves.                              |
+| A bad setting falls back alone (not the whole file)                                                 | 3     | 1      | Low         | **V1**                        | One typo should not reset everything.                         |
+| Presets: _Gentle_, _Student_, _Challenge_, _Hardcore_                                               | 5     | 2      | Low         | **V2**                        | One click for most people; single knobs stay for power users. |
+| Profiles: several players on one PC, each with own settings and progress                            | 5     | 3      | Low         | **V2**                        | Brothers, parents and children often share one PC.            |
+| Settings screen generated from the schema                                                           | 4     | 3      | Low         | **V2**                        | Nobody should edit JSON; new settings appear automatically.   |
+| Difficulty knobs: answer time limit, number of choices, typed answers, hints on/off, question level | 5     | 3      | Low         | **V2**                        | The same pack can be easy for a child and hard for an adult.  |
+| Penalties as settings: lose Geo, lose soul, stronger enemies after a wrong answer                   | 3     | 2      | Frustration | **V2, off by default**        | Some players want stakes; never the default.                  |
+| Per-game overrides (rewards and triggers per game)                                                  | 3     | 2      | Low         | **V2** (with the second game) | Geo makes sense in Hollow Knight only.                        |
+| Locked settings with a PIN (parent or teacher)                                                      | 4     | 2      | Low         | **V2** (with the parent view) | Open for adults, safe for children.                           |
+| Room rules in multiplayer (the host's settings win)                                                 | 4     | 2      | Fairness    | **V3** (with races and raids) | Everyone races under the same rules.                          |
+
+## More ideas
+
+| Idea                                                                                                | Value | Effort | Risk               | Verdict | Why                                                                                         |
+| --------------------------------------------------------------------------------------------------- | ----- | ------ | ------------------ | ------- | ------------------------------------------------------------------------------------------- |
+| **Import Anki decks** (`.apkg`) and CSV / Quizlet lists as content packs                            | 5     | 3      | Low                | **V2**  | Millions of ready-made decks (languages, medicine, exams); reuse instead of making content. |
+| **More triggers:** every N minutes, on entering a new area, at a boss, at loading screens, on pause | 5     | 2      | Low                | **V2**  | Deaths are rare for good players; adults want a steady pace. All are settings.              |
+| **Confidence bet:** before answering, bet Geo on how sure you are                                   | 4     | 2      | Low                | **V2**  | Rating confidence is a proven study technique, and betting fits games.                      |
+| **Typed and spoken answers** with fuzzy matching (no choices to guess from)                         | 5     | 3      | Low                | **V2**  | Recalling an answer teaches more than recognizing it; essential for languages.              |
+| **Earn play time:** answering earns minutes; a daily review goal before the game unlocks            | 4     | 3      | Annoyance          | **V2**  | For parents, and for adults who want self-discipline. Off by default.                       |
+| **Achievements and statistics:** streaks, facts mastered, best subject                              | 3     | 2      | Low                | **V2**  | Long-term motivation outside the game.                                                      |
+| **Export progress to Anki** / sync with an Anki profile                                             | 3     | 3      | Low                | **V3**  | Learners keep their progress if they stop playing.                                          |
+| **Streamer mode:** Twitch or YouTube chat answers questions or votes on sabotage                    | 4     | 3      | Moderation         | **V3**  | Turns study into a show; viewers learn too; free promotion for the project.                 |
+| **Community pack library** (browse, download and rate packs)                                        | 5     | 4      | Copyright, quality | **V3**  | Grows content without us; needs review and license checks.                                  |
+| **Accessibility:** dyslexia-friendly font, high contrast, speech speed, bigger click areas          | 4     | 2      | Low                | **V2**  | Many learners need it; each is a setting.                                                   |
+| **Explain it back:** after mastering a fact, explain it in your own words and AI checks it          | 4     | 4      | Privacy, cost      | **V3**  | The strongest way to learn (teaching); needs AI during play, so with the AI tutor.          |
+
+## Platform
 
 | Idea                                      | Value | Effort | Risk     | Verdict        | Why                                               |
 | ----------------------------------------- | ----- | ------ | -------- | -------------- | ------------------------------------------------- |
 | Game protocol any language can speak      | 5     | 2      | Low      | **V1 ✅ done** | The base of community integrations.               |
 | Simulator (fake game)                     | 5     | 1      | Low      | **V1 ✅ done** | Contributors do not need to own a game.           |
-| Windows installer                         | 5     | 3      | Low      | **V1**         | Friends will not install pnpm.                    |
+| Windows installer                         | 5     | 3      | Low      | **V1 ✅ done** | Friends will not install pnpm.                    |
 | Protocol conformance kit                  | 4     | 2      | Low      | **V2**         | Lets integration authors check their work alone.  |
 | Second game                               | 5     | 4      | Medium   | **V2**         | Proves the design is not Hollow Knight-only.      |
 | Plugins from outside the repo             | 3     | 3      | Security | **V2**         | Only after the interfaces settle.                 |

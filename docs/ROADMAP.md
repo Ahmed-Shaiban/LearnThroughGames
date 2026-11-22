@@ -97,6 +97,8 @@ Let people who are not developers try it.
 - Overlay themes per game.
 - New question types: ordering, matching, picture questions.
 - Opt-in, gentle penalties (off by default).
+- **Configuration for every audience** ([ADR 0008](adr/0008-everything-configurable.md)): presets (_Gentle_, _Student_, _Challenge_, _Hardcore_), profiles for players sharing one PC, a settings screen generated from the schema, difficulty knobs (time limit, typed answers, hints), more triggers (timer, new area, boss, pause), accessibility options.
+- Import Anki decks and CSV lists as packs.
 
 ### Phase 5: Contributor ecosystem
 
@@ -111,6 +113,7 @@ Let people who are not developers try it.
 - A parent view: time played, questions answered, weak topics.
 - A review screen to approve AI-made facts and questions before a child sees them.
 - Voice answers with speech recognition that runs on the PC (no child audio leaves the computer).
+- Locked settings with a PIN, so a parent or teacher decides what a child can change.
 
 **V2 is done when** a contributor who is not the maintainer shipped a second game integration, and a parent used the review screen to prepare a pack.
 
@@ -123,7 +126,9 @@ Let people who are not developers try it.
 ### Phase 7: Together
 
 - Study raids: friends share a health pool and a question pool across their games.
-- Archipelago integration: learning-locked checks, Death Link-style "learning link".
+- Archipelago as a way to connect players: our hub joins an Archipelago room; learning-locked checks, Question Link, traps. Reuse its server and ideas instead of building our own network where it fits.
+- Study race: answer right to boost yourself or sabotage a rival, under the room host's rules.
+- Streamer mode: chat answers questions or votes on sabotage.
 - Friendly leaderboards that reward accuracy and improvement, not only speed.
 
 ### Phase 8: Intelligence and reach

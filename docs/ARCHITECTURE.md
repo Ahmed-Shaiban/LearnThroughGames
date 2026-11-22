@@ -22,13 +22,14 @@ Goal: a structure that stays right as the project grows into many games, many su
  └────────────────────────────┘                    └────────────────────────────┘
 ```
 
-Four rules hold everything together:
+Five rules hold everything together:
 
 1. **Games talk to the hub only through the Game Protocol.** A contributor can add a game in any language (C# for Hollow Knight/Terraria, Java for Minecraft) without touching the hub. The protocol is the most important public contract, so it is versioned and has a conformance test kit.
 2. **The hub has no UI, and the UI has no game logic.** The overlay is one client of the hub. A phone screen, a web page or an in-game UI drawn by a mod can be other clients later. Nothing gets rewritten.
 3. **Content is data, not code.** A course (a book, a subject) is a _content pack_: plain files that people can read, review, translate and share. The AI pipeline that makes packs is separate from the game runtime. No AI call is needed while playing.
 
 4. **The core is platform-neutral.** The engine, protocol messages and content schemas run anywhere (PC, phone, browser, game server); a test enforces it. Consoles and phones join later as new surfaces and integrations, not as a rewrite. See [PLATFORMS.md](PLATFORMS.md) and [ADR 0007](adr/0007-platform-neutral-core.md).
+5. **Everything is configurable.** It is not only for children: difficulty, rewards, penalties and pacing are settings with gentle defaults, in layers (defaults → preset → pack → profile → game → multiplayer room rules). A feature is not done until its numbers are settings. See [ADR 0008](adr/0008-everything-configurable.md).
 
 ## 2. Honest capabilities
 

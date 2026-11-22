@@ -11,3 +11,4 @@ Short notes on big decisions: what we chose, what else we considered, and why. W
 | [0005](0005-progress-storage.md)             | Progress in a JSON file behind an interface; SQLite later     | Accepted |
 | [0006](0006-licenses.md)                     | Apache-2.0 for code, CC BY-SA 4.0 for public packs            | Accepted |
 | [0007](0007-platform-neutral-core.md)        | Platform-neutral core; consoles and phones as future surfaces | Accepted |
+| [0008](0008-everything-configurable.md)      | Everything configurable: layered settings, presets, profiles  | Accepted |
