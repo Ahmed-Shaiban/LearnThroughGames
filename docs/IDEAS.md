@@ -88,7 +88,30 @@ Two or more players play the same game at the same time and race to the same goa
 
 **How it fits the design:** the hub already sends effects and waits for the game to confirm them (`effect` / `effect.result`). A race adds a small relay between hubs (LAN first, then online), and lets an effect target another player. Each game integration declares which sabotage effects it supports. A good first version: 2 players on the same LAN, Hollow Knight only, 3 boosts and 3 sabotages, plus "answer to defend".
 
-## Platform
+### What we can borrow from Archipelago
+
+[Archipelago](https://archipelago.gg) links many games into one "multiworld": items found in one player's game unlock progress in another player's game. Hollow Knight already supports it. Many of its ideas map well to learning:
+
+| Archipelago idea                                                        | Learning version                                                                                                                           |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Checks** (locations that send an item to someone)                     | **Knowledge checks:** mastering a fact sends an item to a friend. My learning helps my friend's game, so friends push each other to study. |
+| **Logic and spheres** (an area opens only after you have certain items) | **The curriculum is the logic:** unit 2 questions open after unit 1 is mastered; a game area opens after a lesson.                         |
+| **Death Link** (one player dies, everyone dies)                         | **Question Link:** one player dies, everyone gets a question. Softer version: one player misses a question, everyone sees the fact.        |
+| **Traps** (filler items like an ice trap)                               | The sabotage cards of the study race; a **trap link** sends them across games.                                                             |
+| **Hints** (spend hint points to learn where your item is)               | Right answers earn hint points. And for learners: a "hint" on a hard question shows the lesson section instead of the answer.              |
+| **BK mode** (stuck, waiting for a friend to send your item)             | **Waiting becomes study time:** while you are stuck, questions can earn the item sooner or a hint.                                         |
+| **Energy Link / shared pools**                                          | A shared team XP or Geo pool that everyone fills by answering.                                                                             |
+| **Async multiworlds** (play over days, at different times)              | A week-long class or family "multiworld"; works with weak internet.                                                                        |
+| **Per-player options (YAML)**                                           | Per-player pack, grade and difficulty in one shared game.                                                                                  |
+| **Trackers** (a map of what is found and what is left)                  | The progress report as a tracker: facts mastered, weak, and not seen yet.                                                                  |
+| **APWorlds** (each game added by the community as a plugin)             | Same model as our game integrations and content packs.                                                                                     |
+
+**Biggest practical win: reuse Archipelago's server instead of building our own network.** Its protocol already passes messages between players (Death Link works this way, with a "bounce" message to clients that share a tag). The study race, raids and Question Link could run over an Archipelago room. We would not have to build our own relay, and players who already use Archipelago would already have the setup. Two ways to plug in:
+
+1. **Hub as an Archipelago client:** our hub joins a room and sends and receives learning messages (races, links, traps) next to any game.
+2. **A "Learning" APWorld:** a game whose locations are questions. Add it to a multiworld, and a friend's Hollow Knight items are locked behind the learner's answers.
+
+To check first: whether the bounce messages are enough for races, how heavy the setup is for a child, and whether Archipelago's server can run on the LAN with no internet.
 
 | Idea                                      | Value | Effort | Risk     | Verdict        | Why                                               |
 | ----------------------------------------- | ----- | ------ | -------- | -------------- | ------------------------------------------------- |
