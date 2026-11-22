@@ -11,6 +11,7 @@ my-pack/
     u1-l1.json       structured lesson
     u1-l1.md         the same lesson, readable (generated)
   source/            optional: transcribed source pages (made by the pipeline)
+  audio/             optional: each question read aloud, <questionId>.wav (made by `pnpm pipeline audio`, not committed)
   coverage.json      optional: check results (made by the pipeline)
 ```
 
@@ -115,6 +116,14 @@ pnpm pipeline check --pack content/examples/solar-system
 ```
 
 It validates every file and reports facts that are not taught or not tested.
+
+## Questions read aloud
+
+```sh
+pnpm pipeline audio --pack <pack folder>
+```
+
+Makes `audio/<questionId>.wav` for every question with Gemini text-to-speech (free tier works; a free key from https://aistudio.google.com/apikey in `.env`). It reads the prompt, then the numbered choices, so the player hears the same numbers they press. Existing files are skipped, so if the daily limit is reached, run it again the next day. Audio files are not committed: anyone can rebuild them. Optional: `GL_TTS_MODEL` and `GL_VOICE` in `.env`.
 
 ## Licenses
 

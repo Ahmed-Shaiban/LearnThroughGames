@@ -5,6 +5,7 @@ import { Pack } from '@game-learning/content/fs';
 import { GeminiProvider, geminiKeysFromEnv, type LlmProvider } from '@game-learning/providers';
 import { Command } from 'commander';
 import type { StepContext } from './context.ts';
+import { audio } from './steps/audio.ts';
 import { check } from './steps/check.ts';
 import { facts } from './steps/facts.ts';
 import { questions } from './steps/questions.ts';
@@ -12,10 +13,14 @@ import { read } from './steps/read.ts';
 import { rework } from './steps/rework.ts';
 import { verify } from './steps/verify.ts';
 
-const STEPS = { read, facts, rework, verify, questions, check } as const;
+// `all` runs them in this order. `audio` needs a text-to-speech model; `check` is offline.
+const STEPS = { read, facts, rework, verify, questions, audio, check } as const;
 type StepName = keyof typeof STEPS;
 
 loadEnv();
+
+/** Shared Gemini connection (see gemini() below), created on first use. */
+let geminiInstance: GeminiProvider | undefined;
 
 const program = new Command()
   .name('gl-pipeline')
@@ -36,9 +41,8 @@ const program = new Command()
       const ctx: StepContext = {
         pack,
         manifest: await pack.manifest(),
-        llm: lazyLlm(
-          () => new GeminiProvider({ apiKeys: geminiKeysFromEnv(), model: opts.model, log }),
-        ),
+        llm: lazyLlm(() => gemini(opts.model, log)),
+        tts: { id: 'lazy', speak: (text, o) => gemini(opts.model, log).speak(text, o) },
         force: opts.force,
         log,
         ...(opts.unit ? { unit: opts.unit } : {}),
@@ -64,6 +68,18 @@ function loadEnv() {
       return;
     }
   }
+}
+
+/** One Gemini connection for text and speech, created on first use. */
+function gemini(model: string, log: (message: string) => void): GeminiProvider {
+  geminiInstance ??= new GeminiProvider({
+    apiKeys: geminiKeysFromEnv(),
+    model,
+    log,
+    ...(process.env.GL_TTS_MODEL ? { ttsModel: process.env.GL_TTS_MODEL } : {}),
+    ...(process.env.GL_VOICE ? { voice: process.env.GL_VOICE } : {}),
+  });
+  return geminiInstance;
 }
 
 /** Creates the AI provider on first use, so offline steps (check) work without an API key. */

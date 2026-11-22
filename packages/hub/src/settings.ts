@@ -17,6 +17,8 @@ export const Settings = z.object({
   currencyReward: z.number().int().min(0).max(1000).default(50),
   /** Give rewards inside the game. When false, only XP in the companion. */
   rewardsInGame: z.boolean().default(true),
+  /** Read questions aloud when the pack has audio files. */
+  voice: z.boolean().default(true),
   /** Size of the question card text: 1 = normal, 1.5 = 50% bigger. */
   textScale: z.number().min(0.5).max(3).default(1),
 });

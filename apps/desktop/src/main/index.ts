@@ -41,6 +41,8 @@ function createOverlay(): BrowserWindow {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true,
       sandbox: true,
+      // Questions are read aloud as soon as they appear, without a click first.
+      autoplayPolicy: 'no-user-gesture-required',
     },
   });
   win.setAlwaysOnTop(true, 'screen-saver');
@@ -115,6 +117,7 @@ app.whenReady().then(async () => {
     cooldownSeconds: settings.cooldownSeconds,
     currencyReward: settings.currencyReward,
     rewardsInGame: settings.rewardsInGame,
+    voice: settings.voice,
     log,
   };
   let running: Awaited<ReturnType<typeof createHub>>;

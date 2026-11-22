@@ -149,6 +149,9 @@
             }
           ]
         },
+        "audioUrl": {
+          "type": "string"
+        },
         "offer": {
           "type": "array",
           "items": {

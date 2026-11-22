@@ -58,13 +58,14 @@ Without the game: run `pnpm sim` in a second terminal and press `d` to "die".
 
 The app creates `%APPDATA%\game-learning\settings.json` on first start. Edit it and restart the app:
 
-| Setting           | Default | What it does                                       |
-| ----------------- | ------- | -------------------------------------------------- |
-| `cooldownSeconds` | `30`    | Minimum seconds between two questions after deaths |
-| `currencyReward`  | `50`    | Geo (in-game money) for a right answer             |
-| `rewardsInGame`   | `true`  | `false` keeps rewards in the companion (XP only)   |
-| `textScale`       | `1`     | Size of the question text (`1.5` = 50% bigger)     |
-| `packDir`         | (none)  | Folder of the content pack to study                |
+| Setting           | Default | What it does                                                         |
+| ----------------- | ------- | -------------------------------------------------------------------- |
+| `cooldownSeconds` | `30`    | Minimum seconds between two questions after deaths                   |
+| `currencyReward`  | `50`    | Geo (in-game money) for a right answer                               |
+| `rewardsInGame`   | `true`  | `false` keeps rewards in the companion (XP only)                     |
+| `voice`           | `true`  | Read questions aloud when the pack has audio (`pnpm pipeline audio`) |
+| `textScale`       | `1`     | Size of the question text (`1.5` = 50% bigger)                       |
+| `packDir`         | (none)  | Folder of the content pack to study                                  |
 
 The pack can also be chosen with `--pack=<folder>` or the `GL_PACK` variable. If the file has a mistake, the app tells you in its log and uses the defaults.
 

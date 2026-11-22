@@ -1,6 +1,7 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { createReadStream, existsSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { dirname, join } from 'node:path';
 import type { Engine, Outbound } from '@game-learning/core';
 import {
   ClientToHub,
@@ -26,6 +27,8 @@ export interface HubOptions {
   token?: string;
   /** Browser origins allowed to connect (e.g. the desktop app's renderer). Mods send no Origin. */
   allowedOrigins?: string[];
+  /** Folder with pre-made question audio (<questionId>.wav), served at /audio/. */
+  audioDir?: string;
   /** Where to write the discovery file; `false` to skip (tests). */
   discoveryPath?: string | false;
   log?: (message: string) => void;
@@ -47,6 +50,7 @@ export class Hub {
   readonly #log: (message: string) => void;
   readonly #peers = new Set<Peer>();
   #server: WebSocketServer | undefined;
+  #http: Server | undefined;
   #discoveryPath: string | undefined;
 
   constructor(options: HubOptions) {
@@ -56,23 +60,25 @@ export class Hub {
   }
 
   get port(): number {
-    const address = this.#server?.address();
+    const address = this.#http?.address();
     if (!address || typeof address === 'string') throw new Error('Hub is not running');
     return address.port;
   }
 
   async start(): Promise<void> {
     const allowed = new Set(this.#options.allowedOrigins ?? []);
+    // One port for both: plain HTTP for audio files, WebSocket for the protocol.
+    const http = createServer((req, res) => this.#serveHttp(req, res));
     const server = new WebSocketServer({
-      host: this.#options.host ?? '127.0.0.1',
-      port: this.#options.port,
+      server: http,
       maxPayload: 64 * 1024,
       verifyClient: ({ origin }: { origin: string | undefined }) => !origin || allowed.has(origin),
     });
+    this.#http = http;
     this.#server = server;
     await new Promise<void>((resolve, reject) => {
-      server.once('listening', resolve);
-      server.once('error', reject);
+      http.once('error', reject);
+      http.listen(this.#options.port, this.#options.host ?? '127.0.0.1', resolve);
     });
     server.on('connection', (socket) => this.#accept(socket));
 
@@ -96,6 +102,36 @@ export class Hub {
     await new Promise<void>((resolve) =>
       this.#server ? this.#server.close(() => resolve()) : resolve(),
     );
+    await new Promise<void>((resolve) =>
+      this.#http ? this.#http.close(() => resolve()) : resolve(),
+    );
+  }
+
+  /** Address where a screen can fetch a question's audio, or undefined if there is none. */
+  audioUrl(questionId: string): string | undefined {
+    const dir = this.#options.audioDir;
+    if (!dir || !SAFE_ID.test(questionId) || !existsSync(join(dir, `${questionId}.wav`))) {
+      return undefined;
+    }
+    return `http://127.0.0.1:${this.port}/audio/${questionId}.wav?token=${this.token}`;
+  }
+
+  /** GET /audio/<questionId>.wav?token=… — only ids, only from the audio folder, only with the token. */
+  #serveHttp(req: IncomingMessage, res: ServerResponse) {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+    const match = /^\/audio\/([a-z0-9-]+)\.wav$/.exec(url.pathname);
+    const dir = this.#options.audioDir;
+    if (req.method !== 'GET' || !match?.[1] || !dir) return end(res, 404);
+    if (!sameToken(url.searchParams.get('token') ?? '', this.token)) return end(res, 403);
+    const file = join(dir, `${match[1]}.wav`);
+    if (!existsSync(file)) return end(res, 404);
+    res.writeHead(200, {
+      'Content-Type': 'audio/wav',
+      'Content-Length': statSync(file).size,
+      'Cache-Control': 'private, max-age=3600',
+    });
+    this.#log(`hub: audio sent: ${match[1]}`);
+    createReadStream(file).pipe(res);
   }
 
   #accept(socket: WebSocket) {
@@ -228,6 +264,12 @@ function isForSurface(
   m: HubToClient,
 ): m is Extract<HubToClient, { type: 'challenge' | 'feedback' | 'reward' }> {
   return m.type === 'challenge' || m.type === 'feedback' || m.type === 'reward';
+}
+
+const SAFE_ID = /^[a-z0-9-]+$/;
+
+function end(res: ServerResponse, status: number) {
+  res.writeHead(status).end();
 }
 
 function parse(raw: unknown): unknown {

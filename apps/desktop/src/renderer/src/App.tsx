@@ -6,7 +6,7 @@ import type {
   RewardMessage,
   StateMessage,
 } from '@game-learning/protocol';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OverlayBridge } from '../../shared/bridge.ts';
 import { isRtl, reasonText, t } from './i18n.ts';
 import { Markdown } from './Markdown.tsx';
@@ -143,9 +143,42 @@ function ChallengeCard(props: {
 }) {
   const { challenge } = props;
   const lang = challenge.language;
+  const audio = useRef<HTMLAudioElement | null>(null);
+
+  // Read the question aloud when it appears; stop when the card goes away.
+  useEffect(() => {
+    if (!challenge.audioUrl) return;
+    const player = new Audio(challenge.audioUrl);
+    audio.current = player;
+    player.play().catch(() => {});
+    return () => {
+      player.pause();
+      audio.current = null;
+    };
+  }, [challenge.audioUrl]);
+
+  const replay = () => {
+    if (!audio.current) return;
+    audio.current.currentTime = 0;
+    audio.current.play().catch(() => {});
+  };
+
   return (
     <div className="card enter">
-      <div className="reason">{reasonText(lang, challenge.reason)}</div>
+      <div className="reason">
+        {reasonText(lang, challenge.reason)}
+        {challenge.audioUrl && (
+          <button
+            type="button"
+            className="replay"
+            onClick={replay}
+            aria-label={t(lang, 'listen')}
+            title={t(lang, 'listen')}
+          >
+            🔊
+          </button>
+        )}
+      </div>
       <div className="prompt">{challenge.view.prompt}</div>
       <div className="choices">
         {options(challenge).map((option, i) => (

@@ -14,6 +14,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   currencyReward?: number;
   /** When false, rewards stay in the companion (XP only). */
   rewardsInGame?: boolean;
+  /** Read questions aloud when the pack has audio (default true). */
+  voice?: boolean;
 }
 
 /** Wires a hub from a content pack with the default mechanics and rewards. */
@@ -28,6 +30,8 @@ export async function createHub(options: CreateHubOptions) {
     questions,
     lessons,
     store,
+    // `hub` is created below; questions are only asked after it has started.
+    audioUrl: (id) => (options.voice === false ? undefined : hub.audioUrl(id)),
     mechanics: [new DeathRecovery({ cooldownMs: (options.cooldownSeconds ?? 30) * 1000 })],
     rewards: {
       xpForCorrect: 10,
@@ -37,7 +41,7 @@ export async function createHub(options: CreateHubOptions) {
           : [{ name: 'currency.grant', amount: options.currencyReward ?? 50 }],
     },
   });
-  const hub = new Hub({ ...options, engine });
+  const hub: Hub = new Hub({ ...options, engine, audioDir: pack.path('audio') });
   await hub.start();
   return {
     hub,

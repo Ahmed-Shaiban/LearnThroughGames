@@ -23,3 +23,20 @@ export interface LlmProvider {
   generateText(req: GenerateRequest): Promise<string>;
   generateJson<T>(req: GenerateJsonRequest<T>): Promise<T>;
 }
+
+export interface SpeakOptions {
+  voice?: string;
+  model?: string;
+}
+
+export interface SpeechAudio {
+  mimeType: string;
+  data: Uint8Array;
+  seconds: number;
+}
+
+/** Text-to-speech. Adapters (Gemini, a local engine, an Arabic TTS service…) implement this. */
+export interface TtsProvider {
+  readonly id: string;
+  speak(text: string, options?: SpeakOptions): Promise<SpeechAudio>;
+}

@@ -1,11 +1,13 @@
 import type { PackManifest } from '@game-learning/content';
 import { Pack } from '@game-learning/content/fs';
-import type { LlmProvider } from '@game-learning/providers';
+import type { LlmProvider, TtsProvider } from '@game-learning/providers';
 
 export interface StepContext {
   pack: Pack;
   manifest: PackManifest;
   llm: LlmProvider;
+  /** Text-to-speech, for the audio step. */
+  tts?: TtsProvider;
   /** Only process this unit id, if set. */
   unit?: string;
   /** Redo work even if the output already exists. */

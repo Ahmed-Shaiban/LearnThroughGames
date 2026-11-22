@@ -1,2 +1,11 @@
 export { type GeminiOptions, GeminiProvider, geminiKeysFromEnv } from './gemini.ts';
-export type { GenerateJsonRequest, GenerateRequest, LlmProvider, Part } from './types.ts';
+export type {
+  GenerateJsonRequest,
+  GenerateRequest,
+  LlmProvider,
+  Part,
+  SpeakOptions,
+  SpeechAudio,
+  TtsProvider,
+} from './types.ts';
+export { pcmToWav } from './wav.ts';

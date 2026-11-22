@@ -30,6 +30,8 @@ export interface RewardRules {
 export interface EngineOptions {
   pack: { id: string; title: string; language: string };
   questions: Question[];
+  /** Address of the pre-made audio for a question, or undefined if there is none. */
+  audioUrl?: (questionId: string) => string | undefined;
   /** The pack's lessons, used for "learn more" after a wrong answer. */
   lessons?: Lesson[];
   store: ProgressStore;
@@ -237,6 +239,7 @@ export class Engine {
       reason,
       language: this.#options.pack.language,
       view: toView(question),
+      ...audioField(this.#options.audioUrl?.(question.id)),
       offer: [
         { kind: 'xp', name: 'xp', amount: rewards.xpForCorrect },
         ...rewards.effects
@@ -295,4 +298,8 @@ export function learnMoreFor(
       body: best.section.body,
     },
   };
+}
+
+function audioField(url: string | undefined): { audioUrl: string } | Record<string, never> {
+  return url ? { audioUrl: url } : {};
 }

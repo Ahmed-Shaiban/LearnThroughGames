@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Question } from '@game-learning/content';
 import { DeathRecovery, Engine, MemoryProgressStore } from '@game-learning/core';
 import type { HubToClient } from '@game-learning/protocol';
@@ -140,6 +143,42 @@ describe('Hub', () => {
     await game.next('welcome');
     game.send({ type: 'answer', challengeId: 'x', answer: { kind: 'boolean', value: true } });
     expect(await game.next('error')).toMatchObject({ code: 'bad-message' });
+    game.socket.close();
+  });
+
+  it('serves question audio only with the token, and only from the audio folder', async () => {
+    const audioDir = mkdtempSync(join(tmpdir(), 'gl-audio-'));
+    writeFileSync(join(audioDir, 'q1.wav'), 'RIFF-test');
+    const holder: { hub?: Hub } = {};
+    const engine = new Engine({
+      pack: { id: 'p', title: 'P', language: 'ar' },
+      questions,
+      store: new MemoryProgressStore(),
+      mechanics: [new DeathRecovery({ cooldownMs: 0 })],
+      rewards: { xpForCorrect: 10, effects: [] },
+      audioUrl: (id) => holder.hub?.audioUrl(id),
+    });
+    hub = new Hub({ engine, port: 0, discoveryPath: false, audioDir });
+    holder.hub = hub;
+    await hub.start();
+    const base = `http://127.0.0.1:${hub.port}/audio`;
+
+    const ok = await fetch(`${base}/q1.wav?token=${hub.token}`);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toBe('audio/wav');
+    expect(await ok.text()).toBe('RIFF-test');
+    expect((await fetch(`${base}/q1.wav?token=wrong`)).status).toBe(403);
+    expect((await fetch(`${base}/missing.wav?token=${hub.token}`)).status).toBe(404);
+    expect((await fetch(`${base}/..%2F..%2Fsecret.wav?token=${hub.token}`)).status).toBe(404);
+
+    // The question message points at the audio.
+    const client = await connect(hub, clientHello);
+    const game = await connect(hub, gameHello);
+    await game.next('welcome');
+    game.send({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() });
+    const challenge = await client.next('challenge');
+    expect(challenge.audioUrl).toBe(`${base}/q1.wav?token=${hub.token}`);
+    client.socket.close();
     game.socket.close();
   });
 });

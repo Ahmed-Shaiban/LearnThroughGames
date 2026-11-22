@@ -1,11 +1,24 @@
 import { ApiError, GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
-import type { GenerateJsonRequest, GenerateRequest, LlmProvider, Part } from './types.ts';
+import type {
+  GenerateJsonRequest,
+  GenerateRequest,
+  LlmProvider,
+  Part,
+  SpeakOptions,
+  SpeechAudio,
+  TtsProvider,
+} from './types.ts';
+import { pcmToWav } from './wav.ts';
 
 export interface GeminiOptions {
   /** One or more API keys. Later keys are used when earlier ones hit a quota or fail. */
   apiKeys: string[];
   model: string;
+  /** Text-to-speech model (default: gemini-2.5-flash-preview-tts). */
+  ttsModel?: string;
+  /** Prebuilt voice name (default: Kore). */
+  voice?: string;
   /** Maximum attempts per request across all keys before giving up. */
   maxAttempts?: number;
   log?: (message: string) => void;
@@ -22,10 +35,12 @@ export function geminiKeysFromEnv(env: NodeJS.ProcessEnv = process.env): string[
     .filter((key) => key.length > 0);
 }
 
-export class GeminiProvider implements LlmProvider {
+export class GeminiProvider implements LlmProvider, TtsProvider {
   readonly id = 'gemini';
   readonly #clients: GoogleGenAI[];
   readonly #model: string;
+  readonly #ttsModel: string;
+  readonly #voice: string;
   readonly #maxAttempts: number;
   readonly #log: (message: string) => void;
   #current = 0;
@@ -36,6 +51,8 @@ export class GeminiProvider implements LlmProvider {
       (apiKey) => new GoogleGenAI({ apiKey, apiVersion: 'v1beta' }),
     );
     this.#model = options.model;
+    this.#ttsModel = options.ttsModel ?? 'gemini-2.5-flash-preview-tts';
+    this.#voice = options.voice ?? 'Kore';
     this.#maxAttempts = options.maxAttempts ?? 6;
     this.#log = options.log ?? (() => {});
   }
@@ -59,29 +76,64 @@ export class GeminiProvider implements LlmProvider {
     throw new Error(`Gemini returned invalid JSON twice: ${String(lastError)}`);
   }
 
+  /** Reads `text` aloud. The language is detected from the text. Returns a WAV file. */
+  async speak(text: string, options: SpeakOptions = {}): Promise<SpeechAudio> {
+    const response = await this.#withRetry((client) =>
+      client.models.generateContent({
+        model: options.model ?? this.#ttsModel,
+        // Without a short direction the model sometimes answers a question instead of reading it.
+        contents: [{ role: 'user', parts: [{ text: `Say clearly: ${text}` }] }],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: { prebuiltVoiceConfig: { voiceName: options.voice ?? this.#voice } },
+          },
+        },
+      }),
+    );
+    const parts = response.candidates?.[0]?.content?.parts ?? [];
+    const audio = parts.find((p) => p.inlineData?.data)?.inlineData;
+    if (!audio?.data) {
+      const reason =
+        response.promptFeedback?.blockReason ?? response.candidates?.[0]?.finishReason ?? 'unknown';
+      throw new Error(`Gemini returned no audio (${reason})`);
+    }
+    // Gemini sends raw 16-bit PCM, e.g. "audio/L16;codec=pcm;rate=24000".
+    const rate = Number(/rate=(\d+)/.exec(audio.mimeType ?? '')?.[1] ?? 24000);
+    const pcm = Buffer.from(audio.data, 'base64');
+    return { mimeType: 'audio/wav', data: pcmToWav(pcm, rate), seconds: pcm.length / (rate * 2) };
+  }
+
   async #call(req: GenerateRequest, jsonSchema?: unknown): Promise<string> {
-    const model = req.model ?? this.#model;
+    const response = await this.#withRetry((client) =>
+      client.models.generateContent({
+        model: req.model ?? this.#model,
+        contents: [{ role: 'user', parts: req.parts.map(toGeminiPart) }],
+        config: {
+          ...(req.system ? { systemInstruction: req.system } : {}),
+          ...(req.temperature === undefined ? {} : { temperature: req.temperature }),
+          ...(jsonSchema
+            ? { responseMimeType: 'application/json', responseJsonSchema: jsonSchema }
+            : {}),
+        },
+      }),
+    );
+    const text = response.text;
+    if (!text) {
+      throw new Error(
+        `Gemini returned no text (finish: ${response.candidates?.[0]?.finishReason})`,
+      );
+    }
+    return text;
+  }
+
+  /** Retries busy/limit errors with backoff, moving to the next API key when one is limited. */
+  async #withRetry<T>(request: (client: GoogleGenAI) => Promise<T>): Promise<T> {
     let delayMs = 15_000;
     for (let attempt = 1; ; attempt++) {
       const client = this.#clients[this.#current % this.#clients.length] as GoogleGenAI;
       try {
-        const response = await client.models.generateContent({
-          model,
-          contents: [{ role: 'user', parts: req.parts.map(toGeminiPart) }],
-          config: {
-            ...(req.system ? { systemInstruction: req.system } : {}),
-            ...(req.temperature === undefined ? {} : { temperature: req.temperature }),
-            ...(jsonSchema
-              ? { responseMimeType: 'application/json', responseJsonSchema: jsonSchema }
-              : {}),
-          },
-        });
-        const text = response.text;
-        if (!text)
-          throw new Error(
-            `Gemini returned no text (finish: ${response.candidates?.[0]?.finishReason})`,
-          );
-        return text;
+        return await request(client);
       } catch (error) {
         const status = error instanceof ApiError ? error.status : undefined;
         const retryable = status === undefined || RETRYABLE.has(status);

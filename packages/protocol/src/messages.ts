@@ -164,6 +164,8 @@ export const ChallengeMessage = z.object({
   reason: z.string(),
   language: z.string(),
   view: ChallengeView,
+  /** Where to fetch the question read aloud (pre-made audio), if the pack has it. */
+  audioUrl: z.string().optional(),
   /** Reward offered for a correct answer, already limited to what the game supports. */
   offer: z.array(
     z.object({ kind: z.enum(['xp', 'effect']), name: z.string(), amount: z.number() }),
