@@ -9,10 +9,14 @@ export interface OverlayBridge {
   setInteractive(interactive: boolean): void;
 }
 
+export type XpBadgeMode = 'always' | 'with-questions' | 'never';
+
 export const IPC = {
   message: 'gl:message',
   answer: 'gl:answer',
   dismiss: 'gl:dismiss',
   interactive: 'gl:interactive',
   hotkey: 'gl:hotkey',
+  xpBadge: 'gl:xp-badge',
+  toggleXpBadge: 'gl:toggle-xp-badge',
 } as const;

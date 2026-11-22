@@ -7,13 +7,17 @@ import type {
   StateMessage,
 } from '@game-learning/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { OverlayBridge } from '../../shared/bridge.ts';
+import type { OverlayBridge, XpBadgeMode } from '../../shared/bridge.ts';
 import { isRtl, reasonText, t } from './i18n.ts';
 import { Markdown } from './Markdown.tsx';
 
 declare global {
   interface Window {
-    gameLearning: OverlayBridge & { onHotkey(listener: (key: number) => void): () => void };
+    gameLearning: OverlayBridge & {
+      onHotkey(listener: (key: number) => void): () => void;
+      onXpBadge(listener: (mode: XpBadgeMode) => void): () => void;
+      onToggleXpBadge(listener: () => void): () => void;
+    };
   }
 }
 
@@ -34,6 +38,11 @@ type Card =
 export function App() {
   const [card, setCard] = useState<Card | undefined>();
   const [state, setState] = useState<StateMessage | undefined>();
+  // Start hidden until the main process says the player's preference.
+  const [xpBadge, setXpBadge] = useState<XpBadgeMode>('never');
+  const [xpHidden, setXpHidden] = useState(false);
+  useEffect(() => bridge.onXpBadge(setXpBadge), []);
+  useEffect(() => bridge.onToggleXpBadge(() => setXpHidden((hidden) => !hidden)), []);
 
   useEffect(
     () =>
@@ -93,7 +102,7 @@ export function App() {
   const language = card?.challenge.language ?? 'ar';
   return (
     <div className="stage" dir={isRtl(language) ? 'rtl' : 'ltr'} lang={language}>
-      {state && (
+      {state && showXpBadge(xpBadge, xpHidden, card !== undefined) && (
         <div className="hud">
           ⭐ {state.xp} {t(language, 'xp')}
           {state.streak > 1 && ` · 🔥 ${state.streak} ${t(language, 'streak')}`}
@@ -253,4 +262,9 @@ function FeedbackCard(props: {
       </button>
     </div>
   );
+}
+
+function showXpBadge(mode: XpBadgeMode, hiddenByHotkey: boolean, questionOnScreen: boolean) {
+  if (hiddenByHotkey) return false;
+  return mode === 'always' || (mode === 'with-questions' && questionOnScreen);
 }

@@ -17,6 +17,11 @@ export const Settings = z.object({
   currencyReward: z.number().int().min(0).max(1000).default(50),
   /** Give rewards inside the game. When false, only XP in the companion. */
   rewardsInGame: z.boolean().default(true),
+  /**
+   * When to show the small XP badge: "always", "with-questions" (only while a question is on
+   * screen) or "never". Ctrl+Shift+H hides or shows it at any time.
+   */
+  xpBadge: z.enum(['always', 'with-questions', 'never']).default('always'),
   /** Read questions aloud when the pack has audio files. */
   voice: z.boolean().default(true),
   /** Size of the question card text: 1 = normal, 1.5 = 50% bigger. */

@@ -129,12 +129,16 @@ app.whenReady().then(async () => {
   }
 
   const overlay = createOverlay();
-  overlay.webContents.once('did-finish-load', () =>
-    connectClient(running.hub.port, running.hub.token, overlay),
-  );
+  overlay.webContents.once('did-finish-load', () => {
+    overlay.webContents.send(IPC.xpBadge, settings.xpBadge);
+    connectClient(running.hub.port, running.hub.token, overlay);
+  });
   ipcMain.on(IPC.interactive, (_e, interactive: boolean) => setInteractive(overlay, interactive));
   globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
-  log('overlay ready. Ctrl+Shift+Q quits.');
+  globalShortcut.register('CommandOrControl+Shift+H', () =>
+    overlay.webContents.send(IPC.toggleXpBadge),
+  );
+  log('overlay ready. Ctrl+Shift+Q quits, Ctrl+Shift+H hides or shows the XP badge.');
 
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
