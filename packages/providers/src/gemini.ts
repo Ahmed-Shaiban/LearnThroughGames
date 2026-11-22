@@ -19,7 +19,7 @@ export interface GeminiOptions {
   model: string;
   /** Text-to-speech model (default: gemini-3.8-flash-tts). */
   ttsModel?: string;
-  /** Prebuilt voice name (default: Kore). */
+  /** Prebuilt voice name (default: Charon). */
   voice?: string;
   /**
    * Text models to try after `model` when a request does not give its own `models` ladder.
@@ -70,7 +70,7 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
     );
     this.#model = options.model;
     this.#ttsModel = options.ttsModel ?? 'gemini-3.8-flash-tts';
-    this.#voice = options.voice ?? 'Kore';
+    this.#voice = options.voice ?? 'Charon';
     this.#fallbackModels = options.fallbackModels ?? ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
     this.#maxAttempts = options.maxAttempts ?? 6;
     this.#log = options.log ?? (() => {});
