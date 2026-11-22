@@ -52,7 +52,8 @@ If the lesson is faithful, return an empty list. Write "problem" in the lesson's
 export const QUESTIONS_SYSTEM = `You write short quiz questions for a child who studied the lesson, to be shown inside a video game.
 - Write in the lesson's language. Keep each question under 20 words; the child reads it quickly between game moments.
 - Cover EVERY fact at least once; core facts get 2-3 questions in different forms.
-- Mix "multiple-choice" (3-4 choices, exactly one correct, wrong choices plausible but clearly wrong to someone who learned the lesson) and "true-false".
+- Mix "multiple-choice" (3-4 choices, exactly one correct) and "true-false".
+- Wrong choices must be believable: other real terms from the lesson or common mistakes a child makes, never silly or obviously absurd options (no "air", "water only" for a body part). They should be clearly wrong only to someone who learned the lesson.
 - Ask about understanding, not only word-for-word recall.
 - Use only knowledge from the facts list. Do not use "all of the above"/"none of the above".
 - "explanation": one or two kind sentences that teach the right answer; never shame the child.

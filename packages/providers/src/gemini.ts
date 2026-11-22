@@ -19,6 +19,11 @@ export interface GeminiOptions {
   ttsModel?: string;
   /** Prebuilt voice name (default: Kore). */
   voice?: string;
+  /**
+   * Text models to try, in order, when the main one stays overloaded (HTTP 503).
+   * Default: gemini-3.5-flash, gemini-3-flash-preview.
+   */
+  fallbackModels?: string[];
   /** Maximum attempts per request across all keys before giving up. */
   maxAttempts?: number;
   log?: (message: string) => void;
@@ -41,6 +46,7 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
   readonly #model: string;
   readonly #ttsModel: string;
   readonly #voice: string;
+  readonly #fallbackModels: string[];
   readonly #maxAttempts: number;
   readonly #log: (message: string) => void;
   #current = 0;
@@ -53,6 +59,7 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
     this.#model = options.model;
     this.#ttsModel = options.ttsModel ?? 'gemini-2.5-flash-preview-tts';
     this.#voice = options.voice ?? 'Kore';
+    this.#fallbackModels = options.fallbackModels ?? ['gemini-3.5-flash', 'gemini-3-flash-preview'];
     this.#maxAttempts = options.maxAttempts ?? 6;
     this.#log = options.log ?? (() => {});
   }
@@ -78,9 +85,9 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
 
   /** Reads `text` aloud. The language is detected from the text. Returns a WAV file. */
   async speak(text: string, options: SpeakOptions = {}): Promise<SpeechAudio> {
-    const response = await this.#withRetry((client) =>
+    const response = await this.#withRetry([options.model ?? this.#ttsModel], (client, model) =>
       client.models.generateContent({
-        model: options.model ?? this.#ttsModel,
+        model,
         // Without a short direction the model sometimes answers a question instead of reading it.
         contents: [{ role: 'user', parts: [{ text: `Say clearly: ${text}` }] }],
         config: {
@@ -105,9 +112,11 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
   }
 
   async #call(req: GenerateRequest, jsonSchema?: unknown): Promise<string> {
-    const response = await this.#withRetry((client) =>
+    const primary = req.model ?? this.#model;
+    const models = [primary, ...this.#fallbackModels.filter((m) => m !== primary)];
+    const response = await this.#withRetry(models, (client, model) =>
       client.models.generateContent({
-        model: req.model ?? this.#model,
+        model,
         contents: [{ role: 'user', parts: req.parts.map(toGeminiPart) }],
         config: {
           ...(req.system ? { systemInstruction: req.system } : {}),
@@ -127,17 +136,32 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
     return text;
   }
 
-  /** Retries busy/limit errors with backoff, moving to the next API key when one is limited. */
-  async #withRetry<T>(request: (client: GoogleGenAI) => Promise<T>): Promise<T> {
+  /**
+   * Retries busy/limit errors with backoff, moving to the next API key when one is limited,
+   * and to the next model when the current one stays overloaded (503 twice in a row).
+   */
+  async #withRetry<T>(
+    models: string[],
+    request: (client: GoogleGenAI, model: string) => Promise<T>,
+  ): Promise<T> {
     let delayMs = 15_000;
+    let modelIndex = 0;
+    let overloaded = 0;
     for (let attempt = 1; ; attempt++) {
       const client = this.#clients[this.#current % this.#clients.length] as GoogleGenAI;
+      const model = models[modelIndex] as string;
       try {
-        return await request(client);
+        return await request(client, model);
       } catch (error) {
         const status = error instanceof ApiError ? error.status : undefined;
         const retryable = status === undefined || RETRYABLE.has(status);
         if (!retryable || attempt >= this.#maxAttempts) throw error;
+        if (status === 503 && ++overloaded >= 2 && modelIndex < models.length - 1) {
+          modelIndex++;
+          overloaded = 0;
+          this.#log(`gemini: ${model} is overloaded, switching to ${models[modelIndex]}`);
+          continue;
+        }
         if (this.#clients.length > 1) this.#current++;
         const wait = status === 429 && this.#current % this.#clients.length !== 0 ? 1_000 : delayMs;
         this.#log(
