@@ -166,6 +166,11 @@ export class Hub {
 
   #dispatch(outbound: Outbound[]) {
     for (const item of outbound) {
+      const m = item.message;
+      if (m.type === 'challenge') this.#log(`hub: question sent: ${m.view.prompt}`);
+      if (m.type === 'feedback') this.#log(`hub: answer ${m.correct ? 'right' : 'wrong'}`);
+      if (m.type === 'effect')
+        this.#log(`hub: asking the game for ${m.name} ${JSON.stringify(m.params)}`);
       for (const peer of this.#peers) {
         if (item.to === 'clients' && peer.role === 'client') send(peer.socket, item.message);
         if (

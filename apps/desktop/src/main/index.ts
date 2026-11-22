@@ -83,8 +83,23 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
 
 const ANSWER_KEYS = ['1', '2', '3', '4'];
 
+let keepOnTop: NodeJS.Timeout | undefined;
+
+/** Games and other apps can push the overlay back; put it on top again, without taking focus. */
+function bringToFront(overlay: BrowserWindow) {
+  overlay.setAlwaysOnTop(true, 'screen-saver');
+  overlay.moveTop();
+  if (!overlay.isVisible()) overlay.showInactive();
+}
+
 function setInteractive(overlay: BrowserWindow, interactive: boolean) {
   overlay.setIgnoreMouseEvents(!interactive, { forward: true });
+  clearInterval(keepOnTop);
+  keepOnTop = undefined;
+  if (interactive) {
+    bringToFront(overlay);
+    keepOnTop = setInterval(() => bringToFront(overlay), 1000);
+  }
   for (const key of ANSWER_KEYS) {
     if (interactive && !globalShortcut.isRegistered(key)) {
       // Number keys answer while a card is shown, so the player never has to leave the controller/keyboard.

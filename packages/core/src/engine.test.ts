@@ -154,4 +154,16 @@ describe('Engine', () => {
       status: 'applied',
     });
   });
+
+  it('drops an unanswered question after a while so new deaths still ask', () => {
+    const { engine, advance } = setup();
+    engine.handleGameEvent('sim', died());
+    const first = engine.activeChallenge;
+    advance(40_000);
+    expect(engine.handleGameEvent('sim', died())).toHaveLength(0); // still open, not stale yet
+    advance(25_000);
+    const out = engine.handleGameEvent('sim', died());
+    expect(out[0]?.message.type).toBe('challenge');
+    expect(engine.activeChallenge?.id).not.toBe(first?.id);
+  });
 });

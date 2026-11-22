@@ -34,6 +34,8 @@ export interface EngineOptions {
   mechanics: Mechanic[];
   rewards: RewardRules;
   clock?: () => Date;
+  /** A question left unanswered this long is dropped when the next event comes (default 60 s). */
+  staleChallengeMs?: number;
   newId?: () => string;
 }
 
@@ -51,6 +53,7 @@ interface ActiveChallenge {
   message: ChallengeMessage;
   question: Question;
   integrationId: string | undefined;
+  askedAt: number;
 }
 
 export class Engine {
@@ -119,6 +122,11 @@ export class Engine {
     const game = this.#games.get(integrationId);
     const out: Outbound[] = [];
     const now = this.#clock();
+    // A question nobody answered (window hidden, player away) must not block new ones forever.
+    const staleMs = this.#options.staleChallengeMs ?? 60_000;
+    if (this.#active && now.getTime() - this.#active.askedAt >= staleMs) {
+      this.#active = undefined;
+    }
     for (const mechanic of this.#options.mechanics) {
       mechanic.onEvent(event, {
         now,
@@ -233,7 +241,7 @@ export class Engine {
           .map((e) => ({ kind: 'effect' as const, name: e.name, amount: e.amount })),
       ],
     };
-    this.#active = { message, question, integrationId };
+    this.#active = { message, question, integrationId, askedAt: now.getTime() };
     return [{ to: 'clients', message }];
   }
 }
