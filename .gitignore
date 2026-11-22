@@ -32,3 +32,4 @@ content/**/audio/
 
 # Installer output
 apps/desktop/dist/
+.turbo/
