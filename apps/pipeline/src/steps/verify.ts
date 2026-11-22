@@ -24,6 +24,7 @@ export async function verify(ctx: StepContext): Promise<CoverageReport> {
       if (!lesson) continue;
       const pages = await Promise.all(range(source.pages).map((p) => ctx.pack.readSourcePage(p)));
       const result = await ctx.llm.generateJson({
+        models: ctx.models.hard,
         system: VERIFY_SYSTEM,
         schema: z.object({ issues: z.array(FaithfulnessIssue.omit({ lessonId: true })) }),
         temperature: 0,

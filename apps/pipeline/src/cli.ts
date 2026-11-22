@@ -2,9 +2,15 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Pack } from '@game-learning/content/fs';
-import { GeminiProvider, geminiKeysFromEnv, type LlmProvider } from '@game-learning/providers';
+import {
+  GeminiProvider,
+  geminiKeysFromEnv,
+  type LlmProvider,
+  SawtakProvider,
+  type TtsProvider,
+} from '@game-learning/providers';
 import { Command } from 'commander';
-import type { StepContext } from './context.ts';
+import { laddersFromEnv, type StepContext } from './context.ts';
 import { audio } from './steps/audio.ts';
 import { check } from './steps/check.ts';
 import { facts } from './steps/facts.ts';
@@ -28,10 +34,10 @@ const program = new Command()
   .argument('<step>', `one of: ${Object.keys(STEPS).join(', ')}, all`)
   .requiredOption('-p, --pack <dir>', 'content pack folder (contains pack.json)')
   .option('-u, --unit <id>', 'only this unit')
-  .option('-m, --model <name>', 'model name', process.env.GL_MODEL ?? 'gemini-flash-latest')
+  .option('-m, --model <name>', 'use only this model (default: strong-to-weak ladders)')
   .option('-f, --force', 'redo steps even if their output exists', false)
   .action(
-    async (step: string, opts: { pack: string; unit?: string; model: string; force: boolean }) => {
+    async (step: string, opts: { pack: string; unit?: string; model?: string; force: boolean }) => {
       const names: StepName[] =
         step === 'all' ? (Object.keys(STEPS) as StepName[]) : [assertStep(step)];
       const log = (message: string) =>
@@ -41,13 +47,16 @@ const program = new Command()
       const ctx: StepContext = {
         pack,
         manifest: await pack.manifest(),
-        llm: lazyLlm(() => gemini(opts.model, log)),
-        tts: { id: 'lazy', speak: (text, o) => gemini(opts.model, log).speak(text, o) },
+        llm: lazyLlm(() => gemini(log)),
+        tts: { id: 'lazy', speak: (text, o) => voiceProvider(log).speak(text, o) },
+        models: opts.model ? { hard: [opts.model], easy: [opts.model] } : laddersFromEnv(),
         force: opts.force,
         log,
         ...(opts.unit ? { unit: opts.unit } : {}),
       };
-      log(`pack "${ctx.manifest.title}", model ${opts.model}`);
+      log(`pack "${ctx.manifest.title}"`);
+      log(`models (hard): ${ctx.models.hard.join(' → ')}`);
+      log(`models (easy): ${ctx.models.easy.join(' → ')}`);
       for (const name of names) await STEPS[name](ctx);
     },
   );
@@ -71,15 +80,30 @@ function loadEnv() {
 }
 
 /** One Gemini connection for text and speech, created on first use. */
-function gemini(model: string, log: (message: string) => void): GeminiProvider {
+function gemini(log: (message: string) => void): GeminiProvider {
   geminiInstance ??= new GeminiProvider({
     apiKeys: geminiKeysFromEnv(),
-    model,
+    model: 'gemini-3.5-flash', // only used when a step gives no ladder
     log,
     ...(process.env.GL_TTS_MODEL ? { ttsModel: process.env.GL_TTS_MODEL } : {}),
     ...(process.env.GL_VOICE ? { voice: process.env.GL_VOICE } : {}),
   });
   return geminiInstance;
+}
+
+/**
+ * Voice for the audio step: Sawtak Arabi when SAWTAK_API_KEY and SAWTAK_VOICE are set (better
+ * Arabic, paid credit), otherwise Gemini text-to-speech (free tier, small daily limit).
+ */
+let voiceInstance: TtsProvider | undefined;
+function voiceProvider(log: (message: string) => void): TtsProvider {
+  if (!voiceInstance) {
+    const key = process.env.SAWTAK_API_KEY;
+    const voice = process.env.SAWTAK_VOICE;
+    voiceInstance = key && voice ? new SawtakProvider({ apiKey: key, voice, log }) : gemini(log);
+    log(`audio: voice by ${voiceInstance.id}`);
+  }
+  return voiceInstance;
 }
 
 /** Creates the AI provider on first use, so offline steps (check) work without an API key. */

@@ -28,6 +28,7 @@ export async function questions(ctx: StepContext): Promise<void> {
       const lesson = await ctx.pack.readLesson(source.id);
       const lessonFacts = facts.filter((f) => f.lessonId === source.id);
       const result = await ctx.llm.generateJson({
+        models: ctx.models.easy,
         system: QUESTIONS_SYSTEM,
         schema: z.object({ questions: z.array(DraftQuestion) }),
         temperature: 0.5,

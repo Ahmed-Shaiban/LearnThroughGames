@@ -14,6 +14,7 @@ export async function rework(ctx: StepContext): Promise<void> {
       const facts = allFacts.filter((f) => f.lessonId === source.id);
       const pages = await Promise.all(range(source.pages).map((p) => ctx.pack.readSourcePage(p)));
       const draft = await ctx.llm.generateJson({
+        models: ctx.models.hard,
         system: REWORK_SYSTEM,
         schema: DraftLesson,
         temperature: 0.7,

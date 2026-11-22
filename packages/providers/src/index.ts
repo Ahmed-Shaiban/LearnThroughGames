@@ -1,4 +1,5 @@
 export { type GeminiOptions, GeminiProvider, geminiKeysFromEnv } from './gemini.ts';
+export { type SawtakOptions, SawtakProvider } from './sawtak.ts';
 export type {
   GenerateJsonRequest,
   GenerateRequest,

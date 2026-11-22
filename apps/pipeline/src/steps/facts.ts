@@ -20,6 +20,7 @@ export async function facts(ctx: StepContext): Promise<void> {
       if (done && !ctx.force) continue;
       const pages = await Promise.all(range(lesson.pages).map((p) => ctx.pack.readSourcePage(p)));
       const result = await ctx.llm.generateJson({
+        models: ctx.models.hard,
         system: FACTS_SYSTEM,
         schema: z.object({ facts: z.array(DraftFact) }),
         temperature: 0,

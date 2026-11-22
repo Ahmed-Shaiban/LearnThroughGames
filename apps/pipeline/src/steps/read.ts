@@ -23,6 +23,7 @@ export async function read(ctx: StepContext): Promise<void> {
     const batch = todo.slice(i, i + BATCH);
     const pdfBytes = await pdf.extract(batch.map((p) => p + offset));
     const result = await ctx.llm.generateJson({
+      models: ctx.models.hard,
       system: READ_SYSTEM,
       schema: z.object({ pages: z.array(SourcePage) }),
       temperature: 0,

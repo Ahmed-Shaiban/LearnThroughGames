@@ -20,8 +20,8 @@ export interface GeminiOptions {
   /** Prebuilt voice name (default: Kore). */
   voice?: string;
   /**
-   * Text models to try, in order, when the main one stays overloaded (HTTP 503).
-   * Default: gemini-3.5-flash, gemini-3-flash-preview.
+   * Text models to try after `model` when a request does not give its own `models` ladder.
+   * Default: gemini-3.5-flash, gemini-3.5-flash-lite.
    */
   fallbackModels?: string[];
   /** Maximum attempts per request across all keys before giving up. */
@@ -47,6 +47,10 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
   readonly #ttsModel: string;
   readonly #voice: string;
   readonly #fallbackModels: string[];
+  /** Models that hit their daily limit or are not allowed for this key (for this run). */
+  readonly #unusable = new Set<string>();
+  /** Models that were overloaded, skipped until the given time. */
+  readonly #busyUntil = new Map<string, number>();
   readonly #maxAttempts: number;
   readonly #log: (message: string) => void;
   #current = 0;
@@ -54,12 +58,14 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
   constructor(options: GeminiOptions) {
     if (options.apiKeys.length === 0) throw new Error('GeminiProvider needs at least one API key');
     this.#clients = options.apiKeys.map(
-      (apiKey) => new GoogleGenAI({ apiKey, apiVersion: 'v1beta' }),
+      // Strong models can think for a while; a 3-minute timeout avoids hanging forever.
+      (apiKey) =>
+        new GoogleGenAI({ apiKey, apiVersion: 'v1beta', httpOptions: { timeout: 180_000 } }),
     );
     this.#model = options.model;
     this.#ttsModel = options.ttsModel ?? 'gemini-2.5-flash-preview-tts';
     this.#voice = options.voice ?? 'Kore';
-    this.#fallbackModels = options.fallbackModels ?? ['gemini-3.5-flash', 'gemini-3-flash-preview'];
+    this.#fallbackModels = options.fallbackModels ?? ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
     this.#maxAttempts = options.maxAttempts ?? 6;
     this.#log = options.log ?? (() => {});
   }
@@ -113,7 +119,9 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
 
   async #call(req: GenerateRequest, jsonSchema?: unknown): Promise<string> {
     const primary = req.model ?? this.#model;
-    const models = [primary, ...this.#fallbackModels.filter((m) => m !== primary)];
+    const models = req.models?.length
+      ? req.models
+      : [primary, ...this.#fallbackModels.filter((m) => m !== primary)];
     const response = await this.#withRetry(models, (client, model) =>
       client.models.generateContent({
         model,
@@ -137,42 +145,78 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
   }
 
   /**
-   * Retries busy/limit errors with backoff, moving to the next API key when one is limited,
-   * and to the next model when the current one stays overloaded (503 twice in a row).
+   * Tries the models in order (strongest first) and returns the first answer.
+   * - Overloaded (503), timeouts, server errors: retry once, then move to the next model and
+   *   skip this one for 5 minutes.
+   * - Per-minute limit (429): try the other API key, then wait and retry.
+   * - Daily limit (429 "PerDay") or a model this key cannot use (400/403/404): skip the model
+   *   for the rest of the run.
    */
   async #withRetry<T>(
     models: string[],
     request: (client: GoogleGenAI, model: string) => Promise<T>,
   ): Promise<T> {
-    let delayMs = 15_000;
-    let modelIndex = 0;
-    let overloaded = 0;
-    for (let attempt = 1; ; attempt++) {
-      const client = this.#clients[this.#current % this.#clients.length] as GoogleGenAI;
-      const model = models[modelIndex] as string;
-      try {
-        return await request(client, model);
-      } catch (error) {
-        const status = error instanceof ApiError ? error.status : undefined;
-        const retryable = status === undefined || RETRYABLE.has(status);
-        if (!retryable || attempt >= this.#maxAttempts) throw error;
-        if (status === 503 && ++overloaded >= 2 && modelIndex < models.length - 1) {
-          modelIndex++;
-          overloaded = 0;
-          this.#log(`gemini: ${model} is overloaded, switching to ${models[modelIndex]}`);
-          continue;
+    const ladder = models.filter((m) => this.#usable(m));
+    if (ladder.length === 0) ladder.push(models[models.length - 1] as string);
+    let lastError: unknown;
+    for (const model of ladder) {
+      let failures = 0;
+      let limited = 0;
+      let delayMs = 15_000;
+      for (let attempt = 1; attempt <= this.#maxAttempts; attempt++) {
+        const client = this.#clients[this.#current % this.#clients.length] as GoogleGenAI;
+        try {
+          const result = await request(client, model);
+          if (model !== models[0]) this.#log(`gemini: answered by ${model}`);
+          return result;
+        } catch (error) {
+          lastError = error;
+          const status = error instanceof ApiError ? error.status : undefined;
+          const message = error instanceof Error ? error.message : String(error);
+          if (status === 429) {
+            this.#current++;
+            if (++limited < this.#clients.length) continue; // try the other key first
+            limited = 0;
+            if (/PerDay|per day/i.test(message)) {
+              this.#unusable.add(model);
+              this.#log(`gemini: ${model} reached its daily limit; next model`);
+              break;
+            }
+            this.#log(`gemini: ${model} per-minute limit, waiting ${delayMs / 1000}s`);
+            await sleep(delayMs);
+            delayMs = Math.min(delayMs * 2, 120_000);
+            continue;
+          }
+          if (status === 400 || status === 403 || status === 404) {
+            if (/API key|permission|not found|no longer available|not supported/i.test(message)) {
+              this.#unusable.add(model);
+              this.#log(`gemini: ${model} is not available to this key; next model`);
+              break;
+            }
+            throw error; // a real bad request: retrying will not help
+          }
+          if (status === undefined || RETRYABLE.has(status)) {
+            if (++failures >= 2) {
+              this.#busyUntil.set(model, Date.now() + 5 * 60_000);
+              this.#log(`gemini: ${model} is busy (${status ?? 'timeout'}); next model`);
+              break;
+            }
+            await sleep(5_000);
+            continue;
+          }
+          throw error;
         }
-        if (this.#clients.length > 1) this.#current++;
-        const wait = status === 429 && this.#current % this.#clients.length !== 0 ? 1_000 : delayMs;
-        this.#log(
-          `gemini: ${status ?? 'error'} on attempt ${attempt}, retrying in ${Math.round(wait / 1000)}s`,
-        );
-        await new Promise((resolve) => setTimeout(resolve, wait));
-        if (wait === delayMs) delayMs = Math.min(delayMs * 2, 120_000);
       }
     }
+    throw lastError ?? new Error('No Gemini model could answer');
+  }
+
+  #usable(model: string): boolean {
+    return !this.#unusable.has(model) && (this.#busyUntil.get(model) ?? 0) < Date.now();
   }
 }
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function toGeminiPart(part: Part) {
   if ('text' in part) return { text: part.text };

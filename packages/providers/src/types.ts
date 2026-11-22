@@ -9,6 +9,8 @@ export interface GenerateRequest {
   parts: Part[];
   /** Overrides the provider's default model for this call. */
   model?: string;
+  /** Models to try in order, strongest first (overrides `model`). */
+  models?: string[];
   temperature?: number;
 }
 

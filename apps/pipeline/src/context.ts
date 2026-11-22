@@ -6,6 +6,8 @@ export interface StepContext {
   pack: Pack;
   manifest: PackManifest;
   llm: LlmProvider;
+  /** Model ladders, strongest first: `hard` for reading, facts, rework, verify; `easy` for questions. */
+  models: ModelLadders;
   /** Text-to-speech, for the audio step. */
   tts?: TtsProvider;
   /** Only process this unit id, if set. */
@@ -13,6 +15,39 @@ export interface StepContext {
   /** Redo work even if the output already exists. */
   force: boolean;
   log: (message: string) => void;
+}
+
+export interface ModelLadders {
+  hard: string[];
+  easy: string[];
+}
+
+/** Strongest first. The weakest rung is gemini-3.5-flash-lite: big daily pool, less reliable. */
+export const DEFAULT_LADDERS: ModelLadders = {
+  hard: [
+    'gemini-4-hydrogen',
+    'gemini-pro-latest',
+    'gemini-3.8-flash',
+    'gemini-3.7-flash',
+    'gemini-3.6-flash',
+    'gemini-3.5-flash',
+    'gemini-3.5-flash-lite',
+  ],
+  easy: ['gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'],
+};
+
+/** GL_MODELS_HARD / GL_MODELS_EASY (comma lists) override the ladders; GL_MODEL forces one model. */
+export function laddersFromEnv(env: NodeJS.ProcessEnv = process.env): ModelLadders {
+  const list = (value: string | undefined) =>
+    value
+      ?.split(',')
+      .map((m) => m.trim())
+      .filter(Boolean);
+  if (env.GL_MODEL) return { hard: [env.GL_MODEL], easy: [env.GL_MODEL] };
+  return {
+    hard: list(env.GL_MODELS_HARD) ?? DEFAULT_LADDERS.hard,
+    easy: list(env.GL_MODELS_EASY) ?? DEFAULT_LADDERS.easy,
+  };
 }
 
 export function selectedUnits(ctx: StepContext) {
