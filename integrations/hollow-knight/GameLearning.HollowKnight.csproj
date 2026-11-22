@@ -34,4 +34,17 @@
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(HollowKnightManaged)\Mods\GameLearning" />
     <Message Importance="high" Text="Installed to $(HollowKnightManaged)\Mods\GameLearning" />
   </Target>
+
+  <!-- Release zip for players (pnpm mod:zip): GameLearning.dll + README.txt → bin/GameLearning-HollowKnight-<version>.zip -->
+  <Target Name="ZipMod" AfterTargets="Build" Condition="'$(ZipMod)' == 'true'">
+    <PropertyGroup>
+      <ZipStage>$(BaseIntermediateOutputPath)zip\</ZipStage>
+      <ZipFile>$(MSBuildProjectDirectory)\bin\GameLearning-HollowKnight-$(Version).zip</ZipFile>
+    </PropertyGroup>
+    <RemoveDir Directories="$(ZipStage)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ZipStage)" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\README.txt" DestinationFolder="$(ZipStage)" />
+    <ZipDirectory SourceDirectory="$(ZipStage)" DestinationFile="$(ZipFile)" Overwrite="true" />
+    <Message Importance="high" Text="Mod zip: $(ZipFile)" />
+  </Target>
 </Project>

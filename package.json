@@ -18,7 +18,8 @@
     "app": "pnpm --filter @game-learning/desktop dev",
     "hub": "pnpm --filter @game-learning/hub start",
     "sim": "pnpm --filter @game-learning/simulator start",
-    "mod:install": "dotnet build integrations/hollow-knight -c Release -p:InstallMod=true"
+    "mod:install": "dotnet build integrations/hollow-knight -c Release -p:InstallMod=true",
+    "mod:zip": "dotnet build integrations/hollow-knight -c Release -p:ZipMod=true"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
