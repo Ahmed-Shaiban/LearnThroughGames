@@ -204,7 +204,9 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
             throw error; // a real bad request: retrying will not help
           }
           if (status === undefined || RETRYABLE.has(status)) {
-            if (++failures >= 2) {
+            // A timeout already cost minutes: move on at once. Other errors get one retry.
+            const timedOut = status === undefined || status === 504;
+            if (timedOut || ++failures >= 2) {
               this.#skip(model, Date.now() + 10 * 60_000);
               this.#log(`gemini: ${model} is busy (${status ?? 'timeout'}); next model`);
               break;
