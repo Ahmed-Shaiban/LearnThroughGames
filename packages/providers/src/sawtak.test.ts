@@ -24,7 +24,8 @@ describe('SawtakProvider', () => {
     expect(String.fromCharCode(...audio.data.slice(0, 4))).toBe('RIFF');
     const body = JSON.parse(String(seen[0]?.body));
     expect(body).toMatchObject({ voice: 'v1', input: 'مرحباً', response_format: 'pcm' });
-    expect((seen[0]?.headers as Record<string, string>).Authorization).toBe('Bearer k');
+    const headers = (seen[0]?.headers ?? {}) as Record<string, string>;
+    expect(headers.Authorization).toBe('Bearer k');
   });
 
   it('waits and retries when rate limited', async () => {
