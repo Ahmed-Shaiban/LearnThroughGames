@@ -47,11 +47,15 @@ const program = new Command()
         console.log(`[${new Date().toLocaleTimeString()}] ${message}`);
       // pnpm runs scripts inside the package folder; resolve the path from where the user typed it.
       const pack = new Pack(resolve(process.env.INIT_CWD ?? process.cwd(), opts.pack));
+      const manifest = await pack.manifest();
       const ctx: StepContext = {
         pack,
-        manifest: await pack.manifest(),
+        manifest,
         llm: lazyLlm(() => gemini(log)),
-        tts: { id: 'lazy', speak: (text, o) => voiceProvider(log).speak(text, o) },
+        tts: {
+          id: 'lazy',
+          speak: (text, o) => voiceProvider(log, manifest.language).speak(text, o),
+        },
         models: opts.model ? { hard: [opts.model], easy: [opts.model] } : laddersFromEnv(),
         force: opts.force,
         log,
@@ -97,14 +101,17 @@ function gemini(log: (message: string) => void): GeminiProvider {
 }
 
 /**
- * Voice for the audio step: Sawtak Arabi when SAWTAK_API_KEY and SAWTAK_VOICE are set (better
- * Arabic, paid credit), otherwise Gemini text-to-speech (free tier, small daily limit).
+ * Voice for the audio step, by pack language: Arabic packs use Sawtak Arabi when
+ * SAWTAK_API_KEY and SAWTAK_VOICE are set (Arabic-first voices, paid credit); everything else
+ * uses Gemini text-to-speech (free tier; good in English).
  */
-function voiceProvider(log: (message: string) => void): TtsProvider {
+function voiceProvider(log: (message: string) => void, language: string): TtsProvider {
   if (!voiceInstance) {
     const key = process.env.SAWTAK_API_KEY;
     const voice = process.env.SAWTAK_VOICE;
-    voiceInstance = key && voice ? new SawtakProvider({ apiKey: key, voice, log }) : gemini(log);
+    const arabic = language.split('-')[0] === 'ar';
+    voiceInstance =
+      arabic && key && voice ? new SawtakProvider({ apiKey: key, voice, log }) : gemini(log);
     log(`audio: voice by ${voiceInstance.id}`);
   }
   return voiceInstance;

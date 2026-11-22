@@ -102,8 +102,14 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
     const response = await this.#withRetry([options.model ?? this.#ttsModel], (client, model) =>
       client.models.generateContent({
         model,
-        // Without a short direction the model sometimes answers a question instead of reading it.
-        contents: [{ role: 'user', parts: [{ text: `Say clearly: ${text}` }] }],
+        // gemini-2.5 TTS sometimes answers a question instead of reading it, so it gets a short
+        // direction. Newer models read the direction aloud, so they get the text only.
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: model.includes('2.5') ? `Say clearly: ${text}` : text }],
+          },
+        ],
         config: {
           responseModalities: ['AUDIO'],
           speechConfig: {

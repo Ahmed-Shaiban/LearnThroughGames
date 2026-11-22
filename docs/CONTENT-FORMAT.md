@@ -123,7 +123,7 @@ It validates every file and reports facts that are not taught or not tested.
 pnpm pipeline audio --pack <pack folder>
 ```
 
-Makes `audio/<questionId>.wav` for every question with Gemini text-to-speech (free tier works; a free key from https://aistudio.google.com/apikey in `.env`). It reads the prompt, then the numbered choices, so the player hears the same numbers they press. Existing files are skipped, so if the daily limit is reached, run it again the next day. Audio files are not committed: anyone can rebuild them. Optional: `GL_TTS_MODEL` and `GL_VOICE` in `.env`.
+Makes `audio/<questionId>.wav` for every question with Gemini text-to-speech (free tier works; a free key from https://aistudio.google.com/apikey in `.env`). It reads the prompt, then the numbered choices, so the player hears the same numbers they press. Existing files are skipped, so if the daily limit is reached, run it again the next day. Audio files are not committed: anyone can rebuild them. Voices by language: Arabic packs use Sawtak Arabi when `SAWTAK_API_KEY` and `SAWTAK_VOICE` are set; other packs use Gemini (`gemini-3.8-flash-tts` by default). Optional: `GL_TTS_MODEL` and `GL_VOICE` (a Gemini voice such as `Charon` or `Kore`) in `.env`.
 
 ## Licenses
 
