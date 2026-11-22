@@ -1,0 +1,29 @@
+# Windows installer for the desktop app: pnpm --filter @game-learning/desktop dist
+appId: io.github.mohammedhashim18.gamelearning
+productName: Game Learning
+directories:
+  output: dist
+  buildResources: build
+# electron-vite bundles all code (including workspace packages) into out/, so no node_modules.
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: resources
+    to: .
+    filter: ["*.png"]
+  - from: ../../content/examples
+    to: packs
+    filter: ["**/*", "!**/audio/**", "!**/coverage.json"]
+npmRebuild: false
+asar: true
+win:
+  target: nsis
+  icon: build/icon.ico
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  shortcutName: Game Learning
+  artifactName: GameLearning-Setup-${version}.${ext}

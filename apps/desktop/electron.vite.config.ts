@@ -4,17 +4,9 @@ import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 
 export default defineConfig({
   main: {
-    // Workspace packages ship TypeScript source, so bundle them; keep real npm deps external.
-    plugins: [
-      externalizeDepsPlugin({
-        exclude: [
-          '@game-learning/hub',
-          '@game-learning/core',
-          '@game-learning/content',
-          '@game-learning/protocol',
-        ],
-      }),
-    ],
+    // Bundle everything (workspace packages and npm packages) so the installed app needs no
+    // node_modules. ws's optional native speed-ups are left out; ws works without them.
+    build: { rollupOptions: { external: ['bufferutil', 'utf-8-validate'] } },
   },
   preload: {
     plugins: [externalizeDepsPlugin()],

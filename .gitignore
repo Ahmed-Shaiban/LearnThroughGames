@@ -29,3 +29,6 @@ content/**/audio/
 
 # Local scratch scripts
 *.tmp.ts
+
+# Installer output
+apps/desktop/dist/

@@ -39,6 +39,21 @@ Other games (later) ─────┘   (WebSocket)          └── Other sc
 | `integrations/hollow-knight` | Hollow Knight Modding API mod.                                                                          |
 | `integrations/simulator`     | A fake game, so you can develop without owning one.                                                     |
 
+## Install (players)
+
+1. Download `GameLearning-Setup-<version>.exe` from [Releases](https://github.com/Mohammed-Hashim18/game-learning/releases) and run it. Windows may warn that the app is from an unknown publisher (it is not code-signed yet): choose **More info → Run anyway**.
+2. Start **Game Learning**. A ⭐ icon appears in the tray (bottom right). It starts with a small example pack.
+3. To study your own material, right-click the tray icon → **Choose content pack…** and pick the pack folder (the one with `pack.json`).
+4. For Hollow Knight, install the mod (see `integrations/hollow-knight`) and play in **windowed or borderless** mode.
+
+Tray menu: choose pack, open settings, open the log (useful when something goes wrong), hide/show XP, quit.
+
+## Build the installer (developers)
+
+```sh
+pnpm --filter @game-learning/desktop dist   # → apps/desktop/dist/GameLearning-Setup-<version>.exe
+```
+
 ## Run it
 
 Needs Node 24+, pnpm 10, and for the Hollow Knight mod the .NET SDK and the Hollow Knight Modding API (e.g. via Lumafly).

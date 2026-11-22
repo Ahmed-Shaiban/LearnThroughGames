@@ -1,27 +1,127 @@
-import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { createHub, loadSettings, type Settings } from '@game-learning/hub';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { createHub, loadSettings, type Settings, settingsFile } from '@game-learning/hub';
 import { type Answer, HubToClient, PROTOCOL_VERSION } from '@game-learning/protocol';
-import { DEFAULT_PORT } from '@game-learning/protocol/discovery';
-import { app, BrowserWindow, globalShortcut, ipcMain, screen } from 'electron';
+import { configDir, DEFAULT_PORT } from '@game-learning/protocol/discovery';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  globalShortcut,
+  ipcMain,
+  Menu,
+  nativeImage,
+  screen,
+  shell,
+  Tray,
+} from 'electron';
 import WebSocket from 'ws';
 import { IPC } from '../shared/bridge.ts';
 
-const log = (message: string) => console.log(`[${new Date().toLocaleTimeString()}] ${message}`);
+/** Log file for play-tests: %APPDATA%/game-learning/logs/app.log (restarted when over 1 MB). */
+const logFile = join(configDir(), 'logs', 'app.log');
+try {
+  mkdirSync(dirname(logFile), { recursive: true });
+  if (existsSync(logFile) && statSync(logFile).size > 1_000_000) writeFileSync(logFile, '');
+} catch {
+  // Logging to a file is a convenience; the app works without it.
+}
+
+const log = (message: string) => {
+  const line = `[${new Date().toLocaleString()}] ${message}`;
+  console.log(line);
+  try {
+    appendFileSync(logFile, `${line}\n`);
+  } catch {
+    // ignore
+  }
+};
+
+/** Where bundled files live: next to the sources in development, in resources/ when installed. */
+const resourcesDir = app.isPackaged
+  ? process.resourcesPath
+  : resolve(app.getAppPath(), 'resources');
+const bundledPack = app.isPackaged
+  ? join(process.resourcesPath, 'packs', 'solar-system')
+  : resolve(app.getAppPath(), '../../content/examples/solar-system');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-/** Which content pack to study: --pack=<dir>, then GL_PACK, then settings.json, then the dev default. */
+/**
+ * Which content pack to study: --pack=<dir>, then GL_PACK, then settings.json, then a default
+ * (in development the maintainer's private pack if present; otherwise the bundled example).
+ */
 function packDir(settings: Settings): string {
   const arg = process.argv.find((a) => a.startsWith('--pack='));
   if (arg) return resolve(arg.slice('--pack='.length));
   if (process.env.GL_PACK) return resolve(process.env.GL_PACK);
   if (settings.packDir) return settings.packDir;
-  // Development default: the maintainer's private pack if present, otherwise the public sample.
-  const privatePack = resolve(app.getAppPath(), '../../content/private/yemen-g4-science-1');
-  return existsSync(privatePack)
-    ? privatePack
-    : resolve(app.getAppPath(), '../../content/examples/solar-system');
+  if (!app.isPackaged) {
+    const privatePack = resolve(app.getAppPath(), '../../content/private/yemen-g4-science-1');
+    if (existsSync(privatePack)) return privatePack;
+  }
+  return bundledPack;
+}
+
+const isPack = (dir: string) => existsSync(join(dir, 'pack.json'));
+
+/** Saves one setting without touching the others (the player may have edited the file). */
+function saveSetting(key: string, value: unknown) {
+  const file = settingsFile();
+  let data: Record<string, unknown> = {};
+  try {
+    data = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+  } catch {
+    // Missing or broken file: start fresh.
+  }
+  data[key] = value;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+}
+
+async function choosePack() {
+  const result = await dialog.showOpenDialog({
+    title: 'Choose a content pack folder (it contains pack.json)',
+    properties: ['openDirectory'],
+  });
+  const dir = result.filePaths[0];
+  if (result.canceled || !dir) return;
+  if (!isPack(dir)) {
+    dialog.showErrorBox('Not a content pack', `There is no pack.json in:\n${dir}`);
+    return;
+  }
+  saveSetting('packDir', dir);
+  log(`pack chosen: ${dir}; restarting`);
+  app.relaunch();
+  app.exit(0);
+}
+
+let tray: Tray | undefined;
+let toggleXp = () => {};
+
+function createTray(packTitle: string) {
+  tray = new Tray(nativeImage.createFromPath(join(resourcesDir, 'tray.png')));
+  tray.setToolTip(`Game Learning: ${packTitle}`);
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: `Game Learning ${app.getVersion()}`, enabled: false },
+      { label: `Studying: ${packTitle}`, enabled: false },
+      { type: 'separator' },
+      { label: 'Choose content pack…', click: () => void choosePack() },
+      { label: 'Open settings file', click: () => void shell.openPath(settingsFile()) },
+      { label: 'Open log', click: () => void shell.openPath(logFile) },
+      { type: 'separator' },
+      { label: 'Hide / show XP badge (Ctrl+Shift+H)', click: () => toggleXp() },
+      { label: 'Quit (Ctrl+Shift+Q)', click: () => app.quit() },
+    ]),
+  );
 }
 
 function createOverlay(): BrowserWindow {
@@ -109,8 +209,16 @@ function setInteractive(overlay: BrowserWindow, interactive: boolean) {
 }
 
 app.whenReady().then(async () => {
+  log(`Game Learning ${app.getVersion()} starting`);
   const settings = loadSettings(undefined, log);
-  const pack = packDir(settings);
+  let pack = packDir(settings);
+  if (!isPack(pack)) {
+    dialog.showErrorBox(
+      'Content pack not found',
+      `No pack.json in:\n${pack}\n\nUsing the example pack instead. Choose your pack from the tray icon.`,
+    );
+    pack = bundledPack;
+  }
   log(`studying pack: ${pack}`);
   const hubOptions = {
     packDir: pack,
@@ -122,11 +230,17 @@ app.whenReady().then(async () => {
   };
   let running: Awaited<ReturnType<typeof createHub>>;
   try {
-    running = await createHub({ ...hubOptions, port: DEFAULT_PORT });
+    running = await startHub(hubOptions);
   } catch (error) {
-    log(`port ${DEFAULT_PORT} busy or pack invalid (${String(error)}); trying a free port`);
-    running = await createHub({ ...hubOptions, port: 0 });
+    // A broken pack must not leave the player with nothing: explain, then use the example.
+    log(`could not open the pack: ${String(error)}`);
+    dialog.showErrorBox(
+      'Could not open the content pack',
+      `${String(error).slice(0, 600)}\n\nUsing the example pack instead.`,
+    );
+    running = await startHub({ ...hubOptions, packDir: bundledPack });
   }
+  createTray(running.manifest.title);
 
   const overlay = createOverlay();
   overlay.webContents.once('did-finish-load', () => {
@@ -135,9 +249,8 @@ app.whenReady().then(async () => {
   });
   ipcMain.on(IPC.interactive, (_e, interactive: boolean) => setInteractive(overlay, interactive));
   globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
-  globalShortcut.register('CommandOrControl+Shift+H', () =>
-    overlay.webContents.send(IPC.toggleXpBadge),
-  );
+  toggleXp = () => overlay.webContents.send(IPC.toggleXpBadge);
+  globalShortcut.register('CommandOrControl+Shift+H', () => toggleXp());
   log('overlay ready. Ctrl+Shift+Q quits, Ctrl+Shift+H hides or shows the XP badge.');
 
   app.on('will-quit', () => {
@@ -147,3 +260,16 @@ app.whenReady().then(async () => {
 });
 
 app.on('window-all-closed', () => app.quit());
+
+type StartOptions = Omit<Parameters<typeof createHub>[0], 'port'>;
+
+/** Starts the hub on the usual port, or on a free one if another program uses it. */
+async function startHub(options: StartOptions) {
+  try {
+    return await createHub({ ...options, port: DEFAULT_PORT });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
+    log(`port ${DEFAULT_PORT} is busy; using a free port`);
+    return createHub({ ...options, port: 0 });
+  }
+}
