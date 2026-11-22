@@ -166,4 +166,47 @@ describe('Engine', () => {
     expect(out[0]?.message.type).toBe('challenge');
     expect(engine.activeChallenge?.id).not.toBe(first?.id);
   });
+
+  it('shows "learn more" from the lesson after a wrong answer, not after a right one', () => {
+    const engine = new Engine({
+      pack: { id: 'p', title: 'P', language: 'ar' },
+      questions: [questions[0] as Question],
+      lessons: [
+        {
+          id: 'l1',
+          unitId: 'u1',
+          sourceLessonId: 'l1',
+          title: 'Lesson 1',
+          keyWords: [],
+          sections: [
+            { kind: 'hook', body: 'Think!', factIds: ['f1'] },
+            { kind: 'explain', title: 'The cell', body: 'The cell is the unit.', factIds: ['f1'] },
+          ],
+        },
+      ],
+      store: new MemoryProgressStore(),
+      mechanics: [new DeathRecovery({ cooldownMs: 0 })],
+      rewards: { xpForCorrect: 10, effects: [] },
+    });
+    engine.gameConnected(hello([]));
+
+    engine.handleGameEvent('sim', died());
+    const wrong = engine.handleAnswer({
+      type: 'answer',
+      challengeId: engine.activeChallenge?.id ?? '',
+      answer: { kind: 'choice', index: 0 },
+    });
+    // The "explain" section is chosen over the hook.
+    expect(wrong[0]?.message).toMatchObject({
+      learnMore: { title: 'The cell', body: 'The cell is the unit.' },
+    });
+
+    engine.handleGameEvent('sim', died());
+    const right = engine.handleAnswer({
+      type: 'answer',
+      challengeId: engine.activeChallenge?.id ?? '',
+      answer: { kind: 'choice', index: 1 },
+    });
+    expect(right[0]?.message).not.toHaveProperty('learnMore');
+  });
 });

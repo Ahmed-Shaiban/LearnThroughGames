@@ -9,6 +9,7 @@ import type {
 import { useCallback, useEffect, useState } from 'react';
 import type { OverlayBridge } from '../../shared/bridge.ts';
 import { isRtl, reasonText, t } from './i18n.ts';
+import { Markdown } from './Markdown.tsx';
 
 declare global {
   interface Window {
@@ -18,6 +19,8 @@ declare global {
 
 const bridge = window.gameLearning;
 const FEEDBACK_SECONDS = 8;
+/** More time to read when a lesson snippet is shown. */
+const LEARN_MORE_SECONDS = 25;
 
 type Card =
   | { kind: 'challenge'; challenge: ChallengeMessage }
@@ -82,7 +85,8 @@ export function App() {
 
   useEffect(() => {
     if (card?.kind !== 'feedback') return;
-    const timer = setTimeout(() => setCard(undefined), FEEDBACK_SECONDS * 1000);
+    const seconds = card.feedback.learnMore ? LEARN_MORE_SECONDS : FEEDBACK_SECONDS;
+    const timer = setTimeout(() => setCard(undefined), seconds * 1000);
     return () => clearTimeout(timer);
   }, [card]);
 
@@ -189,6 +193,14 @@ function FeedbackCard(props: {
         </div>
       )}
       <div className="explanation">{feedback.explanation}</div>
+      {feedback.learnMore && (
+        <div className="learn-more">
+          <div className="learn-more-title">
+            📖 {t(lang, 'learnMore')}: {feedback.learnMore.title}
+          </div>
+          <Markdown text={feedback.learnMore.body} />
+        </div>
+      )}
       {(feedback.rewards.length > 0 || props.rewards.length > 0) && (
         <div className="rewards">
           {feedback.rewards.map((r) => (

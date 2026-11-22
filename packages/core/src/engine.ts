@@ -1,4 +1,4 @@
-import type { Question } from '@game-learning/content';
+import type { Lesson, Question } from '@game-learning/content';
 import type {
   AnswerMessage,
   ChallengeMessage,
@@ -30,6 +30,8 @@ export interface RewardRules {
 export interface EngineOptions {
   pack: { id: string; title: string; language: string };
   questions: Question[];
+  /** The pack's lessons, used for "learn more" after a wrong answer. */
+  lessons?: Lesson[];
   store: ProgressStore;
   mechanics: Mechanic[];
   rewards: RewardRules;
@@ -193,6 +195,7 @@ export class Engine {
         correctAnswer: correctAnswer(question),
         explanation: question.explanation,
         rewards,
+        ...(correct ? {} : learnMoreFor(question, this.#options.lessons ?? [])),
       },
     });
     out.push({ to: 'clients', message: this.state() });
@@ -262,4 +265,34 @@ export class MemoryProgressStore implements ProgressStore {
   setStreak(streak: number) {
     this.streak = streak;
   }
+}
+
+/** Sections that teach; hooks, activities and summaries are not good "learn more" text. */
+const TEACHING_SECTIONS = new Set([
+  'explain',
+  'example',
+  'remember',
+  'picture-this',
+  'did-you-know',
+]);
+
+/** Finds the lesson section that teaches one of the question's facts. */
+export function learnMoreFor(
+  question: Question,
+  lessons: Lesson[],
+): { learnMore: { title: string; body: string } } | Record<string, never> {
+  const facts = new Set(question.factIds);
+  const candidates = lessons.flatMap((lesson) =>
+    lesson.sections
+      .filter((section) => section.factIds.some((id) => facts.has(id)))
+      .map((section) => ({ lesson, section })),
+  );
+  const best = candidates.find((c) => TEACHING_SECTIONS.has(c.section.kind)) ?? candidates[0];
+  if (!best) return {};
+  return {
+    learnMore: {
+      title: best.section.title ?? best.lesson.title,
+      body: best.section.body,
+    },
+  };
 }

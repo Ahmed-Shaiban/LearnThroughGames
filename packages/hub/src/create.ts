@@ -21,10 +21,12 @@ export async function createHub(options: CreateHubOptions) {
   const pack = new Pack(options.packDir);
   const manifest = await pack.manifest();
   const questions = await pack.readQuestions();
+  const lessons = await pack.readLessons();
   const store = new FileProgressStore(join(configDir(), 'progress', `${manifest.id}.json`));
   const engine = new Engine({
     pack: { id: manifest.id, title: manifest.title, language: manifest.language },
     questions,
+    lessons,
     store,
     mechanics: [new DeathRecovery({ cooldownMs: (options.cooldownSeconds ?? 30) * 1000 })],
     rewards: {

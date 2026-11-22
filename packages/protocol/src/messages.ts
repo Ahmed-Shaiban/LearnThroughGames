@@ -193,6 +193,8 @@ export const FeedbackMessage = z.object({
   rewards: z.array(
     z.object({ kind: z.enum(['xp', 'effect']), name: z.string(), amount: z.number() }),
   ),
+  /** After a wrong answer: the part of the lesson that teaches it (Markdown). */
+  learnMore: z.object({ title: z.string(), body: z.string() }).optional(),
 });
 
 /** Sent when the game confirms (or refuses) an in-game reward after feedback was shown. */
