@@ -1,3 +1,5 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { ApiError, GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import type {
@@ -24,6 +26,11 @@ export interface GeminiOptions {
    * Default: gemini-3.5-flash, gemini-3.5-flash-lite.
    */
   fallbackModels?: string[];
+  /**
+   * File where busy / exhausted models are remembered between runs, so each new process
+   * does not wait on the same overloaded model again.
+   */
+  statusFile?: string;
   /** Maximum attempts per request across all keys before giving up. */
   maxAttempts?: number;
   log?: (message: string) => void;
@@ -47,10 +54,9 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
   readonly #ttsModel: string;
   readonly #voice: string;
   readonly #fallbackModels: string[];
-  /** Models that hit their daily limit or are not allowed for this key (for this run). */
-  readonly #unusable = new Set<string>();
-  /** Models that were overloaded, skipped until the given time. */
-  readonly #busyUntil = new Map<string, number>();
+  /** Model name → time (ms) until which it is skipped (busy, daily limit, not allowed). */
+  readonly #skipUntil: Map<string, number>;
+  readonly #statusFile: string | undefined;
   readonly #maxAttempts: number;
   readonly #log: (message: string) => void;
   #current = 0;
@@ -68,6 +74,8 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
     this.#fallbackModels = options.fallbackModels ?? ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
     this.#maxAttempts = options.maxAttempts ?? 6;
     this.#log = options.log ?? (() => {});
+    this.#statusFile = options.statusFile;
+    this.#skipUntil = loadStatus(options.statusFile);
   }
 
   async generateText(req: GenerateRequest): Promise<string> {
@@ -178,7 +186,7 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
             if (++limited < this.#clients.length) continue; // try the other key first
             limited = 0;
             if (/PerDay|per day/i.test(message)) {
-              this.#unusable.add(model);
+              this.#skip(model, nextDailyReset());
               this.#log(`gemini: ${model} reached its daily limit; next model`);
               break;
             }
@@ -189,7 +197,7 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
           }
           if (status === 400 || status === 403 || status === 404) {
             if (/API key|permission|not found|no longer available|not supported/i.test(message)) {
-              this.#unusable.add(model);
+              this.#skip(model, Date.now() + 7 * 24 * 3_600_000);
               this.#log(`gemini: ${model} is not available to this key; next model`);
               break;
             }
@@ -197,7 +205,7 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
           }
           if (status === undefined || RETRYABLE.has(status)) {
             if (++failures >= 2) {
-              this.#busyUntil.set(model, Date.now() + 5 * 60_000);
+              this.#skip(model, Date.now() + 10 * 60_000);
               this.#log(`gemini: ${model} is busy (${status ?? 'timeout'}); next model`);
               break;
             }
@@ -212,11 +220,40 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
   }
 
   #usable(model: string): boolean {
-    return !this.#unusable.has(model) && (this.#busyUntil.get(model) ?? 0) < Date.now();
+    return (this.#skipUntil.get(model) ?? 0) < Date.now();
+  }
+
+  #skip(model: string, until: number) {
+    this.#skipUntil.set(model, until);
+    if (!this.#statusFile) return;
+    try {
+      mkdirSync(dirname(this.#statusFile), { recursive: true });
+      writeFileSync(this.#statusFile, JSON.stringify(Object.fromEntries(this.#skipUntil), null, 2));
+    } catch {
+      // Remembering is an optimization; never fail a request because of it.
+    }
   }
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Free-tier daily quotas reset at midnight Pacific time (08:00 UTC in winter). */
+export function nextDailyReset(now = new Date()): number {
+  const reset = new Date(now);
+  reset.setUTCHours(8, 0, 0, 0);
+  if (reset.getTime() <= now.getTime()) reset.setUTCDate(reset.getUTCDate() + 1);
+  return reset.getTime();
+}
+
+function loadStatus(file: string | undefined): Map<string, number> {
+  if (!file || !existsSync(file)) return new Map();
+  try {
+    const data = JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>;
+    return new Map(Object.entries(data).filter(([, until]) => until > Date.now()));
+  } catch {
+    return new Map();
+  }
+}
 
 function toGeminiPart(part: Part) {
   if ('text' in part) return { text: part.text };

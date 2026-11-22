@@ -1,6 +1,7 @@
 #!/usr/bin/env -S npx tsx
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { Pack } from '@game-learning/content/fs';
 import {
   GeminiProvider,
@@ -86,6 +87,8 @@ function gemini(log: (message: string) => void): GeminiProvider {
   geminiInstance ??= new GeminiProvider({
     apiKeys: geminiKeysFromEnv(),
     model: 'gemini-3.5-flash', // only used when a step gives no ladder
+    // Remember busy / exhausted models between steps (each step is a new process).
+    statusFile: join(homedir(), '.game-learning', 'model-status.json'),
     log,
     ...(process.env.GL_TTS_MODEL ? { ttsModel: process.env.GL_TTS_MODEL } : {}),
     ...(process.env.GL_VOICE ? { voice: process.env.GL_VOICE } : {}),
