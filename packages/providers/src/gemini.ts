@@ -17,7 +17,7 @@ export interface GeminiOptions {
   /** One or more API keys. Later keys are used when earlier ones hit a quota or fail. */
   apiKeys: string[];
   model: string;
-  /** Text-to-speech model (default: gemini-2.5-flash-preview-tts). */
+  /** Text-to-speech model (default: gemini-3.8-flash-tts). */
   ttsModel?: string;
   /** Prebuilt voice name (default: Kore). */
   voice?: string;
@@ -69,7 +69,7 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
         new GoogleGenAI({ apiKey, apiVersion: 'v1beta', httpOptions: { timeout: 180_000 } }),
     );
     this.#model = options.model;
-    this.#ttsModel = options.ttsModel ?? 'gemini-2.5-flash-preview-tts';
+    this.#ttsModel = options.ttsModel ?? 'gemini-3.8-flash-tts';
     this.#voice = options.voice ?? 'Kore';
     this.#fallbackModels = options.fallbackModels ?? ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
     this.#maxAttempts = options.maxAttempts ?? 6;
@@ -119,10 +119,20 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
         response.promptFeedback?.blockReason ?? response.candidates?.[0]?.finishReason ?? 'unknown';
       throw new Error(`Gemini returned no audio (${reason})`);
     }
-    // Gemini sends raw 16-bit PCM, e.g. "audio/L16;codec=pcm;rate=24000".
+    const bytes = new Uint8Array(Buffer.from(audio.data, 'base64'));
+    // Newer models (gemini-3.8-*-tts) send a ready WAV file; older ones raw 16-bit PCM,
+    // e.g. "audio/L16;codec=pcm;rate=24000".
+    if (/wav/i.test(audio.mimeType ?? '')) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const byteRate = bytes.length >= 44 ? view.getUint32(28, true) : 48_000;
+      return { mimeType: 'audio/wav', data: bytes, seconds: (bytes.length - 44) / byteRate };
+    }
     const rate = Number(/rate=(\d+)/.exec(audio.mimeType ?? '')?.[1] ?? 24000);
-    const pcm = Buffer.from(audio.data, 'base64');
-    return { mimeType: 'audio/wav', data: pcmToWav(pcm, rate), seconds: pcm.length / (rate * 2) };
+    return {
+      mimeType: 'audio/wav',
+      data: pcmToWav(bytes, rate),
+      seconds: bytes.length / (rate * 2),
+    };
   }
 
   async #call(req: GenerateRequest, jsonSchema?: unknown): Promise<string> {
