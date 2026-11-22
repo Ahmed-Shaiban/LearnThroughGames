@@ -92,7 +92,7 @@ Let people who are not developers try it.
 ### Phase 4: Better in-game experience
 
 - Questions drawn **inside** Hollow Knight by the mod (works in fullscreen, answers with the controller).
-- Phone as an answer pad: scan a QR code, answer on the phone.
+- Phone as an answer pad: scan a QR code, answer on the phone. It also brings in console players, with an "I died" button or a timer.
 - Boss-prep questions before a boss (needs boss detection).
 - Overlay themes per game.
 - New question types: ordering, matching, picture questions.
