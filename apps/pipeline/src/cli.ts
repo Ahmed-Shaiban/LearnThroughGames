@@ -27,6 +27,8 @@ loadEnv();
 
 /** Shared Gemini connection (see gemini() below), created on first use. */
 let geminiInstance: GeminiProvider | undefined;
+/** Shared voice provider (see voiceProvider() below), created on first use. */
+let voiceInstance: TtsProvider | undefined;
 
 const program = new Command()
   .name('gl-pipeline')
@@ -95,7 +97,6 @@ function gemini(log: (message: string) => void): GeminiProvider {
  * Voice for the audio step: Sawtak Arabi when SAWTAK_API_KEY and SAWTAK_VOICE are set (better
  * Arabic, paid credit), otherwise Gemini text-to-speech (free tier, small daily limit).
  */
-let voiceInstance: TtsProvider | undefined;
 function voiceProvider(log: (message: string) => void): TtsProvider {
   if (!voiceInstance) {
     const key = process.env.SAWTAK_API_KEY;
