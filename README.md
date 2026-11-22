@@ -17,6 +17,7 @@ You keep playing your game (Hollow Knight first; Minecraft, Terraria… later). 
 | [CONTENT-FORMAT.md](docs/CONTENT-FORMAT.md) | How study material is stored                              |
 | [IDEAS.md](docs/IDEAS.md)                   | Every idea, scored and placed in V1, V2 or V3             |
 | [PRIVACY.md](docs/PRIVACY.md)               | What stays on the PC and what is sent                     |
+| [PLAYTEST-GUIDE.md](docs/PLAYTEST-GUIDE.md) | How to test a session and give feedback (5 minutes)       |
 | [PLATFORMS.md](docs/PLATFORMS.md)           | PC today; how consoles and phones can be added later      |
 | [adr/](docs/adr/)                           | Big decisions and why                                     |
 
@@ -47,6 +48,8 @@ Other games (later) ─────┘   (WebSocket)          └── Other sc
 4. For Hollow Knight, also download `GameLearning-HollowKnight-<version>.zip` and follow [the mod guide](integrations/hollow-knight/README.md). Play in **windowed or borderless** mode.
 
 Tray menu: choose pack, open settings, open the log (useful when something goes wrong), hide/show XP, quit.
+
+**Testing for us?** Follow the [play-test guide](docs/PLAYTEST-GUIDE.md) and fill in the [feedback form](https://github.com/Mohammed-Hashim18/game-learning/issues/new?template=playtest.yml).
 
 ## Build the installer (developers)
 

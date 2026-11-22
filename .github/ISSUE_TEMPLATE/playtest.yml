@@ -1,0 +1,146 @@
+name: Play-test feedback
+description: How did a play session feel? (5 minutes)
+title: "Play-test: "
+labels: ["playtest"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing! Follow the [play-test guide](https://github.com/Mohammed-Hashim18/game-learning/blob/main/docs/PLAYTEST-GUIDE.md) first.
+        **Privacy:** no names, photos or recordings of anyone, especially children.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Tray icon → the first line of the menu.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options:
+        - Hollow Knight
+        - Simulator (no game)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: pack
+    attributes:
+      label: Content pack
+      options:
+        - Solar system example (English)
+        - Grade 4 science (Arabic)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: player
+    attributes:
+      label: Who played?
+      options:
+        - Me
+        - A child, while I watched
+        - Another adult, while I watched
+    validations:
+      required: true
+  - type: dropdown
+    id: length
+    attributes:
+      label: How long did you play?
+      options:
+        - Less than 15 minutes
+        - 15–30 minutes
+        - More than 30 minutes
+    validations:
+      required: true
+  - type: input
+    id: questions
+    attributes:
+      label: About how many questions, and how many right?
+      placeholder: "12 questions, 9 right"
+  - type: dropdown
+    id: fun
+    attributes:
+      label: How fun was it with the questions?
+      options:
+        - 1 — annoying, I wanted to turn it off
+        - 2 — not much fun
+        - 3 — OK
+        - 4 — fun
+        - 5 — great, it made the game better
+    validations:
+      required: true
+  - type: dropdown
+    id: timing
+    attributes:
+      label: Did questions come at bad moments?
+      options:
+        - Never
+        - Sometimes
+        - Often
+    validations:
+      required: true
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: The questions were…
+      options:
+        - Too easy
+        - About right
+        - Too hard
+        - Hard to understand (wording, language)
+    validations:
+      required: true
+  - type: dropdown
+    id: rewards
+    attributes:
+      label: Were the rewards (Geo, XP) worth answering for?
+      options:
+        - "Yes"
+        - A little
+        - "No"
+        - I did not notice them
+    validations:
+      required: true
+  - type: dropdown
+    id: voice
+    attributes:
+      label: The voice reading the questions…
+      options:
+        - Helped
+        - Was OK
+        - Was annoying or unclear
+        - There was no voice
+  - type: dropdown
+    id: again
+    attributes:
+      label: Would you (or the player) play with it again?
+      options:
+        - "Yes"
+        - Maybe
+        - "No"
+    validations:
+      required: true
+  - type: textarea
+    id: best
+    attributes:
+      label: What was the best moment, and the most annoying one?
+      description: What happened, what the player said or did. No names.
+    validations:
+      required: true
+  - type: textarea
+    id: bugs
+    attributes:
+      label: Bugs or problems (optional)
+      description: Tray icon → Open log, and paste the last lines here.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This report has no names, photos, recordings or other personal details.
+          required: true
