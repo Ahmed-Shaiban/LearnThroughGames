@@ -72,6 +72,17 @@ Then start Hollow Knight in **windowed or borderless** mode (the overlay cannot 
 
 Without the game: run `pnpm sim` in a second terminal and press `d` to "die".
 
+## Import flashcards (Anki, Quizlet, CSV)
+
+Already have cards? Turn them into a pack without any AI:
+
+```sh
+pnpm import-deck my-deck.apkg --out packs/spanish          # Anki export (.apkg)
+pnpm import-deck words.csv --out packs/words --typed       # CSV/TSV: question, answer[, deck]
+```
+
+Each card becomes a fact and a question: multiple choice (wrong choices come from other cards in the deck), or a typed answer with `--typed` and for Anki cloze cards. Each deck becomes a unit. Quizlet's export (term TAB definition) works as is. Media (pictures, sounds) are not imported; `pnpm pipeline audio -p <pack>` can add voice.
+
 ## Progress report
 
 See what was learned, fact by fact: **strong** (remembered over time), **learning**, **weak** (last answer wrong or under 60% right) and **not seen**.
