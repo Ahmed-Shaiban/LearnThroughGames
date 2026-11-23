@@ -2,21 +2,20 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import { profileDir } from './profiles.ts';
+import { readOwnTemplate } from './templates.ts';
 
 /**
  * Player settings, editable without touching code:
  *   %APPDATA%\game-learning\settings.json (see configDir() for other systems)
  * Every field is optional; missing fields use the defaults below.
  */
-export const PRESET_NAMES = ['gentle', 'student', 'challenge', 'hardcore'] as const;
-export type PresetName = (typeof PRESET_NAMES)[number];
-
 export const Settings = z.object({
   /**
-   * A named bundle of values (see PRESETS). Values written in the file win over the preset,
-   * so remove a field to let the preset decide it.
+   * The template: a built-in one (see TEMPLATES) or the player's own ("my-…", see
+   * templates.ts). Values written in the file win over it, so remove a field to let the
+   * template decide it.
    */
-  preset: z.enum(PRESET_NAMES).default('gentle'),
+  preset: z.string().min(1).max(60).default('gentle'),
   /** Content pack folder to study. */
   packDir: z.string().optional(),
   /** Seconds between two questions after deaths. */
@@ -49,25 +48,142 @@ export const Settings = z.object({
    * screen and with a controller) or "overlay" (always on the companion window).
    */
   questionScreen: z.enum(['game', 'overlay']).default('game'),
+  /** Review questions in a row when the game starts (0 = no warm-up). */
+  warmUpQuestions: z.number().int().min(0).max(10).default(0),
+  /** At a bench, show a short lesson section before the question about it. */
+  lessonAtBench: z.boolean().default(false),
+  /** Show a fact from your material while the game loads (games that support it). */
+  factsOnLoading: z.boolean().default(true),
 });
 export type Settings = z.infer<typeof Settings>;
 
+type Words = { ar: string; en: string };
+
+export interface Template {
+  name: Words;
+  description: Words;
+  settings: Partial<Settings>;
+}
+
 /**
- * Presets: one choice for most players; single settings stay available (ADR 0008).
- * `gentle` is the built-in defaults. New difficulty settings add their values here.
+ * Built-in templates, by goal: one choice for most players; every single setting stays
+ * available (ADR 0008). `gentle` is the built-in defaults. New settings add their values here.
  */
-export const PRESETS: Record<PresetName, Partial<Settings>> = {
-  gentle: {},
-  student: { cooldownSeconds: 20, askOnNewArea: true, askEveryMinutes: 10 },
-  challenge: { cooldownSeconds: 10, currencyReward: 30, askOnNewArea: true, askBeforeBoss: true },
-  hardcore: {
-    cooldownSeconds: 0,
-    currencyReward: 20,
-    askOnNewArea: true,
-    askBeforeBoss: true,
-    askEveryMinutes: 5,
+export const TEMPLATES = {
+  gentle: {
+    name: { ar: 'تعلّم وأنت تستمتع', en: 'Learn while having fun' },
+    description: {
+      ar: 'أسئلة قليلة بعد الموت وعند المقعد، ومعلومات أثناء التحميل. الافتراضي.',
+      en: 'A few questions after deaths and at benches, facts while loading. The default.',
+    },
+    settings: {},
   },
-};
+  student: {
+    name: { ar: 'دراسة جادة', en: 'Serious study' },
+    description: {
+      ar: 'مراجعة عند البدء، درس قصير عند المقعد، وسؤال كل 10 دقائق.',
+      en: 'A warm-up, a short lesson at benches, and a question every 10 minutes.',
+    },
+    settings: {
+      cooldownSeconds: 20,
+      askOnNewArea: true,
+      askEveryMinutes: 10,
+      warmUpQuestions: 3,
+      lessonAtBench: true,
+      factsOnLoading: true,
+    },
+  },
+  exam: {
+    name: { ar: 'استعداد للامتحان', en: 'Exam prep' },
+    description: {
+      ar: 'أسئلة كثيرة: كل 5 دقائق، قبل الزعماء، ومراجعة 5 أسئلة عند البدء.',
+      en: 'Many questions: every 5 minutes, before bosses, and a 5-question warm-up.',
+    },
+    settings: {
+      cooldownSeconds: 10,
+      askOnNewArea: true,
+      askBeforeBoss: true,
+      askEveryMinutes: 5,
+      warmUpQuestions: 5,
+      lessonAtBench: true,
+      factsOnLoading: true,
+    },
+  },
+  language: {
+    name: { ar: 'تدريب على لغة', en: 'Language practice' },
+    description: {
+      ar: 'كلمات أثناء التحميل وأسئلة متكررة قصيرة، مع الصوت.',
+      en: 'Words while loading and frequent short questions, with voice.',
+    },
+    settings: {
+      cooldownSeconds: 15,
+      askOnNewArea: true,
+      askEveryMinutes: 8,
+      warmUpQuestions: 3,
+      factsOnLoading: true,
+      voice: true,
+    },
+  },
+  child: {
+    name: { ar: 'طفل (هادئ)', en: 'Child (calm)' },
+    description: {
+      ar: 'أسئلة أقل ومكافآت أكبر، بلا مؤقت، والصوت يقرأ الأسئلة.',
+      en: 'Fewer questions and bigger rewards, no timer, questions read aloud.',
+    },
+    settings: { cooldownSeconds: 45, currencyReward: 75, voice: true, textScale: 1.2 },
+  },
+  challenge: {
+    name: { ar: 'تحدٍّ', en: 'Challenge' },
+    description: {
+      ar: 'أسئلة قبل الزعماء وفي المناطق الجديدة، ومكافآت أقل.',
+      en: 'Questions before bosses and in new areas, smaller rewards.',
+    },
+    settings: { cooldownSeconds: 10, currencyReward: 30, askOnNewArea: true, askBeforeBoss: true },
+  },
+  hardcore: {
+    name: { ar: 'صعب جداً', en: 'Hardcore' },
+    description: {
+      ar: 'كل شيء: بلا انتظار بين الأسئلة، وسؤال كل 5 دقائق.',
+      en: 'Everything on: no wait between questions, a question every 5 minutes.',
+    },
+    settings: {
+      cooldownSeconds: 0,
+      currencyReward: 20,
+      askOnNewArea: true,
+      askBeforeBoss: true,
+      askEveryMinutes: 5,
+      warmUpQuestions: 5,
+    },
+  },
+} satisfies Record<string, Template>;
+
+export type PresetName = keyof typeof TEMPLATES;
+export const PRESET_NAMES = Object.keys(TEMPLATES) as PresetName[];
+
+/** Built-in template values by name (kept for callers that only need the values). */
+export const PRESETS: Record<PresetName, Partial<Settings>> = Object.fromEntries(
+  Object.entries(TEMPLATES).map(([name, t]) => [name, t.settings]),
+) as Record<PresetName, Partial<Settings>>;
+
+/** Keeps the valid fields of a settings object; reports the others through `log`. */
+export function validSettings(
+  raw: Record<string, unknown>,
+  log: (message: string) => void = () => {},
+  source = 'settings',
+): Partial<Settings> {
+  const valid: Record<string, unknown> = {};
+  for (const key of Object.keys(Settings.shape) as Array<keyof Settings>) {
+    if (raw[key] === undefined) continue;
+    const field = Settings.shape[key].safeParse(raw[key]);
+    if (field.success) valid[key] = field.data;
+    else {
+      log(
+        `settings: ${source} invalid "${key}", using default (${JSON.stringify(DEFAULT_SETTINGS[key])})`,
+      );
+    }
+  }
+  return valid as Partial<Settings>;
+}
 
 export const DEFAULT_SETTINGS: Settings = Settings.parse({});
 
@@ -78,8 +194,8 @@ export function settingsFile(): string {
 
 /** What a new settings file contains: the preset, plus the settings no preset changes. */
 function starterFile(): Record<string, unknown> {
-  const { preset, xpBadge, voice, textScale, questionScreen } = DEFAULT_SETTINGS;
-  return { preset, xpBadge, voice, textScale, questionScreen };
+  const { preset, xpBadge, questionScreen } = DEFAULT_SETTINGS;
+  return { preset, xpBadge, questionScreen };
 }
 
 /**
@@ -115,21 +231,25 @@ export function loadSettings(
   }
 
   // Keep only the values written in the file that are valid; report the others.
-  const raw = data as Record<string, unknown>;
-  const written: Record<string, unknown> = {};
-  for (const key of Object.keys(Settings.shape) as Array<keyof Settings>) {
-    if (raw[key] === undefined) continue;
-    const field = Settings.shape[key].safeParse(raw[key]);
-    if (field.success) {
-      written[key] = field.data;
-    } else {
-      log(
-        `settings: ${file} invalid "${key}", using default (${JSON.stringify(DEFAULT_SETTINGS[key])})`,
-      );
-    }
+  const written = validSettings(data as Record<string, unknown>, log, file);
+  const name = written.preset ?? DEFAULT_SETTINGS.preset;
+  let template = templateSettings(name, log);
+  if (!template) {
+    log(`settings: unknown preset "${name}"; using "${DEFAULT_SETTINGS.preset}"`);
+    written.preset = DEFAULT_SETTINGS.preset;
+    template = PRESETS.gentle;
   }
-  const preset = (written.preset as PresetName | undefined) ?? DEFAULT_SETTINGS.preset;
-  return Settings.parse({ ...PRESETS[preset], ...written });
+  return Settings.parse({ ...template, ...written });
+}
+
+/** The values of a template: built-in, or the player's own (see templates.ts). */
+function templateSettings(
+  name: string,
+  log: (message: string) => void,
+): Partial<Settings> | undefined {
+  if (name in PRESETS) return PRESETS[name as PresetName];
+  const own = readOwnTemplate(name);
+  return own ? validSettings(own.settings, log, `template ${name}`) : undefined;
 }
 
 /** JSON Schema of the settings, for generated forms (the app's settings window). */

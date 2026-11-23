@@ -8,6 +8,9 @@ const bridge: SettingsBridge = {
   switchProfile: (id) => ipcRenderer.invoke(SETTINGS_IPC.switchProfile, id),
   createProfile: (name) => ipcRenderer.invoke(SETTINGS_IPC.createProfile, name),
   renameProfile: (id, name) => ipcRenderer.invoke(SETTINGS_IPC.renameProfile, id, name),
+  saveTemplate: (name, values) => ipcRenderer.invoke(SETTINGS_IPC.saveTemplate, name, values),
+  exportTemplate: (id) => ipcRenderer.invoke(SETTINGS_IPC.exportTemplate, id),
+  importTemplate: () => ipcRenderer.invoke(SETTINGS_IPC.importTemplate),
 };
 
 contextBridge.exposeInMainWorld('gameLearningSettings', bridge);

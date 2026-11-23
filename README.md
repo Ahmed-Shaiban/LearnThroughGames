@@ -104,14 +104,19 @@ Tray icon → **Settings…** opens a settings window (it is generated from the 
 
 **Players (profiles):** tray icon → **Player** switches between people sharing the PC; each has their own settings and progress. Add or rename players in the settings window.
 
-The easiest way is a **preset** (in the settings window, or tray icon → **Preset**). Values written in the file win over the preset, so delete a value to let the preset decide it.
+The easiest way is a **template** for your goal (in the settings window, or tray icon → **Template**), then change any single setting. Values written in the file win over the template.
 
-| Preset             | Cooldown | Geo per right answer | Asks                                        |
-| ------------------ | -------- | -------------------- | ------------------------------------------- |
-| `gentle` (default) | 30 s     | 50                   | after deaths, at benches                    |
-| `student`          | 20 s     | 50                   | + new areas, every 10 minutes               |
-| `challenge`        | 10 s     | 30                   | + new areas, before bosses                  |
-| `hardcore`         | 0 s      | 20                   | + new areas, before bosses, every 5 minutes |
+| Template (`preset`)              | For                                                                     |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| `gentle`: Learn while having fun | The default: questions after deaths and at benches, facts while loading |
+| `student`: Serious study         | + warm-up, a short lesson at benches, new areas, every 10 minutes       |
+| `exam`: Exam prep                | + before bosses, every 5 minutes, a 5-question warm-up                  |
+| `language`: Language practice    | Frequent short questions with voice, words while loading                |
+| `child`: Child (calm)            | Fewer questions, bigger rewards, bigger text, no timer                  |
+| `challenge`                      | Before bosses and in new areas, smaller rewards                         |
+| `hardcore`                       | Everything on, no wait between questions                                |
+
+**Your own templates:** save your settings as a template in the settings window, export it as a file, and import one someone shared (a teacher with a class).
 
 More settings (time limits, penalties, typed answers) will join the presets as they are built ([ADR 0008](docs/adr/0008-everything-configurable.md)).
 
@@ -130,6 +135,9 @@ More settings (time limits, penalties, typed answers) will join the presets as t
 | `xpBadge`         | `always` | XP badge: `always`, `with-questions` (only while a question shows) or `never`. **Ctrl+Shift+H** hides or shows it any time |
 | `textScale`       | `1`      | Size of the question text (`1.5` = 50% bigger)                                                                             |
 | `questionScreen`  | `game`   | Where questions appear: `game` (drawn by the game's mod: full screen and controller) or `overlay` (the app's window)       |
+| `warmUpQuestions` | `0`      | Review questions in a row when the game starts                                                                             |
+| `lessonAtBench`   | `false`  | At a bench, a short lesson section before the question                                                                     |
+| `factsOnLoading`  | `true`   | A fact from your material while the game loads (games that support it)                                                     |
 | `packDir`         | (none)   | Folder of the content pack to study                                                                                        |
 
 The pack can also be chosen with `--pack=<folder>` or the `GL_PACK` variable. If a value has a mistake, the app tells you in its log and uses the default for that value only.

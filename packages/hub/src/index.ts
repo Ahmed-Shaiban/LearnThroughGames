@@ -34,4 +34,15 @@ export {
   Settings,
   settingsFile,
   settingsJsonSchema,
+  TEMPLATES,
+  type Template,
+  validSettings,
 } from './settings.ts';
+export {
+  exportTemplateFile,
+  importTemplateFile,
+  listOwnTemplates,
+  type OwnTemplate,
+  readOwnTemplate,
+  saveOwnTemplate,
+} from './templates.ts';

@@ -11,21 +11,26 @@ import {
   activeProfile,
   createHub,
   createProfile,
+  exportTemplateFile,
+  importTemplateFile,
   lanAddress,
+  listOwnTemplates,
   loadSettings,
   PhoneGateway,
   PRESET_NAMES,
   PRESETS,
-  type PresetName,
   packReport,
+  readOwnTemplate,
   readProfiles,
   readSettingsFile,
   renameProfile,
   reportHtml,
   type Settings,
+  saveOwnTemplate,
   setActiveProfile,
   settingsFile,
   settingsJsonSchema,
+  TEMPLATES,
 } from '@game-learning/hub';
 import { type Answer, HubToClient, PROTOCOL_VERSION } from '@game-learning/protocol';
 import { configDir, DEFAULT_PORT } from '@game-learning/protocol/discovery';
@@ -108,18 +113,33 @@ function saveSetting(key: string, value: unknown, remove: string[] = []) {
   writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
 }
 
-const PRESET_LABELS: Record<PresetName, string> = {
-  gentle: 'Gentle (default)',
-  student: 'Student',
-  challenge: 'Challenge',
-  hardcore: 'Hardcore',
-};
+/** Every setting some template (built-in or own) decides. */
+function templateKeys(): string[] {
+  const own = listOwnTemplates().flatMap((t) => Object.keys(readOwnTemplate(t.id)?.settings ?? {}));
+  return [...new Set([...Object.values(PRESETS).flatMap((p) => Object.keys(p)), ...own])];
+}
 
-/** Switches preset; clears the values presets control so the new preset takes effect. */
-function choosePreset(name: PresetName) {
-  const controlled = [...new Set(Object.values(PRESETS).flatMap((p) => Object.keys(p)))];
-  saveSetting('preset', name, controlled);
-  log(`preset chosen: ${name}; restarting`);
+/** Built-in and own templates, with their names in the UI language. */
+function templateList(language: string): { id: string; name: string; description: string }[] {
+  const lang = language.startsWith('ar') ? 'ar' : 'en';
+  return [
+    ...PRESET_NAMES.map((id) => ({
+      id,
+      name: TEMPLATES[id].name[lang],
+      description: TEMPLATES[id].description[lang],
+    })),
+    ...listOwnTemplates().map((t) => ({
+      id: t.id,
+      name: t.name,
+      description: t.description ?? '',
+    })),
+  ];
+}
+
+/** Switches template; clears the values templates decide so the new one takes effect. */
+function choosePreset(name: string) {
+  saveSetting('preset', name, templateKeys());
+  log(`template chosen: ${name}; restarting`);
   app.relaunch();
   app.exit(0);
 }
@@ -270,7 +290,16 @@ function registerSettingsHandlers() {
     schema: settingsJsonSchema(),
     effective: loadSettings(undefined, log),
     written: readSettingsFile(),
-    presets: PRESETS,
+    presets: {
+      ...PRESETS,
+      ...Object.fromEntries(
+        listOwnTemplates().map((t) => [t.id, readOwnTemplate(t.id)?.settings ?? {}]),
+      ),
+    },
+    templates: templateList(settingsLanguage).map((t) => ({
+      ...t,
+      own: t.id.startsWith('my-'),
+    })),
     profiles: readProfiles(),
     language: settingsLanguage,
   }));
@@ -304,9 +333,33 @@ function registerSettingsHandlers() {
   ipcMain.handle(SETTINGS_IPC.renameProfile, (_e, id: string, name: string) =>
     renameProfile(id, name),
   );
+  ipcMain.handle(SETTINGS_IPC.saveTemplate, (_e, name: string, values: Record<string, unknown>) =>
+    saveOwnTemplate(name, values),
+  );
+  ipcMain.handle(SETTINGS_IPC.exportTemplate, async (_e, id: string) => {
+    const result = await dialog.showSaveDialog({
+      defaultPath: `${id}.json`,
+      filters: [{ name: 'Settings template', extensions: ['json'] }],
+    });
+    if (!result.canceled && result.filePath) exportTemplateFile(id, result.filePath);
+  });
+  ipcMain.handle(SETTINGS_IPC.importTemplate, async () => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: [{ name: 'Settings template', extensions: ['json'] }],
+    });
+    const file = result.filePaths[0];
+    if (result.canceled || !file) return undefined;
+    try {
+      return importTemplateFile(file);
+    } catch (error) {
+      dialog.showErrorBox('Template', String(error).replace(/^Error: /, ''));
+      return undefined;
+    }
+  });
 }
 
-function createTray(packTitle: string, preset: PresetName, language: string) {
+function createTray(packTitle: string, preset: string, language: string) {
   tray = new Tray(nativeImage.createFromPath(join(resourcesDir, 'tray.png')));
   const profiles = readProfiles();
   const player = activeProfile().name;
@@ -353,13 +406,14 @@ function createTray(packTitle: string, preset: PresetName, language: string) {
       },
       { label: 'Choose content pack…', click: () => void choosePack() },
       {
-        label: 'Preset',
-        submenu: PRESET_NAMES.map((name) => ({
-          label: PRESET_LABELS[name],
+        label: 'Template',
+        submenu: templateList(language).map((t) => ({
+          label: t.name,
+          toolTip: t.description,
           type: 'radio' as const,
-          checked: name === preset,
+          checked: t.id === preset,
           click: () => {
-            if (name !== preset) choosePreset(name);
+            if (t.id !== preset) choosePreset(t.id);
           },
         })),
       },

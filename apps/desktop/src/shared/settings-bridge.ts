@@ -17,7 +17,10 @@ export interface SettingsData {
   effective: Record<string, unknown>;
   /** Values written in the profile's settings file. */
   written: Record<string, unknown>;
+  /** Values each template decides, by template id (built-in and own). */
   presets: Record<string, Record<string, unknown>>;
+  /** Templates to choose from, with names and descriptions in the UI language. */
+  templates: { id: string; name: string; description: string; own: boolean }[];
   profiles: { active: string; profiles: { id: string; name: string }[] };
   /** UI language (the studied pack's language). */
   language: string;
@@ -32,6 +35,12 @@ export interface SettingsBridge {
   switchProfile(id: string): Promise<void>;
   createProfile(name: string): Promise<void>;
   renameProfile(id: string, name: string): Promise<void>;
+  /** Saves the given values as the player's own template; returns its id. */
+  saveTemplate(name: string, values: Record<string, unknown>): Promise<string>;
+  /** Asks where to save, then writes the template file. */
+  exportTemplate(id: string): Promise<void>;
+  /** Asks for a template file, imports it; returns the new id (undefined if cancelled). */
+  importTemplate(): Promise<string | undefined>;
 }
 
 export const SETTINGS_IPC = {
@@ -41,4 +50,7 @@ export const SETTINGS_IPC = {
   switchProfile: 'gl:profiles:switch',
   createProfile: 'gl:profiles:create',
   renameProfile: 'gl:profiles:rename',
+  saveTemplate: 'gl:templates:save',
+  exportTemplate: 'gl:templates:export',
+  importTemplate: 'gl:templates:import',
 } as const;

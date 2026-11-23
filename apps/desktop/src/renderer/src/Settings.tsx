@@ -37,6 +37,17 @@ const FIELDS: Record<string, { group: string; ar: string; en: string }> = {
   voice: { group: 'screen', ar: 'قراءة الأسئلة بالصوت', en: 'Read questions aloud' },
   xpBadge: { group: 'screen', ar: 'شارة نقاط الخبرة', en: 'XP badge' },
   textScale: { group: 'screen', ar: 'حجم النص (1 = عادي)', en: 'Text size (1 = normal)' },
+  warmUpQuestions: {
+    group: 'when',
+    ar: 'أسئلة مراجعة عند بدء اللعب (0 = لا)',
+    en: 'Warm-up questions when play starts (0 = none)',
+  },
+  lessonAtBench: { group: 'when', ar: 'درس قصير عند المقعد', en: 'A short lesson at benches' },
+  factsOnLoading: {
+    group: 'screen',
+    ar: 'معلومة أثناء تحميل اللعبة',
+    en: 'A fact while the game loads',
+  },
   packDir: { group: 'pack', ar: 'مجلد المادة الدراسية', en: 'Content pack folder' },
 };
 
@@ -75,6 +86,13 @@ const TEXT = {
     choose: 'اختيار…',
     changed: 'تغييرات غير محفوظة',
     fromPreset: 'من النمط',
+    template: 'النمط',
+    templateNote: 'اختر نمطاً حسب هدفك، ثم غيّر أي إعداد تريده.',
+    mine: 'نمطي',
+    saveMine: 'حفظ كنمط خاص بي',
+    export: 'تصدير…',
+    import: 'استيراد نمط…',
+    templateName: 'اسم النمط',
   },
   en: {
     title: 'Settings',
@@ -88,7 +106,14 @@ const TEXT = {
     reset: 'Back to the preset values',
     choose: 'Choose…',
     changed: 'Unsaved changes',
-    fromPreset: 'from the preset',
+    fromPreset: 'from the template',
+    template: 'Template',
+    templateNote: 'Pick a template for your goal, then change any setting you like.',
+    mine: 'mine',
+    saveMine: 'Save as my template',
+    export: 'Export…',
+    import: 'Import a template…',
+    templateName: 'Template name',
   },
 };
 
@@ -97,6 +122,7 @@ export function SettingsApp() {
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [changed, setChanged] = useState<Set<string>>(new Set());
   const [newName, setNewName] = useState('');
+  const [templateName, setTemplateName] = useState('');
 
   useEffect(() => {
     void api.load().then((d) => {
@@ -111,6 +137,7 @@ export function SettingsApp() {
   const grouped = useMemo(() => {
     const groups = new Map<string, string[]>();
     for (const key of Object.keys(data?.schema.properties ?? {})) {
+      if (key === 'preset') continue; // shown as the template picker
       const group = FIELDS[key]?.group ?? 'more';
       groups.set(group, [...(groups.get(group) ?? []), key]);
     }
@@ -127,10 +154,29 @@ export function SettingsApp() {
     setChanged((c) => new Set(c).add(key));
   };
 
+  // Every setting some template decides.
+  const templateKeys = [...new Set(Object.values(data.presets).flatMap((p) => Object.keys(p)))];
+
   const save = () => {
     const toSave = Object.fromEntries([...changed].map((k) => [k, values[k]]));
-    void api.save(toSave, []);
+    // A new template: forget old values it decides, unless the player changed them just now.
+    const remove = changed.has('preset') ? templateKeys.filter((k) => !changed.has(k)) : [];
+    void api.save(toSave, remove);
   };
+
+  // Show what the chosen template will give (defaults for what it does not decide).
+  const chooseTemplate = (id: string, from: SettingsData = data) => {
+    const keys = [...new Set(Object.values(from.presets).flatMap((p) => Object.keys(p)))];
+    const defaults = Object.fromEntries(keys.map((k) => [k, from.schema.properties[k]?.default]));
+    setValues((v) => ({ ...v, ...defaults, ...(from.presets[id] ?? {}), preset: id }));
+    setChanged(new Set(['preset']));
+  };
+
+  const reload = (select?: string) =>
+    api.load().then((d) => {
+      setData(d);
+      if (select) chooseTemplate(select, d);
+    });
 
   // Remove the values presets control from the file, so the chosen preset decides them.
   const resetToPreset = () => {
@@ -139,6 +185,7 @@ export function SettingsApp() {
   };
 
   const preset = data.presets[String(values.preset)] ?? {};
+  const current = data.templates.find((t) => t.id === values.preset);
 
   return (
     <main dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang}>
@@ -181,6 +228,60 @@ export function SettingsApp() {
             }
           >
             {text.rename}
+          </button>
+        </div>
+      </section>
+
+      <section>
+        <h2>{text.template}</h2>
+        <p className="note">{text.templateNote}</p>
+        <div className="row">
+          <select
+            aria-label={text.template}
+            value={String(values.preset ?? '')}
+            onChange={(e) => chooseTemplate(e.target.value)}
+          >
+            {data.templates.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.own ? `${t.name} (${text.mine})` : t.name}
+              </option>
+            ))}
+          </select>
+          {current?.own && (
+            <button type="button" onClick={() => void api.exportTemplate(current.id)}>
+              {text.export}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              void api.importTemplate().then((id) => {
+                if (id) void reload(id);
+              })
+            }
+          >
+            {text.import}
+          </button>
+        </div>
+        {current?.description && <p className="note">{current.description}</p>}
+        <div className="row">
+          <input
+            value={templateName}
+            placeholder={text.templateName}
+            maxLength={60}
+            onChange={(e) => setTemplateName(e.target.value)}
+          />
+          <button
+            type="button"
+            disabled={!templateName.trim()}
+            onClick={() =>
+              void api.saveTemplate(templateName, values).then((id) => {
+                setTemplateName('');
+                void reload(id);
+              })
+            }
+          >
+            {text.saveMine}
           </button>
         </div>
       </section>
