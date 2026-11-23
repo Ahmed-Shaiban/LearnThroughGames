@@ -8,7 +8,15 @@ import { z } from 'zod';
  *   %APPDATA%\game-learning\settings.json (see configDir() for other systems)
  * Every field is optional; missing fields use the defaults below.
  */
+export const PRESET_NAMES = ['gentle', 'student', 'challenge', 'hardcore'] as const;
+export type PresetName = (typeof PRESET_NAMES)[number];
+
 export const Settings = z.object({
+  /**
+   * A named bundle of values (see PRESETS). Values written in the file win over the preset,
+   * so remove a field to let the preset decide it.
+   */
+  preset: z.enum(PRESET_NAMES).default('gentle'),
   /** Content pack folder to study. */
   packDir: z.string().optional(),
   /** Seconds between two questions after deaths. */
@@ -29,16 +37,34 @@ export const Settings = z.object({
 });
 export type Settings = z.infer<typeof Settings>;
 
+/**
+ * Presets: one choice for most players; single settings stay available (ADR 0008).
+ * `gentle` is the built-in defaults. New difficulty settings add their values here.
+ */
+export const PRESETS: Record<PresetName, Partial<Settings>> = {
+  gentle: {},
+  student: { cooldownSeconds: 20 },
+  challenge: { cooldownSeconds: 10, currencyReward: 30 },
+  hardcore: { cooldownSeconds: 0, currencyReward: 20 },
+};
+
 export const DEFAULT_SETTINGS: Settings = Settings.parse({});
 
 export function settingsFile(): string {
   return join(configDir(), 'settings.json');
 }
 
+/** What a new settings file contains: the preset, plus the settings no preset changes. */
+function starterFile(): Record<string, unknown> {
+  const { preset, xpBadge, voice, textScale } = DEFAULT_SETTINGS;
+  return { preset, xpBadge, voice, textScale };
+}
+
 /**
- * Reads the settings file. A missing file gives the defaults (and is created, so players can find
- * and edit it). An invalid file is reported through `log` and the defaults are used: a typo must
- * never stop a play session.
+ * Reads the settings in layers: built-in defaults → preset → values written in the file.
+ * A missing file gives the defaults (and is created, so players can find and edit it).
+ * A bad value falls back on its own and is reported through `log`: a typo must never stop
+ * a play session or reset the other settings.
  */
 export function loadSettings(
   file: string = settingsFile(),
@@ -47,8 +73,7 @@ export function loadSettings(
   if (!existsSync(file)) {
     try {
       mkdirSync(dirname(file), { recursive: true });
-      const { packDir: _ignored, ...visible } = DEFAULT_SETTINGS;
-      writeFileSync(file, `${JSON.stringify(visible, null, 2)}\n`);
+      writeFileSync(file, `${JSON.stringify(starterFile(), null, 2)}\n`);
       log(`settings: created ${file} with the defaults`);
     } catch {
       // Read-only folder: fine, defaults still apply.
@@ -62,30 +87,25 @@ export function loadSettings(
     log(`settings: ${file} is not valid JSON (${String(error)}); using the defaults`);
     return DEFAULT_SETTINGS;
   }
-  const result = Settings.safeParse(data);
-  if (!result.success) {
-    if (typeof data !== 'object' || data === null || Array.isArray(data)) {
-      log(`settings: ${file} must be a JSON object; using the defaults`);
-      return DEFAULT_SETTINGS;
-    }
-    const raw = data as Record<string, unknown>;
-    const recovered: Record<string, unknown> = {};
-    for (const key of Object.keys(Settings.shape) as Array<keyof Settings>) {
-      const fieldResult = Settings.shape[key].safeParse(raw[key]);
-      if (fieldResult.success) {
-        if (fieldResult.data !== undefined) {
-          recovered[key] = fieldResult.data;
-        }
-      } else {
-        if (DEFAULT_SETTINGS[key] !== undefined) {
-          recovered[key] = DEFAULT_SETTINGS[key];
-        }
-        log(
-          `settings: ${file} invalid "${key}", using default (${JSON.stringify(DEFAULT_SETTINGS[key])})`,
-        );
-      }
-    }
-    return recovered as Settings;
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    log(`settings: ${file} must be a JSON object; using the defaults`);
+    return DEFAULT_SETTINGS;
   }
-  return result.data;
+
+  // Keep only the values written in the file that are valid; report the others.
+  const raw = data as Record<string, unknown>;
+  const written: Record<string, unknown> = {};
+  for (const key of Object.keys(Settings.shape) as Array<keyof Settings>) {
+    if (raw[key] === undefined) continue;
+    const field = Settings.shape[key].safeParse(raw[key]);
+    if (field.success) {
+      written[key] = field.data;
+    } else {
+      log(
+        `settings: ${file} invalid "${key}", using default (${JSON.stringify(DEFAULT_SETTINGS[key])})`,
+      );
+    }
+  }
+  const preset = (written.preset as PresetName | undefined) ?? DEFAULT_SETTINGS.preset;
+  return Settings.parse({ ...PRESETS[preset], ...written });
 }

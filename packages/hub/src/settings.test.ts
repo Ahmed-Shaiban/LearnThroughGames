@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, loadSettings } from './settings.ts';
+import { DEFAULT_SETTINGS, loadSettings, PRESETS } from './settings.ts';
 
 const tempFile = () => join(mkdtempSync(join(tmpdir(), 'gl-settings-')), 'settings.json');
 
@@ -11,7 +11,7 @@ describe('loadSettings', () => {
     const file = tempFile();
     expect(loadSettings(file)).toEqual(DEFAULT_SETTINGS);
     expect(existsSync(file)).toBe(true);
-    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ cooldownSeconds: 30 });
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ preset: 'gentle' });
   });
 
   it('reads a valid file and fills missing fields with defaults', () => {
@@ -79,5 +79,24 @@ describe('loadSettings', () => {
     expect(loadSettings(file, (m) => messages.push(m))).toEqual(DEFAULT_SETTINGS);
     expect(messages).toHaveLength(1);
     expect(messages[0]).toContain('must be a JSON object');
+  });
+
+  it('applies a preset, and values written in the file win over it', () => {
+    const file = tempFile();
+    writeFileSync(file, JSON.stringify({ preset: 'hardcore', currencyReward: 70 }));
+    expect(loadSettings(file)).toEqual({
+      ...DEFAULT_SETTINGS,
+      ...PRESETS.hardcore,
+      preset: 'hardcore',
+      currencyReward: 70,
+    });
+  });
+
+  it('uses the gentle preset when the preset name is unknown', () => {
+    const file = tempFile();
+    writeFileSync(file, JSON.stringify({ preset: 'impossible' }));
+    const messages: string[] = [];
+    expect(loadSettings(file, (m) => messages.push(m))).toEqual(DEFAULT_SETTINGS);
+    expect(messages[0]).toContain('preset');
   });
 });

@@ -7,4 +7,12 @@ export {
 } from './progress-store.ts';
 export { formatReport, packReport, reportHtml } from './report.ts';
 export { Hub, type HubOptions } from './server.ts';
-export { DEFAULT_SETTINGS, loadSettings, Settings, settingsFile } from './settings.ts';
+export {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  PRESET_NAMES,
+  PRESETS,
+  type PresetName,
+  Settings,
+  settingsFile,
+} from './settings.ts';

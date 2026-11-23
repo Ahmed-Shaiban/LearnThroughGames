@@ -10,6 +10,9 @@ import { dirname, join, resolve } from 'node:path';
 import {
   createHub,
   loadSettings,
+  PRESET_NAMES,
+  PRESETS,
+  type PresetName,
   packReport,
   reportHtml,
   type Settings,
@@ -80,7 +83,7 @@ function packDir(settings: Settings): string {
 const isPack = (dir: string) => existsSync(join(dir, 'pack.json'));
 
 /** Saves one setting without touching the others (the player may have edited the file). */
-function saveSetting(key: string, value: unknown) {
+function saveSetting(key: string, value: unknown, remove: string[] = []) {
   const file = settingsFile();
   let data: Record<string, unknown> = {};
   try {
@@ -88,9 +91,26 @@ function saveSetting(key: string, value: unknown) {
   } catch {
     // Missing or broken file: start fresh.
   }
+  for (const k of remove) delete data[k];
   data[key] = value;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+}
+
+const PRESET_LABELS: Record<PresetName, string> = {
+  gentle: 'Gentle (default)',
+  student: 'Student',
+  challenge: 'Challenge',
+  hardcore: 'Hardcore',
+};
+
+/** Switches preset; clears the values presets control so the new preset takes effect. */
+function choosePreset(name: PresetName) {
+  const controlled = [...new Set(Object.values(PRESETS).flatMap((p) => Object.keys(p)))];
+  saveSetting('preset', name, controlled);
+  log(`preset chosen: ${name}; restarting`);
+  app.relaunch();
+  app.exit(0);
 }
 
 async function choosePack() {
@@ -137,7 +157,7 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   reportWindow.focus();
 }
 
-function createTray(packTitle: string) {
+function createTray(packTitle: string, preset: PresetName) {
   tray = new Tray(nativeImage.createFromPath(join(resourcesDir, 'tray.png')));
   tray.setToolTip(`Game Learning: ${packTitle}`);
   tray.setContextMenu(
@@ -147,6 +167,17 @@ function createTray(packTitle: string) {
       { type: 'separator' },
       { label: 'My progress…', click: () => openReport() },
       { label: 'Choose content pack…', click: () => void choosePack() },
+      {
+        label: 'Preset',
+        submenu: PRESET_NAMES.map((name) => ({
+          label: PRESET_LABELS[name],
+          type: 'radio' as const,
+          checked: name === preset,
+          click: () => {
+            if (name !== preset) choosePreset(name);
+          },
+        })),
+      },
       { label: 'Open settings file', click: () => void shell.openPath(settingsFile()) },
       { label: 'Open log', click: () => void shell.openPath(logFile) },
       { type: 'separator' },
@@ -277,7 +308,7 @@ app.whenReady().then(async () => {
       log(`report failed: ${String(error)}`);
       dialog.showErrorBox('Could not show progress', String(error).slice(0, 600));
     });
-  createTray(running.manifest.title);
+  createTray(running.manifest.title, settings.preset);
 
   const overlay = createOverlay();
   overlay.webContents.once('did-finish-load', () => {
