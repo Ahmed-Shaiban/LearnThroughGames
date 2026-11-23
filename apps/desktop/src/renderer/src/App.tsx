@@ -286,6 +286,20 @@ function ChallengeCard(props: {
     };
   }, [challenge.audioUrl]);
 
+  // Countdown when the question has a time limit (the hub decides when time is up).
+  const [left, setLeft] = useState(challenge.timeLimitSeconds);
+  useEffect(() => {
+    const limit = challenge.timeLimitSeconds;
+    if (!limit) return;
+    const started = Date.now();
+    setLeft(limit);
+    const timer = setInterval(
+      () => setLeft(Math.max(0, limit - Math.floor((Date.now() - started) / 1000))),
+      250,
+    );
+    return () => clearInterval(timer);
+  }, [challenge.timeLimitSeconds]);
+
   const replay = () => {
     if (!audio.current) return;
     audio.current.currentTime = 0;
@@ -308,6 +322,12 @@ function ChallengeCard(props: {
           </button>
         )}
       </div>
+      {challenge.timeLimitSeconds !== undefined && left !== undefined && (
+        <div className="timer">
+          <div style={{ width: `${(100 * left) / challenge.timeLimitSeconds}%` }} />
+          <span>⏱ {left}</span>
+        </div>
+      )}
       <div className="prompt">{challenge.view.prompt}</div>
       {challenge.view.kind === 'typed' ? (
         <TypedAnswer language={lang} onAnswer={props.onAnswer} />
@@ -368,7 +388,11 @@ function FeedbackCard(props: {
   return (
     <div className={`card enter ${feedback.correct ? 'good' : 'bad'}`}>
       <div className="verdict">
-        {feedback.correct ? `✅ ${t(lang, 'correct')}` : `💡 ${t(lang, 'wrong')}`}
+        {feedback.correct
+          ? `✅ ${t(lang, 'correct')}`
+          : feedback.timedOut
+            ? `⏱ ${t(lang, 'timeUp')}`
+            : `💡 ${t(lang, 'wrong')}`}
       </div>
       {!feedback.correct && right && (
         <div className="right-answer">

@@ -184,6 +184,10 @@
         "audioUrl": {
           "type": "string"
         },
+        "timeLimitSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
         "offer": {
           "type": "array",
           "items": {
@@ -328,6 +332,9 @@
             "required": ["kind", "name", "amount"],
             "additionalProperties": false
           }
+        },
+        "timedOut": {
+          "type": "boolean"
         },
         "learnMore": {
           "type": "object",

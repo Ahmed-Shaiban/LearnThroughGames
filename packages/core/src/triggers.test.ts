@@ -298,3 +298,29 @@ describe('knowledgeMultiplier', () => {
     expect(knowledgeMultiplier(99, 9)).toBeCloseTo(3);
   });
 });
+
+describe('answer time limit', () => {
+  it('counts running out of time as a wrong answer, with a countdown in the question', () => {
+    let now = new Date('2026-11-23T12:00:00Z');
+    const store = new MemoryProgressStore();
+    const engine = new Engine({
+      pack: { id: 'p', title: 'P', language: 'en' },
+      questions,
+      store,
+      mechanics: [new EventQuestions({ id: 'x', events: ['player.died'], cooldownMs: 0 })],
+      rewards: { xpForCorrect: 10, effects: [] },
+      clock: () => now,
+      answerSeconds: 10,
+    });
+    engine.gameConnected(hello);
+    const asked = engine.handleGameEvent('sim', event('player.died'))[0]?.message;
+    expect(asked).toMatchObject({ type: 'challenge', timeLimitSeconds: 10 });
+    now = new Date(now.getTime() + 9_000);
+    expect(engine.tick()).toHaveLength(0);
+    now = new Date(now.getTime() + 3_000);
+    const out = engine.tick().map((o) => o.message);
+    expect(out[0]).toMatchObject({ type: 'feedback', correct: false, timedOut: true });
+    expect(engine.activeChallenge).toBeUndefined();
+    expect(store.streak).toBe(0);
+  });
+});

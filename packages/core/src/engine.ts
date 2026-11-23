@@ -66,6 +66,8 @@ export interface EngineOptions {
   newId?: () => string;
   /** Randomness for shuffling ordering and matching items (tests pass a fixed one). */
   random?: () => number;
+  /** Seconds to answer a question; 0 = no limit. Running out counts as a wrong answer. */
+  answerSeconds?: number;
   /** Questions to answer per day (0 = no daily goal). */
   dailyGoal?: number;
   /** Study breaks: play pauses every `everyMs` of play until the unlock is reached. */
@@ -381,7 +383,7 @@ export class Engine {
   /** Time passes: lets time-based mechanics ask questions. The hub calls this every few seconds. */
   tick(): Outbound[] {
     const now = this.#clock();
-    const out: Outbound[] = [];
+    const out: Outbound[] = this.#timeOut(now);
     this.#dropStale(now);
     // Questions from the clock go to the first connected game, so its rewards still apply.
     const integrationId = this.#games.keys().next().value;
@@ -407,7 +409,11 @@ export class Engine {
 
   /** A question nobody answered (window hidden, player away) must not block new ones forever. */
   #dropStale(now: Date) {
-    const staleMs = this.#options.staleChallengeMs ?? 60_000;
+    // Never before a time limit runs out (that counts as a wrong answer instead).
+    const staleMs = Math.max(
+      this.#options.staleChallengeMs ?? 60_000,
+      ((this.#options.answerSeconds ?? 0) + 5) * 1000,
+    );
     if (this.#active && now.getTime() - this.#active.askedAt >= staleMs) {
       this.#active = undefined;
     }
@@ -420,10 +426,22 @@ export class Engine {
   handleAnswer(message: AnswerMessage): Outbound[] {
     const active = this.#active;
     if (!active || active.message.id !== message.challengeId) return [];
-    this.#active = undefined;
+    return this.#resolve(active, isCorrect(active.question, message.answer), false);
+  }
 
+  /** Time ran out: counts as a wrong answer (only with a time limit). */
+  #timeOut(now: Date): Outbound[] {
+    const active = this.#active;
+    const limit = this.#options.answerSeconds ?? 0;
+    if (!active || limit <= 0) return [];
+    // One second of grace for the network and the screen's own countdown.
+    if (now.getTime() - active.askedAt < (limit + 1) * 1000) return [];
+    return this.#resolve(active, false, true);
+  }
+
+  #resolve(active: ActiveChallenge, correct: boolean, timedOut: boolean): Outbound[] {
+    this.#active = undefined;
     const { question } = active;
-    const correct = isCorrect(question, message.answer);
     const now = this.#clock();
     this.#scheduler.record(question.id, correct, now);
     const store = this.#options.store;
@@ -470,6 +488,7 @@ export class Engine {
         correctAnswer: correctAnswer(question),
         explanation: question.explanation,
         rewards,
+        ...(timedOut ? { timedOut: true } : {}),
         ...(correct ? {} : learnMoreFor(question, this.#options.lessons ?? [])),
       },
     });
@@ -539,6 +558,9 @@ export class Engine {
       language: this.#options.pack.language,
       view: toView(question, this.#options.random),
       ...audioField(this.#options.audioUrl?.(question.id)),
+      ...((this.#options.answerSeconds ?? 0) > 0
+        ? { timeLimitSeconds: this.#options.answerSeconds }
+        : {}),
       offer: [
         { kind: 'xp', name: 'xp', amount: rewards.xpForCorrect },
         ...rewards.effects

@@ -65,6 +65,8 @@ export const Settings = z.object({
   studyBreakAmount: z.number().int().min(1).max(60).default(5),
   /** Whether the player may end a study break early. */
   studyBreakSkippable: z.boolean().default(true),
+  /** Seconds to answer a question (0 = no limit). Running out counts as wrong. */
+  answerSeconds: z.number().int().min(0).max(60).default(0),
   /** Questions to answer per day; 0 = no daily goal. */
   dailyGoal: z.number().int().min(0).max(200).default(10),
   /** Talking to an NPC sometimes brings a fact: never, sometimes (1 in 3) or often (4 in 5). */
@@ -130,6 +132,7 @@ export const TEMPLATES = {
       studyBreakEveryMinutes: 25,
       studyBreakUnlock: 'minutes',
       studyBreakAmount: 5,
+      answerSeconds: 30,
     },
   },
   language: {
@@ -183,6 +186,7 @@ export const TEMPLATES = {
       askBeforeBoss: true,
       askEveryMinutes: 5,
       warmUpQuestions: 5,
+      answerSeconds: 20,
     },
   },
 } satisfies Record<string, Template>;

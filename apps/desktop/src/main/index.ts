@@ -556,6 +556,7 @@ app.whenReady().then(async () => {
     voice: settings.voice,
     inGameQuestions: settings.questionScreen === 'game',
     dailyGoal: settings.dailyGoal,
+    answerSeconds: settings.answerSeconds,
     studyBreak: {
       everyMinutes: settings.studyBreakEveryMinutes,
       unlock: settings.studyBreakUnlock,

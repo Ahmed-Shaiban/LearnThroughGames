@@ -30,6 +30,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   voice?: boolean;
   /** Let games that can draw questions show them in the game (default true). */
   inGameQuestions?: boolean;
+  /** Seconds to answer (0 = no limit). */
+  answerSeconds?: number;
   /** Questions per day (0 = none). */
   dailyGoal?: number;
   /** Study breaks (off when everyMinutes is 0). */
@@ -57,6 +59,7 @@ export async function createHub(options: CreateHubOptions) {
     store,
     inGameQuestions: options.inGameQuestions ?? true,
     dailyGoal: options.dailyGoal ?? 0,
+    answerSeconds: options.answerSeconds ?? 0,
     ...(options.studyBreak && options.studyBreak.everyMinutes > 0
       ? {
           studyBreak: {

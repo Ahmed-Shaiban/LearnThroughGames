@@ -39,6 +39,8 @@ internal sealed class QuestionCard : MonoBehaviour
     private int _selected;
     private bool _waiting;
     private float _openedAt;
+    /// <summary>Seconds to answer (0 = no limit); the hub decides when time is up.</summary>
+    private float _timeLimit;
 
     private bool _showingFeedback;
     private bool _correct;
@@ -161,6 +163,7 @@ internal sealed class QuestionCard : MonoBehaviour
         _waiting = false;
         _showingFeedback = false;
         _openedAt = Time.realtimeSinceStartup;
+        _timeLimit = (float?)message["timeLimitSeconds"] ?? 0f;
         _layoutFor = -1;
         Pause();
     }
@@ -202,7 +205,8 @@ internal sealed class QuestionCard : MonoBehaviour
     private void ShowFeedback(JObject message)
     {
         _correct = (bool?)message["correct"] ?? false;
-        var text = _correct ? Word("right") : Word("wrong") + " " + Word("answerIs") + " " + CorrectAnswer(message["correctAnswer"] as JObject);
+        var miss = (bool?)message["timedOut"] == true ? Word("timeUp") : Word("wrong");
+        var text = _correct ? Word("right") : miss + " " + Word("answerIs") + " " + CorrectAnswer(message["correctAnswer"] as JObject);
         var explanation = (string?)message["explanation"];
         _feedbackText = string.IsNullOrEmpty(explanation) ? text : text + "\n" + explanation;
         _showingFeedback = true;
@@ -363,7 +367,7 @@ internal sealed class QuestionCard : MonoBehaviour
         var lines = _showingFeedback
             ? _feedbackLines.Count + 1
             : _promptLines.Count + 0.5f + _progressLines.Count + (_progressLines.Count > 0 ? 0.4f : 0f)
-              + _choiceLines.Sum(c => c.Count) + _choiceLines.Count * 0.35f + 0.4f + _hintLines.Count;
+              + _choiceLines.Sum(c => c.Count) + _choiceLines.Count * 0.35f + 0.4f + _hintLines.Count + (_timeLimit > 0 ? 1f : 0f);
         var height = lines * lineHeight + 2 * pad;
         var x = (Screen.width - width) / 2f;
         var y = (Screen.height - height) / 2f;
@@ -420,6 +424,15 @@ internal sealed class QuestionCard : MonoBehaviour
 
         _text.normal.textColor = new Color(0.65f, 0.68f, 0.75f);
         cy += lineHeight * 0.4f;
+        if (_timeLimit > 0 && !_waiting)
+        {
+            // Countdown: drawn every frame, outside the cached layout.
+            var left = Mathf.Max(0, Mathf.CeilToInt(_timeLimit - (Time.realtimeSinceStartup - _openedAt)));
+            _text.normal.textColor = new Color(1f, 0.71f, 0.33f);
+            GUI.Label(new Rect(x + pad, cy, inner, lineHeight), left.ToString(), _text);
+            _text.normal.textColor = new Color(0.65f, 0.68f, 0.75f);
+            cy += lineHeight;
+        }
         foreach (var line in _waiting ? new List<string> { "…" } : _hintLines)
         {
             GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
@@ -538,6 +551,7 @@ internal sealed class QuestionCard : MonoBehaviour
         ["hint"] = ("اختر بالأسهم أو بالأرقام 1-4، ثم اقفز للإجابة. الضرب: لاحقًا.", "Choose with Up/Down or 1-4, then Jump to answer. Attack: later."),
         ["waiting"] = ("…", "…"),
         ["breakTitle"] = ("استراحة دراسة:", "Study break:"),
+        ["timeUp"] = ("انتهى الوقت.", "Time's up."),
         ["break.right-answers"] = ("أجب {done}/{needed} إجابات صحيحة لتعود للعب.", "get {done}/{needed} right answers to play again."),
         ["break.questions"] = ("أجب {done}/{needed} أسئلة لتعود للعب.", "answer {done}/{needed} questions to play again."),
         ["break.minutes"] = ("ادرس {done}/{needed} دقائق ثم تعود للعب.", "study {done}/{needed} minutes, then play again."),

@@ -101,7 +101,8 @@ export class Hub {
       mkdirSync(dirname(this.#discoveryPath), { recursive: true });
       writeFileSync(this.#discoveryPath, JSON.stringify(discovery, null, 2));
     }
-    const tickMs = this.#options.tickMs ?? 5_000;
+    // Every second: time limits and study breaks need a fine clock; a tick is cheap.
+    const tickMs = this.#options.tickMs ?? 1_000;
     if (tickMs > 0) {
       this.#ticker = setInterval(() => this.#dispatch(this.#options.engine.tick()), tickMs);
       this.#ticker.unref?.();

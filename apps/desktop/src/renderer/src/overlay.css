@@ -309,3 +309,25 @@ body,
   gap: 8px;
   justify-items: center;
 }
+
+/* Countdown for questions with a time limit */
+.timer {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: #2a2f3a;
+  margin: 6px 0 10px;
+}
+.timer div {
+  height: 100%;
+  border-radius: 4px;
+  background: #ffb454;
+  transition: width 0.25s linear;
+}
+.timer span {
+  position: absolute;
+  inset-inline-end: 0;
+  top: -20px;
+  font-size: 0.85em;
+  color: #ffb454;
+}

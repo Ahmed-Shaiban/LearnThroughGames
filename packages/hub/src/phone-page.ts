@@ -51,12 +51,12 @@ export const PHONE_SCRIPT = `(function () {
       offline: 'غير متصل بالحاسوب. تأكد أن الهاتف والحاسوب على نفس شبكة الواي فاي.', died: 'سقطت! أجب لتكسب مكافأة',
       rested: 'استراحة! سؤال سريع', warmup: 'إحماء: مراجعة قبل اللعب', question: 'سؤال', yes: 'صح', no: 'خطأ', later: 'لاحقاً', send: 'أجب', undo: 'تراجع',
       type: 'اكتب الإجابة', right: 'أحسنت!', wrong: 'ليست صحيحة', answer: 'الإجابة', listen: '🔊 استمع', ok: 'متابعة',
-      order: 'اضغط العناصر بالترتيب الصحيح', match: 'اختر ما يناسب', xp: 'نقطة', lesson: 'درس قصير', break: 'استراحة دراسة', skip: 'إنهاء الاستراحة' },
+      order: 'اضغط العناصر بالترتيب الصحيح', match: 'اختر ما يناسب', xp: 'نقطة', lesson: 'درس قصير', break: 'استراحة دراسة', skip: 'إنهاء الاستراحة', timeup: 'انتهى الوقت' },
     en: { wait: 'Waiting for a question… Play, and it will appear here.', pair: 'On the PC: star icon → "Connect a phone", then scan the code.',
       offline: 'Not connected to the PC. Make sure the phone and PC are on the same Wi-Fi.', died: 'You fell! Answer to earn a reward',
       rested: 'Rest stop! Quick question', warmup: 'Warm-up: a quick review', question: 'Question', yes: 'True', no: 'False', later: 'Later', send: 'Answer', undo: 'Undo',
       type: 'Type the answer', right: 'Well done!', wrong: 'Not quite', answer: 'Answer', listen: '🔊 Listen', ok: 'Continue',
-      order: 'Tap the items in the right order', match: 'Choose its partner', xp: 'XP', lesson: 'A short lesson', break: 'Study break', skip: 'End the break' }
+      order: 'Tap the items in the right order', match: 'Choose its partner', xp: 'XP', lesson: 'A short lesson', break: 'Study break', skip: 'End the break', timeup: "Time's up" }
   };
   var app = document.getElementById('app');
   var lang = (navigator.language || 'ar').indexOf('ar') === 0 ? 'ar' : 'en';
@@ -123,6 +123,14 @@ export const PHONE_SCRIPT = `(function () {
     if (m.type === 'state') { xp = m.xp; today = m.today || null; if (!challenge) render(); }
     if (m.type === 'challenge') {
       challenge = m; picked = []; state = 'question'; setLang(m.language);
+      if (m.timeLimitSeconds) {
+        var started = Date.now(), limit = m.timeLimitSeconds, id = m.id;
+        var tick = setInterval(function () {
+          var node = document.getElementById('timer');
+          if (!challenge || challenge.id !== id || !node) { if (!challenge || challenge.id !== id) clearInterval(tick); return; }
+          node.textContent = '⏱ ' + Math.max(0, limit - Math.floor((Date.now() - started) / 1000));
+        }, 250);
+      }
       if (audio) audio.pause();
       audio = m.audioUrl ? new Audio(m.audioUrl) : null;
       if (audio) audio.play().catch(function () {});
@@ -166,7 +174,9 @@ export const PHONE_SCRIPT = `(function () {
     }
     var v = challenge.view;
     var reason = { 'player.died': t('died'), 'player.rested': t('rested'), 'warm-up': t('warmup') }[challenge.reason] || t('question');
-    var parts = [el('div', { class: 'reason', text: reason }), el('div', { class: 'prompt', text: v.prompt })];
+    var parts = [el('div', { class: 'reason', text: reason })];
+    if (challenge.timeLimitSeconds) parts.push(el('div', { id: 'timer', class: 'reason' }));
+    parts.push(el('div', { class: 'prompt', text: v.prompt }));
     if (v.kind === 'multiple-choice') v.choices.forEach(function (c, i) { parts.push(choice(i + 1, c, function () { answer({ kind: 'choice', index: i }); })); });
     if (v.kind === 'true-false') {
       parts.push(choice(1, t('yes'), function () { answer({ kind: 'boolean', value: true }); }));
@@ -212,7 +222,7 @@ export const PHONE_SCRIPT = `(function () {
   function answer(a) { if (challenge) send({ type: 'answer', challengeId: challenge.id, answer: a }); }
 
   function renderFeedback(f) {
-    var parts = [el('div', { class: f.correct ? 'good' : 'bad', text: f.correct ? '✅ ' + t('right') : '💡 ' + t('wrong') })];
+    var parts = [el('div', { class: f.correct ? 'good' : 'bad', text: f.correct ? '✅ ' + t('right') : f.timedOut ? '⏱ ' + t('timeup') : '💡 ' + t('wrong') })];
     if (!f.correct) parts.push(el('p', { text: t('answer') + ': ' + answerText(f.correctAnswer) }));
     if (f.explanation) parts.push(el('p', { text: f.explanation }));
     f.rewards.forEach(function (r) { parts.push(el('p', { class: 'picked', text: '+' + r.amount + ' ' + (r.name === 'xp' ? t('xp') : r.name === 'currency.grant' ? 'Geo' : r.name) })); });

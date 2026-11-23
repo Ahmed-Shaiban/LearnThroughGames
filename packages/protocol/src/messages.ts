@@ -187,6 +187,8 @@ export const ChallengeMessage = z.object({
   view: ChallengeView,
   /** Where to fetch the question read aloud (pre-made audio), if the pack has it. */
   audioUrl: z.string().optional(),
+  /** Seconds to answer; screens show a countdown. Running out counts as a wrong answer. */
+  timeLimitSeconds: z.number().positive().optional(),
   /** Reward offered for a correct answer, already limited to what the game supports. */
   offer: z.array(
     z.object({ kind: z.enum(['xp', 'effect']), name: z.string(), amount: z.number() }),
@@ -221,6 +223,8 @@ export const FeedbackMessage = z.object({
   rewards: z.array(
     z.object({ kind: z.enum(['xp', 'effect']), name: z.string(), amount: z.number() }),
   ),
+  /** True when the time limit ran out (no answer was given). */
+  timedOut: z.boolean().optional(),
   /** After a wrong answer: the part of the lesson that teaches it (Markdown). */
   learnMore: z.object({ title: z.string(), body: z.string() }).optional(),
 });
