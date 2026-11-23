@@ -1,6 +1,7 @@
 export {
   Engine,
   type EngineOptions,
+  knowledgeMultiplier,
   learnMoreFor,
   MemoryProgressStore,
   type Outbound,

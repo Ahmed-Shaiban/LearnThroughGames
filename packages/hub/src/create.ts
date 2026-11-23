@@ -24,6 +24,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   currencyReward?: number;
   /** When false, rewards stay in the companion (XP only). */
   rewardsInGame?: boolean;
+  /** Geo grows with the answer streak and mastery (default false). */
+  knowledgeBonus?: boolean;
   /** Read questions aloud when the pack has audio (default true). */
   voice?: boolean;
   /** Let games that can draw questions show them in the game (default true). */
@@ -74,6 +76,7 @@ export async function createHub(options: CreateHubOptions) {
         options.rewardsInGame === false
           ? []
           : [{ name: 'currency.grant', amount: options.currencyReward ?? 50 }],
+      knowledgeBonus: options.knowledgeBonus ?? false,
     },
   });
   const hub: Hub = new Hub({ ...options, engine, audioDir: pack.path('audio') });

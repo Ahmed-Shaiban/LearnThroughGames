@@ -38,6 +38,11 @@ const FIELDS: Record<string, { group: string; ar: string; en: string }> = {
   },
   currencyReward: { group: 'rewards', ar: 'جيو لكل إجابة صحيحة', en: 'Geo per right answer' },
   rewardsInGame: { group: 'rewards', ar: 'مكافآت داخل اللعبة', en: 'Rewards inside the game' },
+  knowledgeBonus: {
+    group: 'rewards',
+    ar: 'مكافأة المعرفة: جيو أكثر مع التتابع والإتقان',
+    en: 'Knowledge bonus: more Geo with streaks and mastery',
+  },
   questionScreen: { group: 'screen', ar: 'أين تظهر الأسئلة', en: 'Where questions appear' },
   voice: { group: 'screen', ar: 'قراءة الأسئلة بالصوت', en: 'Read questions aloud' },
   xpBadge: { group: 'screen', ar: 'شارة نقاط الخبرة', en: 'XP badge' },

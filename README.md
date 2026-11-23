@@ -130,6 +130,7 @@ More settings (time limits, penalties, typed answers) will join the presets as t
 | `askBeforeBoss`          | `false`         | Ask just before a boss fight (Hollow Knight: an enemy with 200+ health)                                                    |
 | `askEveryMinutes`        | `0`             | Ask every N minutes of play; `0` = never                                                                                   |
 | `currencyReward`         | `50`            | Geo (in-game money) for a right answer                                                                                     |
+| `knowledgeBonus`         | `false`         | Geo grows with your answer streak (up to x2) and with what you know long-term (up to x2 more). On in Challenge             |
 | `rewardsInGame`          | `true`          | `false` keeps rewards in the companion (XP only)                                                                           |
 | `voice`                  | `true`          | Read questions aloud when the pack has audio (`pnpm pipeline audio`)                                                       |
 | `xpBadge`                | `always`        | XP badge: `always`, `with-questions` (only while a question shows) or `never`. **Ctrl+Shift+H** hides or shows it any time |

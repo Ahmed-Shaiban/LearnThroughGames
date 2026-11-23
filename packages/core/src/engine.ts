@@ -30,6 +30,19 @@ export interface RewardRules {
   xpForCorrect: number;
   /** In-game rewards, offered only when the connected game supports the effect. */
   effects: { name: string; amount: number }[];
+  /**
+   * Knowledge bonus: in-game rewards grow with the answer streak (+10% per right answer in a
+   * row, up to +100%) and with mastery (+ the share of questions in long-term review, up to
+   * +100%). Off when absent.
+   */
+  knowledgeBonus?: boolean;
+}
+
+/** The knowledge bonus multiplier (1 = no bonus, at most 3). */
+export function knowledgeMultiplier(streak: number, masteredShare: number): number {
+  const streakBonus = Math.min(Math.max(streak, 0), 10) * 0.1;
+  const masteryBonus = Math.min(Math.max(masteredShare, 0), 1);
+  return 1 + streakBonus + masteryBonus;
 }
 
 export interface EngineOptions {
@@ -489,6 +502,19 @@ export class Engine {
     ];
   }
 
+  /** Share of questions the player knows long-term (scheduler state "review"). */
+  #bonus(): number {
+    const questions = this.#options.questions;
+    const mastered = questions.filter((q) => {
+      const card = this.#options.store.getCard(q.id);
+      return card !== undefined && Number(card.state) === 2;
+    }).length;
+    return knowledgeMultiplier(
+      this.#options.store.streak,
+      questions.length ? mastered / questions.length : 0,
+    );
+  }
+
   #nextQuestion(now: Date): Question {
     const kinds = this.#questionKinds();
     return this.#scheduler.next(now, this.#lastQuestionId, (q) =>
@@ -517,7 +543,11 @@ export class Engine {
         { kind: 'xp', name: 'xp', amount: rewards.xpForCorrect },
         ...rewards.effects
           .filter((e) => game?.effects.has(e.name))
-          .map((e) => ({ kind: 'effect' as const, name: e.name, amount: e.amount })),
+          .map((e) => ({
+            kind: 'effect' as const,
+            name: e.name,
+            amount: rewards.knowledgeBonus ? Math.round(e.amount * this.#bonus()) : e.amount,
+          })),
       ],
     };
     this.#active = { message, question, integrationId, askedAt: now.getTime() };

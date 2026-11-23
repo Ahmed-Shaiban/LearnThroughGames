@@ -552,6 +552,7 @@ app.whenReady().then(async () => {
     cooldownSeconds: settings.cooldownSeconds,
     currencyReward: settings.currencyReward,
     rewardsInGame: settings.rewardsInGame,
+    knowledgeBonus: settings.knowledgeBonus,
     voice: settings.voice,
     inGameQuestions: settings.questionScreen === 'game',
     dailyGoal: settings.dailyGoal,

@@ -287,3 +287,14 @@ describe('NpcFacts', () => {
     expect(engine.handleGameEvent('sim', event('npc.talked'))).toHaveLength(0);
   });
 });
+
+describe('knowledgeMultiplier', () => {
+  it('grows with the streak and mastery, within limits', async () => {
+    const { knowledgeMultiplier } = await import('./engine.ts');
+    expect(knowledgeMultiplier(0, 0)).toBe(1);
+    expect(knowledgeMultiplier(5, 0)).toBeCloseTo(1.5);
+    expect(knowledgeMultiplier(50, 0)).toBeCloseTo(2);
+    expect(knowledgeMultiplier(10, 0.5)).toBeCloseTo(2.5);
+    expect(knowledgeMultiplier(99, 9)).toBeCloseTo(3);
+  });
+});

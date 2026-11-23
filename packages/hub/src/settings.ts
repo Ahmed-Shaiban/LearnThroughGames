@@ -32,6 +32,11 @@ export const Settings = z.object({
   askEveryMinutes: z.number().min(0).max(240).default(0),
   /** In-game currency (Geo in Hollow Knight) for a right answer, when the game supports it. */
   currencyReward: z.number().int().min(0).max(1000).default(50),
+  /**
+   * Knowledge bonus: in-game rewards grow with your answer streak (up to x2) and with how much
+   * you know long-term (up to x2 more).
+   */
+  knowledgeBonus: z.boolean().default(false),
   /** Give rewards inside the game. When false, only XP in the companion. */
   rewardsInGame: z.boolean().default(true),
   /**
@@ -157,7 +162,13 @@ export const TEMPLATES = {
       ar: 'أسئلة قبل الزعماء وفي المناطق الجديدة، ومكافآت أقل.',
       en: 'Questions before bosses and in new areas, smaller rewards.',
     },
-    settings: { cooldownSeconds: 10, currencyReward: 30, askOnNewArea: true, askBeforeBoss: true },
+    settings: {
+      cooldownSeconds: 10,
+      currencyReward: 30,
+      askOnNewArea: true,
+      askBeforeBoss: true,
+      knowledgeBonus: true,
+    },
   },
   hardcore: {
     name: { ar: 'صعب جداً', en: 'Hardcore' },
