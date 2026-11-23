@@ -18,6 +18,9 @@ export function speechText(question: Question, language: string): string {
   const words = WORDS[language.split('-')[0] ?? 'en'] ?? WORDS.en;
   if (!words) return question.prompt;
   if (question.type === 'true-false') return [question.prompt, '', words.trueFalse].join('\n');
+  // Typed answers have no choices; ordering and matching items are shuffled on screen,
+  // so pre-made audio can only read the question itself.
+  if (question.type !== 'multiple-choice') return question.prompt;
   const choices = question.choices.map((c, i) => `${words.numbers[i] ?? i + 1}: ${c}.`);
   return [question.prompt, '', ...choices].join('\n');
 }

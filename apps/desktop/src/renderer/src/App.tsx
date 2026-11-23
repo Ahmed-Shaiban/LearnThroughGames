@@ -91,6 +91,9 @@ export function App() {
     [card],
   );
 
+  // Ordering and matching cards pick items with number keys; they register their handler here.
+  const pickWithKey = useRef<((key: number) => void) | null>(null);
+
   useEffect(
     () =>
       bridge.onHotkey((key) => {
@@ -99,8 +102,10 @@ export function App() {
         const { view } = card.challenge;
         if (view.kind === 'true-false') {
           if (key === 1 || key === 2) answer({ kind: 'boolean', value: key === 1 });
-        } else if (key <= view.choices.length) {
-          answer({ kind: 'choice', index: key - 1 });
+        } else if (view.kind === 'multiple-choice') {
+          if (key <= view.choices.length) answer({ kind: 'choice', index: key - 1 });
+        } else {
+          pickWithKey.current?.(key);
         }
       }),
     [card, answer],
@@ -126,6 +131,7 @@ export function App() {
         <ChallengeCard
           challenge={card.challenge}
           onAnswer={answer}
+          pickWithKey={pickWithKey}
           onLater={() => {
             bridge.dismiss(card.challenge.id);
             setCard(undefined);
@@ -149,6 +155,7 @@ function options(challenge: ChallengeMessage): { label: string; answer: Answer }
   if (view.kind === 'multiple-choice') {
     return view.choices.map((label, index) => ({ label, answer: { kind: 'choice', index } }));
   }
+  if (view.kind !== 'true-false') return [];
   return [
     { label: t(challenge.language, 'true'), answer: { kind: 'boolean', value: true } },
     { label: t(challenge.language, 'false'), answer: { kind: 'boolean', value: false } },
@@ -163,6 +170,7 @@ function ChallengeCard(props: {
   challenge: ChallengeMessage;
   onAnswer: (answer: Answer) => void;
   onLater: () => void;
+  pickWithKey: { current: ((key: number) => void) | null };
 }) {
   const { challenge } = props;
   const lang = challenge.language;
@@ -203,19 +211,38 @@ function ChallengeCard(props: {
         )}
       </div>
       <div className="prompt">{challenge.view.prompt}</div>
-      <div className="choices">
-        {options(challenge).map((option, i) => (
-          <button
-            type="button"
-            key={option.label}
-            className="choice"
-            onClick={() => props.onAnswer(option.answer)}
-          >
-            <span className="key">{i + 1}</span>
-            {option.label}
-          </button>
-        ))}
-      </div>
+      {challenge.view.kind === 'typed' ? (
+        <TypedAnswer language={lang} onAnswer={props.onAnswer} />
+      ) : challenge.view.kind === 'ordering' ? (
+        <PickInOrder
+          language={lang}
+          items={challenge.view.items}
+          pickWithKey={props.pickWithKey}
+          onDone={(items) => props.onAnswer({ kind: 'order', items })}
+        />
+      ) : challenge.view.kind === 'matching' ? (
+        <PickInOrder
+          language={lang}
+          items={challenge.view.right}
+          slots={challenge.view.left}
+          pickWithKey={props.pickWithKey}
+          onDone={(right) => props.onAnswer({ kind: 'pairs', right })}
+        />
+      ) : (
+        <div className="choices">
+          {options(challenge).map((option, i) => (
+            <button
+              type="button"
+              key={option.label}
+              className="choice"
+              onClick={() => props.onAnswer(option.answer)}
+            >
+              <span className="key">{i + 1}</span>
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="footer">
         <span className="offer">
           🎁 {challenge.offer.map((o) => `${o.amount} ${t(lang, o.name)}`).join(' + ')}
@@ -224,7 +251,9 @@ function ChallengeCard(props: {
           {t(lang, 'later')}
         </button>
       </div>
-      <div className="hint">{t(lang, 'keys')}</div>
+      {(challenge.view.kind === 'multiple-choice' || challenge.view.kind === 'true-false') && (
+        <div className="hint">{t(lang, 'keys')}</div>
+      )}
     </div>
   );
 }
@@ -237,7 +266,7 @@ function FeedbackCard(props: {
 }) {
   const { challenge, feedback } = props;
   const lang = challenge.language;
-  const right = options(challenge).find((o) => sameAnswer(o.answer, feedback.correctAnswer));
+  const right = answerLabel(challenge, feedback.correctAnswer);
   return (
     <div className={`card enter ${feedback.correct ? 'good' : 'bad'}`}>
       <div className="verdict">
@@ -245,7 +274,7 @@ function FeedbackCard(props: {
       </div>
       {!feedback.correct && right && (
         <div className="right-answer">
-          {t(lang, 'rightAnswer')}: <strong>{right.label}</strong>
+          {t(lang, 'rightAnswer')}: <strong>{right}</strong>
         </div>
       )}
       <div className="explanation">{feedback.explanation}</div>
@@ -281,4 +310,131 @@ function FeedbackCard(props: {
 function showXpBadge(mode: XpBadgeMode, hiddenByHotkey: boolean, questionOnScreen: boolean) {
   if (hiddenByHotkey) return false;
   return mode === 'always' || (mode === 'with-questions' && questionOnScreen);
+}
+
+/** The right answer as text, for the feedback card. */
+function answerLabel(challenge: ChallengeMessage, answer: Answer): string | undefined {
+  const { view } = challenge;
+  if (answer.kind === 'text') return answer.value;
+  if (answer.kind === 'order') return answer.items.join(isRtl(challenge.language) ? ' ← ' : ' → ');
+  if (answer.kind === 'pairs' && view.kind === 'matching') {
+    return view.left.map((left, i) => `${left}: ${answer.right[i] ?? ''}`).join(' · ');
+  }
+  return options(challenge).find((o) => sameAnswer(o.answer, answer))?.label;
+}
+
+/** Typed answer: takes the keyboard while it is on screen, gives it back after. */
+function TypedAnswer(props: { language: string; onAnswer: (answer: Answer) => void }) {
+  const [value, setValue] = useState('');
+  const input = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    bridge.setKeyboard(true);
+    input.current?.focus();
+    return () => bridge.setKeyboard(false);
+  }, []);
+  const submit = () => {
+    if (value.trim()) props.onAnswer({ kind: 'text', value: value.trim() });
+  };
+  return (
+    <form
+      className="typed"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <input
+        ref={input}
+        className="typed-input"
+        value={value}
+        maxLength={200}
+        placeholder={t(props.language, 'typeHere')}
+        onChange={(e) => setValue(e.target.value)}
+        dir="auto"
+      />
+      <button type="submit" className="choice submit">
+        {t(props.language, 'submit')}
+      </button>
+      <div className="hint">{t(props.language, 'typeKeys')}</div>
+    </form>
+  );
+}
+
+/**
+ * Ordering (no slots): pick every item in the right order.
+ * Matching (slots = left items): for each left item in turn, pick its partner.
+ * Number keys pick the n-th remaining item.
+ */
+function PickInOrder(props: {
+  language: string;
+  items: string[];
+  slots?: string[];
+  pickWithKey: { current: ((key: number) => void) | null };
+  onDone: (picked: string[]) => void;
+}) {
+  const [picked, setPicked] = useState<string[]>([]);
+  const remaining = props.items.filter((item) => !picked.includes(item));
+  const total = props.slots?.length ?? props.items.length;
+  const { onDone, pickWithKey } = props;
+
+  const pick = useCallback(
+    (item: string) => {
+      setPicked((current) => {
+        if (current.includes(item)) return current;
+        const next = [...current, item];
+        if (next.length === total) onDone(next);
+        return next;
+      });
+    },
+    [onDone, total],
+  );
+
+  useEffect(() => {
+    pickWithKey.current = (key) => {
+      const item = remaining[key - 1];
+      if (item) pick(item);
+    };
+    return () => {
+      pickWithKey.current = null;
+    };
+  }, [pickWithKey, remaining, pick]);
+
+  const slot = props.slots?.[picked.length];
+  return (
+    <div className="pick">
+      {props.slots ? (
+        <div className="pairs">
+          {props.slots.map((left, i) => (
+            <div key={left} className={`pair ${i === picked.length ? 'current' : ''}`}>
+              <span>{left}</span>
+              <span className="arrow">{isRtl(props.language) ? '←' : '→'}</span>
+              <span>{picked[i] ?? (i === picked.length ? '?' : '')}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <ol className="picked">
+          {picked.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ol>
+      )}
+      <div className="hint">
+        {slot ? `${slot}: ${t(props.language, 'matchHint')}` : t(props.language, 'orderHint')}
+      </div>
+      <div className="choices">
+        {remaining.map((item, i) => (
+          <button type="button" key={item} className="choice" onClick={() => pick(item)}>
+            <span className="key">{i + 1}</span>
+            {item}
+          </button>
+        ))}
+      </div>
+      {picked.length > 0 && picked.length < total && (
+        <button type="button" className="later" onClick={() => setPicked(picked.slice(0, -1))}>
+          {t(props.language, 'undo')}
+        </button>
+      )}
+    </div>
+  );
 }

@@ -87,5 +87,60 @@
       "Earth"
     ],
     "answerIndex": 0
+  },
+  {
+    "id": "u1-l1-q07",
+    "type": "typed",
+    "factIds": [
+      "u1-l1-f04"
+    ],
+    "prompt": "Which planet is the largest? Type its name.",
+    "answers": [
+      "Jupiter"
+    ],
+    "explanation": "Jupiter is the largest planet.",
+    "difficulty": 2
+  },
+  {
+    "id": "u1-l1-q08",
+    "type": "ordering",
+    "factIds": [
+      "u1-l1-f03",
+      "u1-l1-f06"
+    ],
+    "prompt": "Put these in order, starting closest to the Sun.",
+    "items": [
+      "Mercury",
+      "Earth",
+      "Jupiter"
+    ],
+    "explanation": "Mercury is closest, Earth is third, and Jupiter is farther away.",
+    "difficulty": 2
+  },
+  {
+    "id": "u1-l1-q09",
+    "type": "matching",
+    "factIds": [
+      "u1-l1-f01",
+      "u1-l1-f04",
+      "u1-l1-f05"
+    ],
+    "prompt": "Match each one with what it is.",
+    "pairs": [
+      {
+        "left": "The Sun",
+        "right": "a star"
+      },
+      {
+        "left": "Jupiter",
+        "right": "the largest planet"
+      },
+      {
+        "left": "The Moon",
+        "right": "moves around the Earth"
+      }
+    ],
+    "explanation": "The Sun is a star, Jupiter is the largest planet, and the Moon moves around the Earth.",
+    "difficulty": 2
   }
 ]

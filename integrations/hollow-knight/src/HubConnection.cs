@@ -137,6 +137,8 @@ internal sealed class HubConnection
                     ["kind"] = "in-game",
                     ["input"] = new JArray("keyboard", "controller"),
                     ["audio"] = false,
+                    // Typed answers need a keyboard field; those stay on the app window.
+                    ["questionKinds"] = new JArray("multiple-choice", "true-false", "ordering", "matching"),
                 },
             },
         }.ToString(Newtonsoft.Json.Formatting.None), cancel.Token);

@@ -28,6 +28,14 @@ internal sealed class QuestionCard : MonoBehaviour
     private string _prompt = "";
     private List<string> _choices = new();
     private bool _trueFalse;
+
+    // Ordering and matching: the player picks items one by one (works with a controller).
+    private bool _sequence;
+    private List<string> _items = new();
+    /// <summary>Matching only: the left items, each waiting for a partner.</summary>
+    private List<string>? _slots;
+    private readonly List<string> _picked = new();
+    private readonly List<string> _progressLines = new();
     private int _selected;
     private bool _waiting;
     private float _openedAt;
@@ -47,6 +55,7 @@ internal sealed class QuestionCard : MonoBehaviour
     private readonly List<string> _promptLines = new();
     private readonly List<List<string>> _choiceLines = new();
     private readonly List<string> _feedbackLines = new();
+    private readonly List<string> _hintLines = new();
 
     public void Init(HubConnection hub, Action<string> log)
     {
@@ -102,10 +111,20 @@ internal sealed class QuestionCard : MonoBehaviour
         _challengeId = (string)message["id"]!;
         _language = ((string?)message["language"] ?? "ar").Split('-')[0];
         _prompt = (string?)view["prompt"] ?? "";
-        _trueFalse = (string?)view["kind"] == "true-false";
+        var kind = (string?)view["kind"];
+        _trueFalse = kind == "true-false";
+        _sequence = kind is "ordering" or "matching";
+        _slots = kind == "matching" ? Strings(view["left"]) : null;
+        _items = kind switch
+        {
+            "ordering" => Strings(view["items"]),
+            "matching" => Strings(view["right"]),
+            _ => new List<string>(),
+        };
+        _picked.Clear();
         _choices = _trueFalse
             ? new List<string> { Word("true"), Word("false") }
-            : ((JArray?)view["choices"] ?? new JArray()).Select(c => (string)c!).ToList();
+            : _sequence ? new List<string>(_items) : Strings(view["choices"]);
         _selected = 0;
         _waiting = false;
         _showingFeedback = false;
@@ -126,17 +145,33 @@ internal sealed class QuestionCard : MonoBehaviour
         _layoutFor = -1;
     }
 
+    private static List<string> Strings(JToken? array) =>
+        ((array as JArray) ?? new JArray()).Select(c => (string)c!).ToList();
+
     private string CorrectAnswer(JObject? answer)
     {
         if (answer == null) return "";
-        if ((string?)answer["kind"] == "boolean") return Word((bool?)answer["value"] == true ? "true" : "false");
+        switch ((string?)answer["kind"])
+        {
+            case "boolean":
+                return Word((bool?)answer["value"] == true ? "true" : "false");
+            case "order":
+                return string.Join(_language == "ar" ? " ← " : " → ", Strings(answer["items"]).ToArray());
+            case "pairs":
+                var right = Strings(answer["right"]);
+                return string.Join(_language == "ar" ? "، " : ", ",
+                    (_slots ?? new List<string>()).Select((left, i) => $"{left}: {(i < right.Count ? right[i] : "")}").ToArray());
+            case "text":
+                return (string?)answer["value"] ?? "";
+        }
         var index = (int?)answer["index"] ?? -1;
         return index >= 0 && index < _choices.Count ? _choices[index] : "";
     }
 
     private void ReadInput()
     {
-        for (var i = 0; i < _choices.Count && i < 4; i++)
+        if (_choices.Count == 0) return;
+        for (var i = 0; i < _choices.Count && i < 6; i++)
         {
             if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i))
             {
@@ -149,14 +184,41 @@ internal sealed class QuestionCard : MonoBehaviour
         if (Pressed(a => a.jump)) Answer(_selected);
         else if (Pressed(a => a.attack) && _challengeId != null)
         {
+            if (_sequence && _picked.Count > 0)
+            {
+                Undo();
+                return;
+            }
             _hub!.SendDismiss(_challengeId);
             Close(null);
         }
     }
 
+    /// <summary>Ordering and matching: take back the last pick.</summary>
+    private void Undo()
+    {
+        _picked.RemoveAt(_picked.Count - 1);
+        _choices = _items.Where(item => !_picked.Contains(item)).ToList();
+        _selected = 0;
+        _layoutFor = -1;
+    }
+
     private void Answer(int index)
     {
         if (_challengeId == null) return;
+        if (_sequence)
+        {
+            _picked.Add(_choices[index]);
+            _choices.RemoveAt(index);
+            _selected = 0;
+            _layoutFor = -1;
+            if (_picked.Count < (_slots?.Count ?? _items.Count)) return;
+            _waiting = true;
+            _hub!.SendAnswer(_challengeId, _slots == null
+                ? new JObject { ["kind"] = "order", ["items"] = new JArray(_picked.ToArray()) }
+                : new JObject { ["kind"] = "pairs", ["right"] = new JArray(_picked.ToArray()) });
+            return;
+        }
         _selected = index;
         _waiting = true;
         var answer = _trueFalse
@@ -224,7 +286,8 @@ internal sealed class QuestionCard : MonoBehaviour
 
         var lines = _showingFeedback
             ? _feedbackLines.Count + 1
-            : _promptLines.Count + 1 + _choiceLines.Sum(c => c.Count) + _choiceLines.Count * 0.35f + 1.5f;
+            : _promptLines.Count + 0.5f + _progressLines.Count + (_progressLines.Count > 0 ? 0.4f : 0f)
+              + _choiceLines.Sum(c => c.Count) + _choiceLines.Count * 0.35f + 0.4f + _hintLines.Count;
         var height = lines * lineHeight + 2 * pad;
         var x = (Screen.width - width) / 2f;
         var y = (Screen.height - height) / 2f;
@@ -253,6 +316,15 @@ internal sealed class QuestionCard : MonoBehaviour
         }
         cy += lineHeight * 0.5f;
 
+        // Ordering / matching: what was picked so far.
+        _text.normal.textColor = new Color(0.62f, 0.88f, 0.71f);
+        foreach (var line in _progressLines)
+        {
+            GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
+            cy += lineHeight;
+        }
+        if (_progressLines.Count > 0) cy += lineHeight * 0.4f;
+
         for (var i = 0; i < _choiceLines.Count; i++)
         {
             var blockHeight = _choiceLines[i].Count * lineHeight;
@@ -270,10 +342,11 @@ internal sealed class QuestionCard : MonoBehaviour
         }
 
         _text.normal.textColor = new Color(0.65f, 0.68f, 0.75f);
-        var hint = Word(_waiting ? "waiting" : "hint");
-        foreach (var line in ArabicText.Lines(hint, inner, Measure))
+        cy += lineHeight * 0.4f;
+        foreach (var line in _waiting ? new List<string> { "…" } : _hintLines)
         {
-            GUI.Label(new Rect(x + pad, cy + lineHeight * 0.4f, inner, lineHeight), line, _text);
+            GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
+            cy += lineHeight;
         }
     }
 
@@ -285,12 +358,29 @@ internal sealed class QuestionCard : MonoBehaviour
         _promptLines.Clear();
         _choiceLines.Clear();
         _feedbackLines.Clear();
+        _progressLines.Clear();
+        _hintLines.Clear();
         if (_showingFeedback)
         {
             _feedbackLines.AddRange(ArabicText.Lines(_feedbackText, inner, Measure));
             return;
         }
         _promptLines.AddRange(ArabicText.Lines(_prompt, inner, Measure));
+        if (_slots != null)
+        {
+            // Matching: one line per left item, "?" on the one waiting for a partner.
+            for (var i = 0; i < _slots.Count; i++)
+            {
+                var partner = i < _picked.Count ? _picked[i] : i == _picked.Count ? "?" : "";
+                _progressLines.AddRange(ArabicText.Lines($"{_slots[i]}: {partner}", inner, Measure));
+            }
+        }
+        else if (_picked.Count > 0)
+        {
+            var order = string.Join("   ", _picked.Select((item, i) => $"{i + 1}. {item}").ToArray());
+            _progressLines.AddRange(ArabicText.Lines(order, inner, Measure));
+        }
+        _hintLines.AddRange(ArabicText.Lines(Word(_sequence ? "hintPick" : "hint"), inner, Measure));
         for (var i = 0; i < _choices.Count; i++)
         {
             // "1. choice" in reading order; the number is the key that answers it.
@@ -331,6 +421,7 @@ internal sealed class QuestionCard : MonoBehaviour
         ["answerIs"] = ("الإجابة:", "The answer:"),
         ["hint"] = ("اختر بالأسهم أو بالأرقام 1-4، ثم اقفز للإجابة. الضرب: لاحقًا.", "Choose with Up/Down or 1-4, then Jump to answer. Attack: later."),
         ["waiting"] = ("…", "…"),
+        ["hintPick"] = ("اختر العناصر بالترتيب: بالأسهم ثم القفز، أو بالأرقام. الضرب: تراجع.", "Pick the items in order: Up/Down then Jump, or 1-6. Attack: undo."),
     };
 
     private string Word(string key) =>

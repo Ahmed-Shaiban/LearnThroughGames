@@ -106,6 +106,7 @@ Any screen can say what it is, so the hub can adapt (all optional):
 `kind`: `overlay`, `phone`, `tablet`, `tv`, `web`, `terminal`, `in-game`. `input`: `keyboard`, `mouse`, `touch`, `controller`, `voice`.
 
 - **Screens** put it in their hello (`"surface": …` next to `client`).
+- **Question kinds:** a challenge `view` is `multiple-choice`, `true-false`, `typed`, `ordering` (shuffled `items`) or `matching` (`left` in order, `right` shuffled). Answers are `{ "kind": "choice", "index" }`, `{ "kind": "boolean", "value" }`, `{ "kind": "text", "value" }`, `{ "kind": "order", "items": [...] }` (item texts in the chosen order) or `{ "kind": "pairs", "right": [...] }` (the partner of each `left` item). A surface lists what it can show in `questionKinds`; without it, only `multiple-choice` and `true-false` are sent to it.
 - **Games that can show questions in their own UI** put it in `capabilities.surface`. They then receive `challenge`, `feedback` and `reward` like a screen, and may send `answer` and `dismiss`. A game without `capabilities.surface` that sends an answer gets a `bad-message` error.
 - The `state` message marks such games with `"showsChallenges": true`, so other screens can step back (the overlay then only reads the question aloud). The player can turn this off (`questionScreen: "overlay"`); the game then gets `showsChallenges: false` and no challenges.
 - The Hollow Knight mod is the reference: it pauses the game, draws the card, and reads keyboard and controller (`integrations/hollow-knight/src/QuestionCard.cs`).

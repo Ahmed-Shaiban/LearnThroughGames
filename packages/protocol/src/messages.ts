@@ -66,6 +66,8 @@ export const SurfaceInfo = z.object({
   audio: z.boolean().optional().describe('Can play sound'),
   /** Roughly how many characters fit on one line; omit if unknown. */
   lineLength: z.number().int().positive().optional(),
+  /** Question kinds this surface can show. Omitted: multiple-choice and true-false only. */
+  questionKinds: z.array(z.string()).optional(),
 });
 
 // ─── Handshake ─────────────────────────────────────────────────────────────────
@@ -155,6 +157,25 @@ export const ChallengeView = z.discriminatedUnion('kind', [
     choices: z.array(z.string()),
   }),
   z.object({ kind: z.literal('true-false'), prompt: z.string() }),
+  z.object({ kind: z.literal('typed'), prompt: z.string() }),
+  /** Items in a shuffled order; the player puts them in the right order. */
+  z.object({ kind: z.literal('ordering'), prompt: z.string(), items: z.array(z.string()) }),
+  /** Match each `left` item (in order) with one of the `right` items (shuffled). */
+  z.object({
+    kind: z.literal('matching'),
+    prompt: z.string(),
+    left: z.array(z.string()),
+    right: z.array(z.string()),
+  }),
+]);
+
+/** Question kinds a surface can show (see SurfaceInfo.questionKinds). */
+export const ChallengeKind = z.enum([
+  'multiple-choice',
+  'true-false',
+  'typed',
+  'ordering',
+  'matching',
 ]);
 
 export const ChallengeMessage = z.object({
@@ -175,6 +196,11 @@ export const ChallengeMessage = z.object({
 export const Answer = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('choice'), index: z.number().int().min(0) }),
   z.object({ kind: z.literal('boolean'), value: z.boolean() }),
+  z.object({ kind: z.literal('text'), value: z.string().max(200) }),
+  /** The items in the order the player chose (item texts). */
+  z.object({ kind: z.literal('order'), items: z.array(z.string()) }),
+  /** For each `left` item, in order, the `right` item the player matched with it. */
+  z.object({ kind: z.literal('pairs'), right: z.array(z.string()) }),
 ]);
 
 export const AnswerMessage = z.object({

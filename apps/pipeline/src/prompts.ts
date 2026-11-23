@@ -62,7 +62,11 @@ If all questions are fine, return an empty list. Write "problem" in the question
 export const QUESTIONS_SYSTEM = `You write short quiz questions for a child who studied the lesson, to be shown inside a video game.
 - Write in the lesson's language. Keep each question under 20 words; the child reads it quickly between game moments.
 - Cover EVERY fact at least once; core facts get 2-3 questions in different forms.
-- Mix "multiple-choice" (3-4 choices, exactly one correct) and "true-false".
+- Mostly "multiple-choice" (3-4 choices, exactly one correct) and "true-false". Where they fit, also:
+  - "typed": the answer is one or two words the child should be able to write (a key term, a name). Put every acceptable spelling in "accepted".
+  - "ordering": the facts describe steps or a sequence (a process, stages of growth). Put 3-6 short items in "items" in the RIGHT order.
+  - "matching": several terms each have a meaning, use or example. Put 3-5 pairs in "pairs" (left = term, right = its partner). Every left and every right must be different.
+  At most about a third of the questions should be of these three types; never force them.
 - Wrong choices must be believable: other real terms from the lesson or common mistakes a child makes, never silly or obviously absurd options (no "air", "water only" for a body part). They should be clearly wrong only to someone who learned the lesson.
 - Ask about understanding, not only word-for-word recall.
 - Use only knowledge from the facts list. Do not use "all of the above"/"none of the above".
@@ -92,9 +96,21 @@ export function questionsAsText(questions: Question[]): string {
   return questions
     .map((q) => {
       const head = `- ${q.id} [facts: ${q.factIds.join(', ')}] ${q.prompt}`;
-      if (q.type === 'true-false') return `${head}\n  answer key: ${q.answer ? 'true' : 'false'}`;
-      const choices = q.choices.map((c, i) => `  ${i === q.answerIndex ? '(✓)' : '( )'} ${c}`);
-      return [head, ...choices].join('\n');
+      switch (q.type) {
+        case 'true-false':
+          return `${head}\n  answer key: ${q.answer ? 'true' : 'false'}`;
+        case 'typed':
+          return `${head}\n  accepted answers: ${q.answers.join(' | ')}`;
+        case 'ordering':
+          return `${head}\n  right order: ${q.items.join(' → ')}`;
+        case 'matching':
+          return `${head}\n${q.pairs.map((p) => `  ${p.left} ↔ ${p.right}`).join('\n')}`;
+        default: {
+          // multiple-choice
+          const choices = q.choices.map((c, i) => `  ${i === q.answerIndex ? '(✓)' : '( )'} ${c}`);
+          return [head, ...choices].join('\n');
+        }
+      }
     })
     .join('\n');
 }

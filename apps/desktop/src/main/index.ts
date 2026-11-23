@@ -242,7 +242,24 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
   return socket;
 }
 
-const ANSWER_KEYS = ['1', '2', '3', '4'];
+// Up to 6: ordering questions can have six items.
+const ANSWER_KEYS = ['1', '2', '3', '4', '5', '6'];
+let typing = false;
+
+/**
+ * Typed answers need real keyboard focus. The overlay is normally unfocusable so it never
+ * steals the game's keys; while the player types, it takes focus and the number hotkeys pause.
+ */
+function setKeyboard(overlay: BrowserWindow, on: boolean) {
+  typing = on;
+  overlay.setFocusable(on);
+  if (on) {
+    for (const key of ANSWER_KEYS) globalShortcut.unregister(key);
+    overlay.focus();
+  } else {
+    overlay.blur();
+  }
+}
 
 let keepOnTop: NodeJS.Timeout | undefined;
 
@@ -262,7 +279,7 @@ function setInteractive(overlay: BrowserWindow, interactive: boolean) {
     keepOnTop = setInterval(() => bringToFront(overlay), 1000);
   }
   for (const key of ANSWER_KEYS) {
-    if (interactive && !globalShortcut.isRegistered(key)) {
+    if (interactive && !typing && !globalShortcut.isRegistered(key)) {
       // Number keys answer while a card is shown, so the player never has to leave the controller/keyboard.
       globalShortcut.register(key, () => overlay.webContents.send(IPC.hotkey, Number(key)));
     } else if (!interactive && globalShortcut.isRegistered(key)) {
@@ -324,6 +341,7 @@ app.whenReady().then(async () => {
     connectClient(running.hub.port, running.hub.token, overlay);
   });
   ipcMain.on(IPC.interactive, (_e, interactive: boolean) => setInteractive(overlay, interactive));
+  ipcMain.on(IPC.keyboard, (_e, on: boolean) => setKeyboard(overlay, on));
   globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
   toggleXp = () => overlay.webContents.send(IPC.toggleXpBadge);
   globalShortcut.register('CommandOrControl+Shift+H', () => toggleXp());

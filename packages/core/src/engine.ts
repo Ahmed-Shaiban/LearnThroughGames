@@ -49,7 +49,12 @@ export interface EngineOptions {
    */
   inGameQuestions?: boolean;
   newId?: () => string;
+  /** Randomness for shuffling ordering and matching items (tests pass a fixed one). */
+  random?: () => number;
 }
+
+/** What a surface can show when it does not say (the first two kinds, from protocol v1.0). */
+const BASIC_KINDS: ReadonlySet<string> = new Set(['multiple-choice', 'true-false']);
 
 /** What the engine wants the hub to send. The engine itself does no IO. */
 export type Outbound =
@@ -179,6 +184,18 @@ export class Engine {
     return out;
   }
 
+  /**
+   * When a game shows the questions itself, only ask kinds it can draw (a controller cannot type).
+   * Undefined = any kind (the overlay shows them all).
+   */
+  #questionKinds(): ReadonlySet<string> | undefined {
+    const surfaces = [...this.#games.values()]
+      .filter((g) => this.showsChallenges(g.hello))
+      .map((g) => g.hello.capabilities.surface?.questionKinds);
+    if (surfaces.length === 0) return undefined;
+    return new Set(surfaces.flatMap((kinds) => kinds ?? [...BASIC_KINDS]));
+  }
+
   /** A question nobody answered (window hidden, player away) must not block new ones forever. */
   #dropStale(now: Date) {
     const staleMs = this.#options.staleChallengeMs ?? 60_000;
@@ -272,7 +289,10 @@ export class Engine {
   }
 
   #ask(reason: string, integrationId: string | undefined, now: Date): Outbound[] {
-    const question = this.#scheduler.next(now, this.#lastQuestionId);
+    const kinds = this.#questionKinds();
+    const question = this.#scheduler.next(now, this.#lastQuestionId, (q) =>
+      kinds ? kinds.has(q.type) : true,
+    );
     this.#lastQuestionId = question.id;
     const game = integrationId ? this.#games.get(integrationId) : undefined;
     const { rewards } = this.#options;
@@ -281,7 +301,7 @@ export class Engine {
       id: this.#newId(),
       reason,
       language: this.#options.pack.language,
-      view: toView(question),
+      view: toView(question, this.#options.random),
       ...audioField(this.#options.audioUrl?.(question.id)),
       offer: [
         { kind: 'xp', name: 'xp', amount: rewards.xpForCorrect },

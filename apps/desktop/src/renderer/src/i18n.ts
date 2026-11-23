@@ -22,6 +22,15 @@ const strings = {
     failed: 'لم تصل إلى اللعبة',
     rejected: 'رفضتها اللعبة',
     streak: 'متتالية',
+    area: 'منطقة جديدة! سؤال سريع',
+    boss: 'استعد للزعيم! سؤال أولاً',
+    timer: 'وقت سؤال سريع',
+    typeHere: 'اكتب الإجابة هنا',
+    submit: 'أجب',
+    undo: 'تراجع',
+    orderHint: 'انقر العناصر بالترتيب الصحيح (أو اضغط أرقامها)',
+    matchHint: 'اختر ما يناسب',
+    typeKeys: 'اكتب ثم اضغط Enter',
   },
   en: {
     died: 'You fell! Answer to earn a reward',
@@ -45,6 +54,15 @@ const strings = {
     failed: 'did not reach the game',
     rejected: 'the game refused it',
     streak: 'streak',
+    area: 'New area! Quick question',
+    boss: 'Boss ahead! Question first',
+    timer: 'Time for a quick question',
+    typeHere: 'Type the answer here',
+    submit: 'Answer',
+    undo: 'Undo',
+    orderHint: 'Click the items in the right order (or press their numbers)',
+    matchHint: 'Choose its partner',
+    typeKeys: 'Type, then press Enter',
   },
 } as const;
 
@@ -58,6 +76,9 @@ export function t(language: string, key: StringKey | string): string {
 export function reasonText(language: string, reason: string): string {
   if (reason === 'player.died') return t(language, 'died');
   if (reason === 'player.rested') return t(language, 'rested');
+  if (reason === 'area.entered') return t(language, 'area');
+  if (reason === 'boss.started') return t(language, 'boss');
+  if (reason === 'timer') return t(language, 'timer');
   return t(language, 'generic');
 }
 

@@ -7,6 +7,8 @@ export interface OverlayBridge {
   dismiss(challengeId: string): void;
   /** Tells the main process whether the card is on screen (to accept clicks and hotkeys). */
   setInteractive(interactive: boolean): void;
+  /** Typed answers need the keyboard: lets the overlay take focus (and gives it back). */
+  setKeyboard(on: boolean): void;
 }
 
 export type XpBadgeMode = 'always' | 'with-questions' | 'never';
@@ -16,6 +18,7 @@ export const IPC = {
   answer: 'gl:answer',
   dismiss: 'gl:dismiss',
   interactive: 'gl:interactive',
+  keyboard: 'gl:keyboard',
   hotkey: 'gl:hotkey',
   xpBadge: 'gl:xp-badge',
   toggleXpBadge: 'gl:toggle-xp-badge',

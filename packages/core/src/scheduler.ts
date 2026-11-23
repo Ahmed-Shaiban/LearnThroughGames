@@ -25,9 +25,12 @@ export class QuestionScheduler {
    * Picks the next question: the most overdue one first, then a new one in pack order,
    * then whichever comes due soonest. `exclude` avoids repeating the question just asked.
    */
-  next(now: Date, exclude?: string): Question {
-    const candidates = this.#questions.filter((q) => q.id !== exclude);
-    const pool = candidates.length > 0 ? candidates : this.#questions;
+  next(now: Date, exclude?: string, allowed: (q: Question) => boolean = () => true): Question {
+    // Questions this screen can show; if none, all of them (better than nothing).
+    const showable = this.#questions.filter(allowed);
+    const usable = showable.length > 0 ? showable : this.#questions;
+    const candidates = usable.filter((q) => q.id !== exclude);
+    const pool = candidates.length > 0 ? candidates : usable;
     let soonest: { q: Question; due: number } | undefined;
     let overdue: { q: Question; due: number } | undefined;
     for (const q of pool) {

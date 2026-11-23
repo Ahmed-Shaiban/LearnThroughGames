@@ -147,6 +147,8 @@ export const CoverageReport = z.object({
 });
 export type CoverageReport = z.infer<typeof CoverageReport>;
 
+const unique = (items: string[]) => new Set(items).size === items.length;
+
 const QuestionBase = z.object({
   id: z.string(),
   factIds: z.array(z.string()).min(1),
@@ -162,5 +164,29 @@ export const Question = z.discriminatedUnion('type', [
     answerIndex: z.number().int().min(0),
   }),
   QuestionBase.extend({ type: z.literal('true-false'), answer: z.boolean() }),
+  /** The player writes the answer. Small typos and spelling variants are accepted. */
+  QuestionBase.extend({
+    type: z.literal('typed'),
+    /** Accepted answers; the first one is shown as "the answer". */
+    answers: z.array(z.string().min(1)).min(1),
+  }),
+  /** Put the items in order (steps of a process, stages of growth…). Shown shuffled. */
+  QuestionBase.extend({
+    type: z.literal('ordering'),
+    /** The items in the right order. */
+    items: z.array(z.string().min(1)).min(3).max(6).refine(unique, 'items must be different'),
+  }),
+  /** Match each term on the left with its partner on the right (shown shuffled). */
+  QuestionBase.extend({
+    type: z.literal('matching'),
+    pairs: z
+      .array(z.object({ left: z.string().min(1), right: z.string().min(1) }))
+      .min(3)
+      .max(5)
+      .refine(
+        (pairs) => unique(pairs.map((p) => p.left)) && unique(pairs.map((p) => p.right)),
+        'left and right items must be different',
+      ),
+  }),
 ]);
 export type Question = z.infer<typeof Question>;

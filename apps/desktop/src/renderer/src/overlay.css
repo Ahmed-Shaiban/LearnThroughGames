@@ -218,3 +218,56 @@ body,
 .replay:hover {
   background: rgb(232 196 106 / 25%);
 }
+
+/* Typed answers */
+.typed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.typed-input {
+  flex: 1 1 60%;
+  font: inherit;
+  font-size: 1.1em;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 2px solid #3a4152;
+  background: #1b1f29;
+  color: #eef0f4;
+}
+.typed-input:focus {
+  outline: none;
+  border-color: #6fb3ff;
+}
+.typed .hint {
+  flex-basis: 100%;
+}
+
+/* Ordering and matching */
+.picked {
+  margin: 10px 0;
+  padding-inline-start: 1.6em;
+  color: #9fe0b5;
+}
+.pairs {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+.pair {
+  display: flex;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #1b1f29;
+}
+.pair.current {
+  outline: 2px solid #6fb3ff;
+}
+.pair .arrow {
+  color: #7d8494;
+}
+.pick .hint {
+  margin: 8px 0 10px;
+}

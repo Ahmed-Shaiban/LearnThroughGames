@@ -118,7 +118,55 @@ True / false:
 }
 ```
 
+Typed answer (the player writes it; case, vowel marks, أ/إ/ا, ة/ه, "ال"/"the" and one small typo do not matter):
+
+```json
+{
+  "id": "u1-l1-q07",
+  "type": "typed",
+  "factIds": ["u1-l1-f04"],
+  "prompt": "Which planet is the largest? Type its name.",
+  "answers": ["Jupiter"],
+  "explanation": "Jupiter is the largest planet.",
+  "difficulty": 2
+}
+```
+
+Ordering (3–6 items, written in the **right** order; players see them shuffled):
+
+```json
+{
+  "id": "u1-l1-q08",
+  "type": "ordering",
+  "factIds": ["u1-l1-f03", "u1-l1-f06"],
+  "prompt": "Put these in order, starting closest to the Sun.",
+  "items": ["Mercury", "Earth", "Jupiter"],
+  "explanation": "Mercury is closest, Earth is third, and Jupiter is farther away.",
+  "difficulty": 2
+}
+```
+
+Matching (3–5 pairs; the right side is shuffled):
+
+```json
+{
+  "id": "u1-l1-q09",
+  "type": "matching",
+  "factIds": ["u1-l1-f01", "u1-l1-f04"],
+  "prompt": "Match each one with what it is.",
+  "pairs": [
+    { "left": "The Sun", "right": "a star" },
+    { "left": "Jupiter", "right": "the largest planet" },
+    { "left": "The Moon", "right": "moves around the Earth" }
+  ],
+  "explanation": "…",
+  "difficulty": 2
+}
+```
+
 `difficulty`: 1 easy, 2 medium, 3 harder.
+
+Not every screen can show every type: a game's own UI declares the kinds it supports (`surface.questionKinds`, see PROTOCOL.md), and the hub asks only those. The Hollow Knight mod shows all of them except typed answers (a controller cannot type); the app window shows all.
 
 ## Writing good questions for players
 
