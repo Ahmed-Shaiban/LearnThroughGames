@@ -478,6 +478,9 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
   ipcMain.on(IPC.dismiss, (_e, challengeId: string) =>
     socket.send(JSON.stringify({ type: 'dismiss', challengeId })),
   );
+  ipcMain.on(IPC.lessonDone, (_e, lessonId: string) =>
+    socket.send(JSON.stringify({ type: 'lesson.done', lessonId })),
+  );
   return socket;
 }
 
@@ -553,6 +556,8 @@ app.whenReady().then(async () => {
       askBeforeBoss: settings.askBeforeBoss,
       askEveryMinutes: settings.askEveryMinutes,
       warmUpQuestions: settings.warmUpQuestions,
+      lessonAtBench: settings.lessonAtBench,
+      factsOnLoading: settings.factsOnLoading,
     },
     log,
   };

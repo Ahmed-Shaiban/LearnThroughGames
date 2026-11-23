@@ -51,12 +51,12 @@ export const PHONE_SCRIPT = `(function () {
       offline: 'غير متصل بالحاسوب. تأكد أن الهاتف والحاسوب على نفس شبكة الواي فاي.', died: 'سقطت! أجب لتكسب مكافأة',
       rested: 'استراحة! سؤال سريع', warmup: 'إحماء: مراجعة قبل اللعب', question: 'سؤال', yes: 'صح', no: 'خطأ', later: 'لاحقاً', send: 'أجب', undo: 'تراجع',
       type: 'اكتب الإجابة', right: 'أحسنت!', wrong: 'ليست صحيحة', answer: 'الإجابة', listen: '🔊 استمع', ok: 'متابعة',
-      order: 'اضغط العناصر بالترتيب الصحيح', match: 'اختر ما يناسب', xp: 'نقطة' },
+      order: 'اضغط العناصر بالترتيب الصحيح', match: 'اختر ما يناسب', xp: 'نقطة', lesson: 'درس قصير' },
     en: { wait: 'Waiting for a question… Play, and it will appear here.', pair: 'On the PC: star icon → "Connect a phone", then scan the code.',
       offline: 'Not connected to the PC. Make sure the phone and PC are on the same Wi-Fi.', died: 'You fell! Answer to earn a reward',
       rested: 'Rest stop! Quick question', warmup: 'Warm-up: a quick review', question: 'Question', yes: 'True', no: 'False', later: 'Later', send: 'Answer', undo: 'Undo',
       type: 'Type the answer', right: 'Well done!', wrong: 'Not quite', answer: 'Answer', listen: '🔊 Listen', ok: 'Continue',
-      order: 'Tap the items in the right order', match: 'Choose its partner', xp: 'XP' }
+      order: 'Tap the items in the right order', match: 'Choose its partner', xp: 'XP', lesson: 'A short lesson' }
   };
   var app = document.getElementById('app');
   var lang = (navigator.language || 'ar').indexOf('ar') === 0 ? 'ar' : 'en';
@@ -127,6 +127,21 @@ export const PHONE_SCRIPT = `(function () {
       audio = m.audioUrl ? new Audio(m.audioUrl) : null;
       if (audio) audio.play().catch(function () {});
       render();
+    }
+    if (m.type === 'lesson') {
+      setLang(m.language);
+      show([
+        el('div', { class: 'reason', text: t('lesson') }),
+        el('div', { class: 'prompt', text: '📖 ' + m.title }),
+        el('p', { text: m.body.replace(/[*_#>]/g, '') }),
+        el('div', { class: 'row' }, [el('button', { class: 'primary', text: t('ok'), onclick: function () {
+          send({ type: 'lesson.done', lessonId: m.id }); message(t('wait')); } })])
+      ]);
+    }
+    if (m.type === 'fact' && !challenge) {
+      setLang(m.language);
+      show([el('p', { class: 'center', text: '💡 ' + m.text + (m.source ? '  · ' + m.source : '') })]);
+      setTimeout(function () { if (!challenge) render(); }, 8000);
     }
     if (m.type === 'feedback' && challenge && m.challengeId === challenge.id) {
       state = 'feedback'; renderFeedback(m);

@@ -126,3 +126,66 @@ describe('WarmUp', () => {
     expect(t.challenges(t.engine.tick())).toHaveLength(0);
   });
 });
+
+describe('BenchLesson and LoadingFacts', () => {
+  const lessons = [
+    {
+      id: 'l1',
+      unitId: 'u1',
+      sourceLessonId: 'l1',
+      title: 'Bones',
+      sections: [
+        {
+          kind: 'explain' as const,
+          title: 'Hard bones',
+          body: 'Bones are **hard**.',
+          factIds: ['f1'],
+        },
+      ],
+      keyWords: [],
+    },
+  ];
+  const facts = [{ id: 'f1', statement: 'Bones are hard.', lessonId: 'l1' }];
+
+  async function lessonEngine() {
+    const { BenchLesson, LoadingFacts } = await import('./mechanics.ts');
+    const engine = new Engine({
+      pack: { id: 'p', title: 'P', language: 'en' },
+      questions,
+      lessons: lessons as never,
+      facts,
+      store: new MemoryProgressStore(),
+      mechanics: [new BenchLesson(), new LoadingFacts()],
+      rewards: { xpForCorrect: 10, effects: [] },
+      random: () => 0,
+    });
+    engine.gameConnected(hello);
+    return engine;
+  }
+
+  it('shows a lesson at a bench, then asks its question when the player continues', async () => {
+    const engine = await lessonEngine();
+    const out = engine.handleGameEvent('sim', event('player.rested'));
+    const lesson = out[0]?.message;
+    expect(lesson).toMatchObject({
+      type: 'lesson',
+      title: 'Hard bones',
+      body: 'Bones are **hard**.',
+    });
+    if (lesson?.type !== 'lesson') throw new Error('no lesson');
+    expect(engine.handleGameEvent('sim', event('player.died'))).toHaveLength(0); // busy
+    const next = engine.handleLessonDone(lesson.id);
+    expect(next[0]?.message).toMatchObject({ type: 'challenge', reason: 'player.rested' });
+  });
+
+  it('shows a fact while loading, without a question', async () => {
+    const engine = await lessonEngine();
+    const out = engine.handleGameEvent('sim', event('loading.started'));
+    expect(out[0]?.message).toMatchObject({
+      type: 'fact',
+      text: 'Bones are hard.',
+      source: 'Bones',
+    });
+    expect(engine.activeChallenge).toBeUndefined();
+  });
+});

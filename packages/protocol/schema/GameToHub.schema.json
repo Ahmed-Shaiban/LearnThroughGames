@@ -169,6 +169,22 @@
       },
       "required": ["type", "challengeId"],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "lesson.done"
+        },
+        "lessonId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["type", "lessonId"],
+      "additionalProperties": false
     }
   ]
 }

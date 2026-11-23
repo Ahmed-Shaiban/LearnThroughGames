@@ -56,14 +56,15 @@ The hub answers `{ "type": "welcome", "protocol": "1", "sessionId": "…" }`, or
 
 ### Standard events
 
-| Name                           | When                                                                |
-| ------------------------------ | ------------------------------------------------------------------- |
-| `player.died`                  | The player died                                                     |
-| `player.rested`                | The player sat at a safe spot (a bench, a bed)                      |
-| `boss.started` / `boss.ended`  | A boss fight starts or ends                                         |
-| `scene.changed`                | The player moved to another room or level (`data.scene`)            |
-| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath |
-| `game.paused` / `game.resumed` | The game was paused or resumed                                      |
+| Name                           | When                                                                 |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `player.died`                  | The player died                                                      |
+| `player.rested`                | The player sat at a safe spot (a bench, a bed)                       |
+| `boss.started` / `boss.ended`  | A boss fight starts or ends                                          |
+| `scene.changed`                | The player moved to another room or level (`data.scene`)             |
+| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath  |
+| `loading.started`              | The game started loading (a room change): a good moment for a `fact` |
+| `game.paused` / `game.resumed` | The game was paused or resumed                                       |
 
 Game-specific events use a prefix: `hollow-knight:charm.equipped`.
 
@@ -106,6 +107,7 @@ Any screen can say what it is, so the hub can adapt (all optional):
 `kind`: `overlay`, `phone`, `tablet`, `tv`, `web`, `terminal`, `in-game`. `input`: `keyboard`, `mouse`, `touch`, `controller`, `voice`.
 
 - **Screens** put it in their hello (`"surface": …` next to `client`).
+- **Lessons and facts:** the hub may send a `lesson` (`id`, `title`, Markdown `body`) before a question, e.g. at a bench; the screen shows it with a Continue button and answers `{ "type": "lesson.done", "lessonId" }`, and the hub then asks the question. A `fact` (`text`, optional `source`) is shown without stopping play (e.g. while loading) and needs no answer. Games with their own UI get both too.
 - **Question kinds:** a challenge `view` is `multiple-choice`, `true-false`, `typed`, `ordering` (shuffled `items`) or `matching` (`left` in order, `right` shuffled). Answers are `{ "kind": "choice", "index" }`, `{ "kind": "boolean", "value" }`, `{ "kind": "text", "value" }`, `{ "kind": "order", "items": [...] }` (item texts in the chosen order) or `{ "kind": "pairs", "right": [...] }` (the partner of each `left` item). A surface lists what it can show in `questionKinds`; without it, only `multiple-choice` and `true-false` are sent to it.
 - **Games that can show questions in their own UI** put it in `capabilities.surface`. They then receive `challenge`, `feedback` and `reward` like a screen, and may send `answer` and `dismiss`. A game without `capabilities.surface` that sends an answer gets a `bad-message` error.
 - The `state` message marks such games with `"showsChallenges": true`, so other screens can step back (the overlay then only reads the question aloud). The player can turn this off (`questionScreen: "overlay"`); the game then gets `showsChallenges: false` and no challenges.

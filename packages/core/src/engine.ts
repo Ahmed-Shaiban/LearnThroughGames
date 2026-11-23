@@ -10,7 +10,7 @@ import type {
   StateMessage,
 } from '@game-learning/protocol';
 import { correctAnswer, isCorrect, toView } from './grading.ts';
-import type { Mechanic } from './mechanics.ts';
+import type { Mechanic, MechanicContext } from './mechanics.ts';
 import { type AnswerStats, addAnswer } from './report.ts';
 import { type CardStore, QuestionScheduler } from './scheduler.ts';
 
@@ -51,6 +51,8 @@ export interface EngineOptions {
   newId?: () => string;
   /** Randomness for shuffling ordering and matching items (tests pass a fixed one). */
   random?: () => number;
+  /** The pack's facts, for facts shown while loading. */
+  facts?: { id: string; statement: string; lessonId: string }[];
 }
 
 /** What a surface can show when it does not say (the first two kinds, from protocol v1.0). */
@@ -85,6 +87,16 @@ export class Engine {
     { challengeId: string; name: string; amount: number }
   >();
   #active: ActiveChallenge | undefined;
+  /** A lesson on screen; its question comes when the player continues. */
+  #pendingLesson:
+    | {
+        id: string;
+        question: Question;
+        reason: string;
+        integrationId: string | undefined;
+        at: number;
+      }
+    | undefined;
   #lastQuestionId: string | undefined;
 
   constructor(options: EngineOptions) {
@@ -147,18 +159,98 @@ export class Engine {
     const now = this.#clock();
     this.#dropStale(now);
     for (const mechanic of this.#options.mechanics) {
-      mechanic.onEvent(event, {
-        now,
-        challengeActive: this.#active !== undefined,
-        gameEffects: game?.effects ?? new Set(),
-        gameConnected: this.#games.size > 0,
-        ask: (reason) => {
-          if (this.#active) return;
-          out.push(...this.#ask(reason, integrationId, now));
-        },
-      });
+      mechanic.onEvent(event, this.#context(now, integrationId, game, out));
     }
     return out;
+  }
+
+  #context(
+    now: Date,
+    integrationId: string | undefined,
+    game: ConnectedGame | undefined,
+    out: Outbound[],
+  ): MechanicContext {
+    const busy = () => this.#active !== undefined || this.#pendingLesson !== undefined;
+    return {
+      now,
+      challengeActive: busy(),
+      gameEffects: game?.effects ?? new Set(),
+      gameConnected: this.#games.size > 0,
+      ask: (reason) => {
+        if (!busy()) out.push(...this.#ask(reason, integrationId, now));
+      },
+      teach: (reason) => {
+        if (!busy()) out.push(...this.#teach(reason, integrationId, now));
+      },
+      showFact: () => {
+        if (!busy()) out.push(...this.#fact());
+      },
+    };
+  }
+
+  /** The player finished reading a lesson: ask its question. */
+  handleLessonDone(lessonId: string): Outbound[] {
+    const pending = this.#pendingLesson;
+    if (!pending || pending.id !== lessonId) return [];
+    this.#pendingLesson = undefined;
+    return this.#ask(pending.reason, pending.integrationId, this.#clock(), pending.question);
+  }
+
+  #teach(reason: string, integrationId: string | undefined, now: Date): Outbound[] {
+    const question = this.#nextQuestion(now);
+    const section = learnMoreFor(question, this.#options.lessons ?? []);
+    if (!('learnMore' in section)) return this.#ask(reason, integrationId, now, question);
+    const id = this.#newId();
+    this.#pendingLesson = { id, question, reason, integrationId, at: now.getTime() };
+    return [
+      {
+        to: 'clients',
+        message: {
+          type: 'lesson',
+          id,
+          reason,
+          language: this.#options.pack.language,
+          title: section.learnMore.title,
+          body: section.learnMore.body,
+        },
+      },
+    ];
+  }
+
+  /**
+   * A fact for a loading screen: one the player is learning (seen, due soonest) when there are
+   * some, so the waiting time works as review; otherwise any fact.
+   */
+  #fact(): Outbound[] {
+    const facts = this.#options.facts ?? [];
+    if (facts.length === 0) return [];
+    const due = new Map<string, number>();
+    for (const q of this.#options.questions) {
+      const card = this.#options.store.getCard(q.id);
+      if (!card) continue;
+      const time = new Date(card.due).getTime();
+      for (const f of q.factIds) due.set(f, Math.min(due.get(f) ?? time, time));
+    }
+    const seen = facts
+      .filter((f) => due.has(f.id))
+      .sort((a, b) => (due.get(a.id) ?? 0) - (due.get(b.id) ?? 0));
+    const pool = seen.length > 0 ? seen.slice(0, 10) : facts;
+    const random = this.#options.random ?? Math.random;
+    const fact = pool[Math.floor(random() * pool.length)] ?? pool[0];
+    if (!fact) return [];
+    const lesson = this.#options.lessons?.find((l) => l.sourceLessonId === fact.lessonId);
+    return [
+      {
+        to: 'clients',
+        message: {
+          type: 'fact',
+          id: this.#newId(),
+          language: this.#options.pack.language,
+          text: fact.statement,
+          ...(lesson ? { source: lesson.title } : {}),
+        },
+      },
+    ];
   }
 
   /** Time passes: lets time-based mechanics ask questions. The hub calls this every few seconds. */
@@ -170,16 +262,7 @@ export class Engine {
     const integrationId = this.#games.keys().next().value;
     const game = integrationId ? this.#games.get(integrationId) : undefined;
     for (const mechanic of this.#options.mechanics) {
-      mechanic.onTick?.({
-        now,
-        challengeActive: this.#active !== undefined,
-        gameEffects: game?.effects ?? new Set(),
-        gameConnected: this.#games.size > 0,
-        ask: (reason) => {
-          if (this.#active) return;
-          out.push(...this.#ask(reason, integrationId, now));
-        },
-      });
+      mechanic.onTick?.(this.#context(now, integrationId, game, out));
     }
     return out;
   }
@@ -201,6 +284,10 @@ export class Engine {
     const staleMs = this.#options.staleChallengeMs ?? 60_000;
     if (this.#active && now.getTime() - this.#active.askedAt >= staleMs) {
       this.#active = undefined;
+    }
+    // A lesson nobody continued from (window hidden, player away) is dropped too.
+    if (this.#pendingLesson && now.getTime() - this.#pendingLesson.at >= 2 * staleMs) {
+      this.#pendingLesson = undefined;
     }
   }
 
@@ -288,11 +375,20 @@ export class Engine {
     ];
   }
 
-  #ask(reason: string, integrationId: string | undefined, now: Date): Outbound[] {
+  #nextQuestion(now: Date): Question {
     const kinds = this.#questionKinds();
-    const question = this.#scheduler.next(now, this.#lastQuestionId, (q) =>
+    return this.#scheduler.next(now, this.#lastQuestionId, (q) =>
       kinds ? kinds.has(q.type) : true,
     );
+  }
+
+  #ask(
+    reason: string,
+    integrationId: string | undefined,
+    now: Date,
+    chosen?: Question,
+  ): Outbound[] {
+    const question = chosen ?? this.#nextQuestion(now);
     this.#lastQuestionId = question.id;
     const game = integrationId ? this.#games.get(integrationId) : undefined;
     const { rewards } = this.#options;

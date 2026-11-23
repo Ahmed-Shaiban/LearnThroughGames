@@ -271,3 +271,22 @@ body,
 .pick .hint {
   margin: 8px 0 10px;
 }
+
+/* A fact while the game loads: small, at the bottom, never clickable. */
+.fact {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 48px;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 70vw;
+  padding: 12px 20px;
+  border-radius: 14px;
+  background: rgba(16, 18, 24, 0.88);
+  color: #eef0f4;
+  font-size: 1.05em;
+  pointer-events: none;
+}
+.fact small {
+  color: #a7adbb;
+}

@@ -21,6 +21,10 @@ export interface MechanicContext {
   gameConnected: boolean;
   /** Ask the next question. `reason` is shown to the player (usually the event name). */
   ask(reason: string): void;
+  /** Show a short lesson section first, then ask a question about it (falls back to ask). */
+  teach(reason: string): void;
+  /** Show one fact without stopping play (e.g. while loading). */
+  showFact(reason: string): void;
 }
 
 export interface DeathRecoveryOptions {
@@ -131,5 +135,41 @@ export class WarmUp implements Mechanic {
     this.#asked++;
     this.#lastBusy = now;
     ctx.ask('warm-up');
+  }
+}
+
+/** At a bench: a short lesson section, then a question about it (setting lessonAtBench). */
+export class BenchLesson implements Mechanic {
+  readonly id = 'bench-lesson';
+  readonly #cooldownMs: number;
+  #lastAsked = Number.NEGATIVE_INFINITY;
+
+  constructor(options: { cooldownMs?: number } = {}) {
+    this.#cooldownMs = options.cooldownMs ?? 60_000;
+  }
+
+  onEvent(event: GameEvent, ctx: MechanicContext): void {
+    if (event.name !== 'player.rested' || ctx.challengeActive) return;
+    if (ctx.now.getTime() - this.#lastAsked < this.#cooldownMs) return;
+    this.#lastAsked = ctx.now.getTime();
+    ctx.teach(event.name);
+  }
+}
+
+/** While the game loads, show a fact from the material (setting factsOnLoading). */
+export class LoadingFacts implements Mechanic {
+  readonly id = 'loading-facts';
+  readonly #cooldownMs: number;
+  #lastShown = Number.NEGATIVE_INFINITY;
+
+  constructor(options: { cooldownMs?: number } = {}) {
+    this.#cooldownMs = options.cooldownMs ?? 20_000;
+  }
+
+  onEvent(event: GameEvent, ctx: MechanicContext): void {
+    if (event.name !== 'loading.started' || ctx.challengeActive) return;
+    if (ctx.now.getTime() - this.#lastShown < this.#cooldownMs) return;
+    this.#lastShown = ctx.now.getTime();
+    ctx.showFact(event.name);
   }
 }

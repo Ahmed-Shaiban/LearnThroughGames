@@ -216,3 +216,39 @@ describe('Hub', () => {
     game.socket.close();
   });
 });
+
+describe('Hub lessons', () => {
+  it('sends a lesson at a bench and asks its question after lesson.done', async () => {
+    const { BenchLesson } = await import('@game-learning/core');
+    const engine = new Engine({
+      pack: { id: 'p', title: 'P', language: 'ar' },
+      questions,
+      lessons: [
+        {
+          id: 'l1',
+          unitId: 'u1',
+          sourceLessonId: 'l1',
+          title: 'الخلية',
+          sections: [{ kind: 'explain', body: 'الخلية وحدة بناء الكائن الحي.', factIds: ['f1'] }],
+          keyWords: [],
+        },
+      ] as never,
+      store: new MemoryProgressStore(),
+      mechanics: [new BenchLesson()],
+      rewards: { xpForCorrect: 10, effects: [] },
+    });
+    hub = new Hub({ engine, port: 0, discoveryPath: false, tickMs: 0 });
+    await hub.start();
+    const client = await connect(hub, clientHello);
+    await client.next('welcome');
+    const game = await connect(hub, gameHello);
+    await game.next('welcome');
+    game.send({ type: 'event', id: 'b1', name: 'player.rested', at: new Date().toISOString() });
+    const lesson = (await client.next('lesson')) as { id: string; title: string };
+    expect(lesson.title).toBe('الخلية');
+    client.send({ type: 'lesson.done', lessonId: lesson.id });
+    expect(await client.next('challenge')).toMatchObject({ reason: 'player.rested' });
+    client.socket.close();
+    game.socket.close();
+  });
+});

@@ -226,6 +226,33 @@ export const FeedbackMessage = z.object({
 });
 
 /** Sent when the game confirms (or refuses) an in-game reward after feedback was shown. */
+/**
+ * A short lesson to read (e.g. at a bench), then a question about it. Screens show it with a
+ * "Continue" button and send `lesson.done`; the hub then asks the question.
+ */
+export const LessonMessage = z.object({
+  type: z.literal('lesson'),
+  id: Id,
+  reason: z.string(),
+  language: z.string(),
+  title: z.string(),
+  /** Markdown. */
+  body: z.string(),
+});
+
+/** The player finished reading a lesson. */
+export const LessonDoneMessage = z.object({ type: z.literal('lesson.done'), lessonId: Id });
+
+/** A fact to show without stopping play (e.g. while the game loads). No answer expected. */
+export const FactMessage = z.object({
+  type: z.literal('fact'),
+  id: Id,
+  language: z.string(),
+  text: z.string(),
+  /** Where it comes from, e.g. the lesson title. */
+  source: z.string().optional(),
+});
+
 export const RewardMessage = z.object({
   type: z.literal('reward'),
   challengeId: Id,
@@ -257,6 +284,7 @@ export const GameToHub = z.discriminatedUnion('type', [
   EffectResult,
   AnswerMessage, // only from games that declared a surface
   DismissMessage,
+  LessonDoneMessage,
 ]);
 export const HubToGame = z.discriminatedUnion('type', [
   Welcome,
@@ -265,8 +293,14 @@ export const HubToGame = z.discriminatedUnion('type', [
   ChallengeMessage, // only to games that declared a surface
   FeedbackMessage,
   RewardMessage,
+  LessonMessage,
+  FactMessage,
 ]);
-export const ClientToHub = z.discriminatedUnion('type', [AnswerMessage, DismissMessage]);
+export const ClientToHub = z.discriminatedUnion('type', [
+  AnswerMessage,
+  DismissMessage,
+  LessonDoneMessage,
+]);
 export const HubToClient = z.discriminatedUnion('type', [
   Welcome,
   ErrorMessage,
@@ -274,6 +308,8 @@ export const HubToClient = z.discriminatedUnion('type', [
   ChallengeMessage,
   FeedbackMessage,
   RewardMessage,
+  LessonMessage,
+  FactMessage,
 ]);
 
 export type GameHello = z.infer<typeof GameHello>;
@@ -297,3 +333,5 @@ export type GameToHub = z.infer<typeof GameToHub>;
 export type HubToGame = z.infer<typeof HubToGame>;
 export type ClientToHub = z.infer<typeof ClientToHub>;
 export type HubToClient = z.infer<typeof HubToClient>;
+export type LessonMessage = z.infer<typeof LessonMessage>;
+export type FactMessage = z.infer<typeof FactMessage>;

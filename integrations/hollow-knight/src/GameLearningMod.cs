@@ -23,7 +23,7 @@ public sealed class GameLearningMod : Mod
         Instance = this;
         _hub = new HubConnection(
             effects: new[] { Effects.CurrencyGrant, Effects.HealthRestore },
-            events: new[] { "player.died", "player.rested", "area.entered", "boss.started" },
+            events: new[] { "player.died", "player.rested", "area.entered", "boss.started", "loading.started" },
             log: Log,
             version: GetVersion());
 
@@ -31,6 +31,7 @@ public sealed class GameLearningMod : Mod
         ModHooks.SetPlayerBoolHook += OnSetPlayerBool;
         UnityEngine.SceneManagement.SceneManager.activeSceneChanged += OnSceneChanged;
         On.HealthManager.Start += OnEnemyStart;
+        On.GameManager.BeginSceneTransition += OnSceneTransition;
 
         var runner = new GameObject("GameLearning.MainThread");
         Object.DontDestroyOnLoad(runner);
@@ -42,6 +43,13 @@ public sealed class GameLearningMod : Mod
     }
 
     private void OnPlayerDied() => _hub?.SendEvent("player.died");
+
+    // ── Loading: a fact while the next room loads ──────────────────────────────
+    private void OnSceneTransition(On.GameManager.orig_BeginSceneTransition orig, GameManager self, GameManager.SceneLoadInfo info)
+    {
+        orig(self, info);
+        _hub?.SendEvent("loading.started");
+    }
 
     // ── New area ───────────────────────────────────────────────────────────────
     private string? _lastZone;

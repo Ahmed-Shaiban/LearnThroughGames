@@ -45,6 +45,14 @@ internal sealed class QuestionCard : MonoBehaviour
     private string _feedbackText = "";
     private float _feedbackUntil;
 
+    // A short lesson (e.g. at a bench) uses the text card; its question comes after Continue.
+    private string? _lessonId;
+
+    // A fact while the game loads: a banner at the bottom, the game keeps running.
+    private string _factText = "";
+    private float _factUntil;
+    private const float FactSeconds = 5f;
+
     private bool _paused;
     private float _timeScaleBefore = 1f;
 
@@ -102,6 +110,15 @@ internal sealed class QuestionCard : MonoBehaviour
             case "feedback" when (string?)message["challengeId"] == _challengeId:
                 ShowFeedback(message);
                 break;
+            case "lesson":
+                ShowLesson(message);
+                break;
+            case "fact":
+                var source = (string?)message["source"];
+                _factText = ((string?)message["text"] ?? "") + (string.IsNullOrEmpty(source) ? "" : "  · " + source);
+                _language = ((string?)message["language"] ?? _language).Split('-')[0];
+                _factUntil = Time.realtimeSinceStartup + FactSeconds;
+                break;
         }
     }
 
@@ -129,6 +146,21 @@ internal sealed class QuestionCard : MonoBehaviour
         _waiting = false;
         _showingFeedback = false;
         _openedAt = Time.realtimeSinceStartup;
+        _layoutFor = -1;
+        Pause();
+    }
+
+    private void ShowLesson(JObject message)
+    {
+        _language = ((string?)message["language"] ?? "ar").Split('-')[0];
+        _lessonId = (string?)message["id"];
+        // The body is Markdown; the card shows plain text.
+        var body = System.Text.RegularExpressions.Regex.Replace((string?)message["body"] ?? "", @"[*_#>]", "");
+        _feedbackText = ((string?)message["title"] ?? "") + "\n" + body;
+        _correct = true;
+        _showingFeedback = true;
+        _challengeId = null;
+        _feedbackUntil = Time.realtimeSinceStartup + 90f;
         _layoutFor = -1;
         Pause();
     }
@@ -229,6 +261,11 @@ internal sealed class QuestionCard : MonoBehaviour
 
     private void Close(string? reason)
     {
+        if (_lessonId != null)
+        {
+            _hub?.SendLessonDone(_lessonId); // the hub now asks the lesson's question
+            _lessonId = null;
+        }
         if (reason != null) _log($"Question closed: {reason}");
         _challengeId = null;
         _showingFeedback = false;
@@ -273,10 +310,14 @@ internal sealed class QuestionCard : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!Open) return;
         GUI.depth = -1000;
         var scale = Screen.height / 1080f;
         EnsureStyles(scale);
+        if (!Open)
+        {
+            if (Time.realtimeSinceStartup < _factUntil) DrawFact();
+            return;
+        }
 
         var width = Mathf.Min(Screen.width * 0.62f, 1150f * scale);
         var pad = 36f * scale;
@@ -299,7 +340,8 @@ internal sealed class QuestionCard : MonoBehaviour
 
         if (_showingFeedback)
         {
-            _text.normal.textColor = _correct ? new Color(0.45f, 0.9f, 0.6f) : new Color(1f, 0.72f, 0.35f);
+            _text.normal.textColor = _lessonId != null ? Color.white
+                : _correct ? new Color(0.45f, 0.9f, 0.6f) : new Color(1f, 0.72f, 0.35f);
             foreach (var line in _feedbackLines)
             {
                 GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
@@ -347,6 +389,26 @@ internal sealed class QuestionCard : MonoBehaviour
         {
             GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
             cy += lineHeight;
+        }
+    }
+
+    /// <summary>The loading-screen fact: a banner near the bottom; play is not paused.</summary>
+    private void DrawFact()
+    {
+        var width = Mathf.Min(Screen.width * 0.7f, 1300f * Screen.height / 1080f);
+        var pad = 20f * Screen.height / 1080f;
+        var lines = ArabicText.Lines(_factText, width - 2 * pad, Measure);
+        var lineHeight = _text!.lineHeight * 1.2f;
+        var height = lines.Count * lineHeight + 2 * pad;
+        var x = (Screen.width - width) / 2f;
+        var y = Screen.height - height - Screen.height * 0.06f;
+        GUI.DrawTexture(new Rect(x, y, width, height), _panel);
+        _text.alignment = _language == "ar" ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
+        _text.normal.textColor = Color.white;
+        foreach (var line in lines)
+        {
+            GUI.Label(new Rect(x + pad, y + pad, width - 2 * pad, lineHeight), line, _text);
+            y += lineHeight;
         }
     }
 

@@ -246,22 +246,25 @@ export class Hub {
       this.#dispatch(engine.handleEffectResult(data));
     } else if (!peer.showsChallenges) {
       send(peer.socket, badMessage('Answers need a "surface" in the hello capabilities'));
-    } else if (data.type === 'answer') {
-      this.#dispatch(engine.handleAnswer(data));
     } else {
-      this.#dispatch(engine.handleDismiss(data.challengeId));
+      this.#dispatch(this.#fromScreen(data));
     }
   }
 
   #onClientMessage(peer: Extract<Peer, { role: 'client' }>, raw: unknown) {
     const message = ClientToHub.safeParse(parse(raw));
     if (!message.success) return send(peer.socket, badMessage(message.error.message));
+    this.#dispatch(this.#fromScreen(message.data));
+  }
+
+  /** Answers, dismissals and "lesson read" from any screen (a client or a game's own UI). */
+  #fromScreen(
+    data: Extract<ClientToHub, { type: 'answer' | 'dismiss' | 'lesson.done' }>,
+  ): Outbound[] {
     const { engine } = this.#options;
-    this.#dispatch(
-      message.data.type === 'answer'
-        ? engine.handleAnswer(message.data)
-        : engine.handleDismiss(message.data.challengeId),
-    );
+    if (data.type === 'answer') return engine.handleAnswer(data);
+    if (data.type === 'lesson.done') return engine.handleLessonDone(data.lessonId);
+    return engine.handleDismiss(data.challengeId);
   }
 
   #dispatch(outbound: Outbound[]) {
@@ -308,8 +311,8 @@ export class Hub {
 
 function isForSurface(
   m: HubToClient,
-): m is Extract<HubToClient, { type: 'challenge' | 'feedback' | 'reward' }> {
-  return m.type === 'challenge' || m.type === 'feedback' || m.type === 'reward';
+): m is Extract<HubToClient, { type: 'challenge' | 'feedback' | 'reward' | 'lesson' | 'fact' }> {
+  return ['challenge', 'feedback', 'reward', 'lesson', 'fact'].includes(m.type);
 }
 
 const SAFE_ID = /^[a-z0-9-]+$/;

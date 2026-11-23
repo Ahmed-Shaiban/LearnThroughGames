@@ -1,8 +1,10 @@
 import { Pack } from '@game-learning/content/fs';
 import {
+  BenchLesson,
   DeathRecovery,
   Engine,
   EventQuestions,
+  LoadingFacts,
   type Mechanic,
   TimedQuestions,
   WarmUp,
@@ -33,11 +35,13 @@ export async function createHub(options: CreateHubOptions) {
   const manifest = await pack.manifest();
   const questions = await pack.readQuestions();
   const lessons = await pack.readLessons();
+  const facts = pack.has('facts.json') ? await pack.readFacts() : [];
   const store = new FileProgressStore(progressFile(manifest.id));
   const engine = new Engine({
     pack: { id: manifest.id, title: manifest.title, language: manifest.language },
     questions,
     lessons,
+    facts,
     store,
     inGameQuestions: options.inGameQuestions ?? true,
     // `hub` is created below; questions are only asked after it has started.
@@ -76,6 +80,10 @@ export interface Triggers {
   askEveryMinutes: number;
   /** Review questions in a row when the game starts; 0 = none. */
   warmUpQuestions: number;
+  /** At a bench, a short lesson before the question (needs askAtBench). */
+  lessonAtBench: boolean;
+  /** A fact while the game loads. */
+  factsOnLoading: boolean;
 }
 
 export const DEFAULT_TRIGGERS: Triggers = {
@@ -85,6 +93,8 @@ export const DEFAULT_TRIGGERS: Triggers = {
   askBeforeBoss: false,
   askEveryMinutes: 0,
   warmUpQuestions: 0,
+  lessonAtBench: false,
+  factsOnLoading: true,
 };
 
 /** The game modes for the chosen moments. Event names are the standard ones in PROTOCOL.md. */
@@ -94,9 +104,12 @@ export function mechanicsFor(triggers: Triggers, cooldownSeconds = 30): Mechanic
     mechanics.push(new DeathRecovery({ cooldownMs: cooldownSeconds * 1000 }));
   if (triggers.askAtBench) {
     mechanics.push(
-      new EventQuestions({ id: 'bench', events: ['player.rested'], cooldownMs: 60_000 }),
+      triggers.lessonAtBench
+        ? new BenchLesson({ cooldownMs: 60_000 })
+        : new EventQuestions({ id: 'bench', events: ['player.rested'], cooldownMs: 60_000 }),
     );
   }
+  if (triggers.factsOnLoading) mechanics.push(new LoadingFacts({ cooldownMs: 20_000 }));
   if (triggers.askOnNewArea) {
     mechanics.push(
       new EventQuestions({ id: 'new-area', events: ['area.entered'], cooldownMs: 120_000 }),

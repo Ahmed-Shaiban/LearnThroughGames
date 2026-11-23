@@ -9,10 +9,12 @@ export {
 } from './engine.ts';
 export { correctAnswer, isCorrect, normalizeText, textMatches, toView } from './grading.ts';
 export {
+  BenchLesson,
   DeathRecovery,
   type DeathRecoveryOptions,
   EventQuestions,
   type EventQuestionsOptions,
+  LoadingFacts,
   type Mechanic,
   type MechanicContext,
   TimedQuestions,

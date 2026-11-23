@@ -1,8 +1,10 @@
 import type {
   Answer,
   ChallengeMessage,
+  FactMessage,
   FeedbackMessage,
   HubToClient,
+  LessonMessage,
   RewardMessage,
   StateMessage,
 } from '@game-learning/protocol';
@@ -25,8 +27,10 @@ const bridge = window.gameLearning;
 const FEEDBACK_SECONDS = 8;
 /** More time to read when a lesson snippet is shown. */
 const LEARN_MORE_SECONDS = 25;
+const FACT_SECONDS = 8;
 
 type Card =
+  | { kind: 'lesson'; lesson: LessonMessage }
   | { kind: 'challenge'; challenge: ChallengeMessage }
   | {
       kind: 'feedback';
@@ -37,6 +41,7 @@ type Card =
 
 export function App() {
   const [card, setCard] = useState<Card | undefined>();
+  const [fact, setFact] = useState<FactMessage | undefined>();
   const [state, setState] = useState<StateMessage | undefined>();
   // Start hidden until the main process says the player's preference.
   const [xpBadge, setXpBadge] = useState<XpBadgeMode>('never');
@@ -63,6 +68,11 @@ export function App() {
           return;
         }
         if (message.type === 'challenge') setCard({ kind: 'challenge', challenge: message });
+        // Lessons and facts: the game shows them itself when it draws questions.
+        if (message.type === 'lesson' && !gameShowsQuestions.current) {
+          setCard({ kind: 'lesson', lesson: message });
+        }
+        if (message.type === 'fact' && !gameShowsQuestions.current) setFact(message);
         if (message.type === 'feedback') {
           setCard((c) =>
             c?.kind === 'challenge' && c.challenge.id === message.challengeId
@@ -98,6 +108,10 @@ export function App() {
     () =>
       bridge.onHotkey((key) => {
         if (card?.kind === 'feedback') return setCard(undefined);
+        if (card?.kind === 'lesson') {
+          bridge.lessonDone(card.lesson.id);
+          return setCard(undefined);
+        }
         if (card?.kind !== 'challenge') return;
         const { view } = card.challenge;
         if (view.kind === 'true-false') {
@@ -111,6 +125,13 @@ export function App() {
     [card, answer],
   );
 
+  // A fact stays a few seconds and never takes clicks or keys.
+  useEffect(() => {
+    if (!fact) return;
+    const timer = setTimeout(() => setFact(undefined), FACT_SECONDS * 1000);
+    return () => clearTimeout(timer);
+  }, [fact]);
+
   useEffect(() => {
     if (card?.kind !== 'feedback') return;
     const seconds = card.feedback.learnMore ? LEARN_MORE_SECONDS : FEEDBACK_SECONDS;
@@ -118,13 +139,42 @@ export function App() {
     return () => clearTimeout(timer);
   }, [card]);
 
-  const language = card?.challenge.language ?? 'ar';
+  const language =
+    card?.kind === 'lesson'
+      ? card.lesson.language
+      : (card?.challenge.language ?? fact?.language ?? 'ar');
   return (
     <div className="stage" dir={isRtl(language) ? 'rtl' : 'ltr'} lang={language}>
       {state && showXpBadge(xpBadge, xpHidden, card !== undefined) && (
         <div className="hud">
           ⭐ {state.xp} {t(language, 'xp')}
           {state.streak > 1 && ` · 🔥 ${state.streak} ${t(language, 'streak')}`}
+        </div>
+      )}
+      {fact && !card && (
+        <div className="fact enter">
+          💡 {fact.text}
+          {fact.source && <small> · {fact.source}</small>}
+        </div>
+      )}
+      {card?.kind === 'lesson' && (
+        <div className="card enter">
+          <div className="reason">{reasonText(language, card.lesson.reason)}</div>
+          <div className="prompt">📖 {card.lesson.title}</div>
+          <Markdown text={card.lesson.body} />
+          <div className="footer">
+            <span />
+            <button
+              type="button"
+              className="choice submit"
+              onClick={() => {
+                bridge.lessonDone(card.lesson.id);
+                setCard(undefined);
+              }}
+            >
+              {t(language, 'continue')}
+            </button>
+          </div>
         </div>
       )}
       {card?.kind === 'challenge' && (

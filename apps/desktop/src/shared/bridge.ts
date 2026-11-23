@@ -5,6 +5,8 @@ export interface OverlayBridge {
   onMessage(listener: (message: HubToClient) => void): () => void;
   answer(challengeId: string, answer: Answer): void;
   dismiss(challengeId: string): void;
+  /** The player finished reading a lesson (the hub then asks its question). */
+  lessonDone(lessonId: string): void;
   /** Tells the main process whether the card is on screen (to accept clicks and hotkeys). */
   setInteractive(interactive: boolean): void;
   /** Typed answers need the keyboard: lets the overlay take focus (and gives it back). */
@@ -17,6 +19,7 @@ export const IPC = {
   message: 'gl:message',
   answer: 'gl:answer',
   dismiss: 'gl:dismiss',
+  lessonDone: 'gl:lesson-done',
   interactive: 'gl:interactive',
   keyboard: 'gl:keyboard',
   hotkey: 'gl:hotkey',
