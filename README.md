@@ -45,7 +45,7 @@ Other games (later) ─────┘   (WebSocket)          └── Other sc
 1. Download `GameLearning-Setup-<version>.exe` from [Releases](https://github.com/Mohammed-Hashim18/game-learning/releases) and run it. Windows may warn that the app is from an unknown publisher (it is not code-signed yet): choose **More info → Run anyway**.
 2. Start **Game Learning**. A ⭐ icon appears in the tray (bottom right). It starts with a small example pack.
 3. To study your own material, right-click the tray icon → **Choose content pack…** and pick the pack folder (the one with `pack.json`).
-4. For Hollow Knight, also download `GameLearning-HollowKnight-<version>.zip` and follow [the mod guide](integrations/hollow-knight/README.md). Play in **windowed or borderless** mode.
+4. For Hollow Knight, also download `GameLearning-HollowKnight-<version>.zip` and follow [the mod guide](integrations/hollow-knight/README.md). Since 0.2.0 the questions appear inside the game, so full screen and controllers work.
 
 Tray menu: choose pack, open settings, open the log (useful when something goes wrong), hide/show XP, quit.
 
@@ -106,6 +106,7 @@ More settings (time limits, penalties, typed answers) will join the presets as t
 | `voice`           | `true`   | Read questions aloud when the pack has audio (`pnpm pipeline audio`)                                                       |
 | `xpBadge`         | `always` | XP badge: `always`, `with-questions` (only while a question shows) or `never`. **Ctrl+Shift+H** hides or shows it any time |
 | `textScale`       | `1`      | Size of the question text (`1.5` = 50% bigger)                                                                             |
+| `questionScreen`  | `game`   | Where questions appear: `game` (drawn by the game's mod: full screen and controller) or `overlay` (the app's window)       |
 | `packDir`         | (none)   | Folder of the content pack to study                                                                                        |
 
 The pack can also be chosen with `--pack=<folder>` or the `GL_PACK` variable. If a value has a mistake, the app tells you in its log and uses the default for that value only.

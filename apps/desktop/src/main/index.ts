@@ -289,6 +289,7 @@ app.whenReady().then(async () => {
     currencyReward: settings.currencyReward,
     rewardsInGame: settings.rewardsInGame,
     voice: settings.voice,
+    inGameQuestions: settings.questionScreen === 'game',
     log,
   };
   let running: Awaited<ReturnType<typeof createHub>>;

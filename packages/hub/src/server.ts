@@ -163,7 +163,7 @@ export class Hub {
           role: 'game',
           socket,
           integrationId,
-          showsChallenges: hello.data.capabilities.surface !== undefined,
+          showsChallenges: engine.showsChallenges(hello.data),
         };
         this.#peers.add(peer);
         send(socket, welcome);

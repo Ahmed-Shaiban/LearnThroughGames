@@ -211,7 +211,13 @@ export const RewardMessage = z.object({
 export const StateMessage = z.object({
   type: z.literal('state'),
   games: z.array(
-    z.object({ integrationId: z.string(), gameName: z.string(), effects: z.array(z.string()) }),
+    z.object({
+      integrationId: z.string(),
+      gameName: z.string(),
+      effects: z.array(z.string()),
+      /** The game shows questions in its own UI, so other screens can stay out of the way. */
+      showsChallenges: z.boolean().optional(),
+    }),
   ),
   xp: z.number(),
   streak: z.number(),

@@ -43,6 +43,11 @@ export interface EngineOptions {
   clock?: () => Date;
   /** A question left unanswered this long is dropped when the next event comes (default 60 s). */
   staleChallengeMs?: number;
+  /**
+   * Let games that can draw questions in their own UI show them (default true). When false,
+   * questions stay on the other screens (the overlay) even if the game could show them.
+   */
+  inGameQuestions?: boolean;
   newId?: () => string;
 }
 
@@ -84,6 +89,11 @@ export class Engine {
     this.#newId = options.newId ?? (() => crypto.randomUUID());
   }
 
+  /** Whether this game should get questions to show in its own UI. */
+  showsChallenges(hello: GameHello): boolean {
+    return (this.#options.inGameQuestions ?? true) && hello.capabilities.surface !== undefined;
+  }
+
   get activeChallenge(): ChallengeMessage | undefined {
     return this.#active?.message;
   }
@@ -95,6 +105,7 @@ export class Engine {
         integrationId: g.hello.integration.id,
         gameName: g.hello.game.name,
         effects: [...g.effects],
+        showsChallenges: this.showsChallenges(g.hello),
       })),
       xp: this.#options.store.xp,
       streak: this.#options.store.streak,

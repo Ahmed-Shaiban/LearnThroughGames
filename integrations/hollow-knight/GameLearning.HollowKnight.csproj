@@ -11,7 +11,7 @@
     <RootNamespace>GameLearning.HollowKnight</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <HollowKnightManaged Condition="'$(HollowKnightManaged)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Hollow Knight\hollow_knight_Data\Managed</HollowKnightManaged>
@@ -27,6 +27,11 @@
     <Reference Include="UnityEngine" HintPath="$(HollowKnightManaged)\UnityEngine.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(HollowKnightManaged)\UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="Newtonsoft.Json" HintPath="$(HollowKnightManaged)\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(HollowKnightManaged)\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(HollowKnightManaged)\UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(HollowKnightManaged)\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <!-- InControl (controller input) lives in the game's first-pass assembly. -->
+    <Reference Include="Assembly-CSharp-firstpass" HintPath="$(HollowKnightManaged)\Assembly-CSharp-firstpass.dll" Private="false" />
   </ItemGroup>
 
   <Target Name="InstallMod" AfterTargets="Build" Condition="'$(InstallMod)' == 'true'">

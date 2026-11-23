@@ -106,6 +106,8 @@ Any screen can say what it is, so the hub can adapt (all optional):
 
 - **Screens** put it in their hello (`"surface": …` next to `client`).
 - **Games that can show questions in their own UI** put it in `capabilities.surface`. They then receive `challenge`, `feedback` and `reward` like a screen, and may send `answer` and `dismiss`. A game without `capabilities.surface` that sends an answer gets a `bad-message` error.
+- The `state` message marks such games with `"showsChallenges": true`, so other screens can step back (the overlay then only reads the question aloud). The player can turn this off (`questionScreen: "overlay"`); the game then gets `showsChallenges: false` and no challenges.
+- The Hollow Knight mod is the reference: it pauses the game, draws the card, and reads keyboard and controller (`integrations/hollow-knight/src/QuestionCard.cs`).
 
 This is how console players can learn inside a game (for example through a Minecraft Bedrock server). See [PLATFORMS.md](PLATFORMS.md).
 

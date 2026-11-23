@@ -1,0 +1,338 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+
+namespace GameLearning.HollowKnight;
+
+/// <summary>
+/// Draws the hub's questions inside Hollow Knight, so they work in full screen and with a
+/// controller. The game is paused while a question is open.
+///
+/// Controls: Up/Down choose, Jump answers, Attack = "later"; keys 1-4 answer directly.
+/// These are the player's own Hollow Knight bindings, keyboard or controller.
+/// </summary>
+internal sealed class QuestionCard : MonoBehaviour
+{
+    private const float FeedbackSeconds = 3.5f;
+    private const float WrongFeedbackSeconds = 6f;
+    /// <summary>Safety net: never keep the game paused longer than this.</summary>
+    private const float MaxOpenSeconds = 120f;
+
+    private HubConnection? _hub;
+    private Action<string> _log = _ => { };
+
+    private string? _challengeId;
+    private string _language = "ar";
+    private string _prompt = "";
+    private List<string> _choices = new();
+    private bool _trueFalse;
+    private int _selected;
+    private bool _waiting;
+    private float _openedAt;
+
+    private bool _showingFeedback;
+    private bool _correct;
+    private string _feedbackText = "";
+    private float _feedbackUntil;
+
+    private bool _paused;
+    private float _timeScaleBefore = 1f;
+
+    private Texture2D? _panel;
+    private Texture2D? _highlight;
+    private GUIStyle? _text;
+    private int _layoutFor = -1;
+    private readonly List<string> _promptLines = new();
+    private readonly List<List<string>> _choiceLines = new();
+    private readonly List<string> _feedbackLines = new();
+
+    public void Init(HubConnection hub, Action<string> log)
+    {
+        _hub = hub;
+        _log = log;
+    }
+
+    private bool Open => _challengeId != null || _showingFeedback;
+
+    private void Update()
+    {
+        if (_hub == null) return;
+        while (_hub.TryDequeueUi(out var message)) Handle(message);
+
+        if (Open && !_hub.IsConnected)
+        {
+            Close("the hub disconnected");
+            return;
+        }
+        if (_showingFeedback)
+        {
+            if (Time.realtimeSinceStartup >= _feedbackUntil || Pressed(a => a.jump)) Close(null);
+        }
+        else if (_challengeId != null)
+        {
+            if (Time.realtimeSinceStartup - _openedAt > MaxOpenSeconds)
+            {
+                _hub.SendDismiss(_challengeId);
+                Close("no answer for two minutes");
+                return;
+            }
+            if (!_waiting) ReadInput();
+        }
+        if (Open) KeepPaused();
+    }
+
+    private void Handle(JObject message)
+    {
+        switch ((string?)message["type"])
+        {
+            case "challenge":
+                ShowChallenge(message);
+                break;
+            case "feedback" when (string?)message["challengeId"] == _challengeId:
+                ShowFeedback(message);
+                break;
+        }
+    }
+
+    private void ShowChallenge(JObject message)
+    {
+        var view = (JObject)message["view"]!;
+        _challengeId = (string)message["id"]!;
+        _language = ((string?)message["language"] ?? "ar").Split('-')[0];
+        _prompt = (string?)view["prompt"] ?? "";
+        _trueFalse = (string?)view["kind"] == "true-false";
+        _choices = _trueFalse
+            ? new List<string> { Word("true"), Word("false") }
+            : ((JArray?)view["choices"] ?? new JArray()).Select(c => (string)c!).ToList();
+        _selected = 0;
+        _waiting = false;
+        _showingFeedback = false;
+        _openedAt = Time.realtimeSinceStartup;
+        _layoutFor = -1;
+        Pause();
+    }
+
+    private void ShowFeedback(JObject message)
+    {
+        _correct = (bool?)message["correct"] ?? false;
+        var text = _correct ? Word("right") : Word("wrong") + " " + Word("answerIs") + " " + CorrectAnswer(message["correctAnswer"] as JObject);
+        var explanation = (string?)message["explanation"];
+        _feedbackText = string.IsNullOrEmpty(explanation) ? text : text + "\n" + explanation;
+        _showingFeedback = true;
+        _challengeId = null;
+        _feedbackUntil = Time.realtimeSinceStartup + (_correct ? FeedbackSeconds : WrongFeedbackSeconds);
+        _layoutFor = -1;
+    }
+
+    private string CorrectAnswer(JObject? answer)
+    {
+        if (answer == null) return "";
+        if ((string?)answer["kind"] == "boolean") return Word((bool?)answer["value"] == true ? "true" : "false");
+        var index = (int?)answer["index"] ?? -1;
+        return index >= 0 && index < _choices.Count ? _choices[index] : "";
+    }
+
+    private void ReadInput()
+    {
+        for (var i = 0; i < _choices.Count && i < 4; i++)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i))
+            {
+                Answer(i);
+                return;
+            }
+        }
+        if (Pressed(a => a.up)) _selected = (_selected + _choices.Count - 1) % _choices.Count;
+        if (Pressed(a => a.down)) _selected = (_selected + 1) % _choices.Count;
+        if (Pressed(a => a.jump)) Answer(_selected);
+        else if (Pressed(a => a.attack) && _challengeId != null)
+        {
+            _hub!.SendDismiss(_challengeId);
+            Close(null);
+        }
+    }
+
+    private void Answer(int index)
+    {
+        if (_challengeId == null) return;
+        _selected = index;
+        _waiting = true;
+        var answer = _trueFalse
+            ? new JObject { ["kind"] = "boolean", ["value"] = index == 0 }
+            : new JObject { ["kind"] = "choice", ["index"] = index };
+        _hub!.SendAnswer(_challengeId, answer);
+    }
+
+    private void Close(string? reason)
+    {
+        if (reason != null) _log($"Question closed: {reason}");
+        _challengeId = null;
+        _showingFeedback = false;
+        _waiting = false;
+        Resume();
+    }
+
+    // ── Pausing ────────────────────────────────────────────────────────────────
+
+    private void Pause()
+    {
+        if (_paused) return;
+        _paused = true;
+        _timeScaleBefore = Time.timeScale > 0 ? Time.timeScale : 1f;
+        Time.timeScale = 0f;
+        try { HeroController.instance?.IgnoreInput(); } catch (Exception e) { _log($"IgnoreInput failed: {e.Message}"); }
+    }
+
+    /// <summary>The game sometimes resets the time scale (hit pauses, transitions); keep it at 0.</summary>
+    private void KeepPaused()
+    {
+        if (_paused && Time.timeScale != 0f) Time.timeScale = 0f;
+    }
+
+    private void Resume()
+    {
+        if (!_paused) return;
+        _paused = false;
+        Time.timeScale = _timeScaleBefore;
+        try { HeroController.instance?.AcceptInput(); } catch (Exception e) { _log($"AcceptInput failed: {e.Message}"); }
+    }
+
+    private void OnDestroy() => Resume();
+
+    private static bool Pressed(Func<HeroActions, InControl.PlayerAction> pick)
+    {
+        var actions = GameManager.instance?.inputHandler?.inputActions;
+        return actions != null && pick(actions).WasPressed;
+    }
+
+    // ── Drawing ────────────────────────────────────────────────────────────────
+
+    private void OnGUI()
+    {
+        if (!Open) return;
+        GUI.depth = -1000;
+        var scale = Screen.height / 1080f;
+        EnsureStyles(scale);
+
+        var width = Mathf.Min(Screen.width * 0.62f, 1150f * scale);
+        var pad = 36f * scale;
+        var lineHeight = _text!.lineHeight * 1.25f;
+        var inner = width - 2 * pad;
+        Layout(inner);
+
+        var lines = _showingFeedback
+            ? _feedbackLines.Count + 1
+            : _promptLines.Count + 1 + _choiceLines.Sum(c => c.Count) + _choiceLines.Count * 0.35f + 1.5f;
+        var height = lines * lineHeight + 2 * pad;
+        var x = (Screen.width - width) / 2f;
+        var y = (Screen.height - height) / 2f;
+        GUI.DrawTexture(new Rect(x, y, width, height), _panel);
+
+        var rtl = _language == "ar";
+        _text.alignment = rtl ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
+        var cy = y + pad;
+
+        if (_showingFeedback)
+        {
+            _text.normal.textColor = _correct ? new Color(0.45f, 0.9f, 0.6f) : new Color(1f, 0.72f, 0.35f);
+            foreach (var line in _feedbackLines)
+            {
+                GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
+                cy += lineHeight;
+            }
+            return;
+        }
+
+        _text.normal.textColor = Color.white;
+        foreach (var line in _promptLines)
+        {
+            GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
+            cy += lineHeight;
+        }
+        cy += lineHeight * 0.5f;
+
+        for (var i = 0; i < _choiceLines.Count; i++)
+        {
+            var blockHeight = _choiceLines[i].Count * lineHeight;
+            if (i == _selected)
+            {
+                GUI.DrawTexture(new Rect(x + pad * 0.5f, cy - lineHeight * 0.1f, width - pad, blockHeight + lineHeight * 0.2f), _highlight);
+            }
+            _text.normal.textColor = i == _selected ? Color.white : new Color(0.82f, 0.85f, 0.9f);
+            foreach (var line in _choiceLines[i])
+            {
+                GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
+                cy += lineHeight;
+            }
+            cy += lineHeight * 0.35f;
+        }
+
+        _text.normal.textColor = new Color(0.65f, 0.68f, 0.75f);
+        var hint = Word(_waiting ? "waiting" : "hint");
+        foreach (var line in ArabicText.Lines(hint, inner, Measure))
+        {
+            GUI.Label(new Rect(x + pad, cy + lineHeight * 0.4f, inner, lineHeight), line, _text);
+        }
+    }
+
+    private void Layout(float inner)
+    {
+        var key = (int)inner * 31 + (_showingFeedback ? 1 : 0);
+        if (key == _layoutFor) return;
+        _layoutFor = key;
+        _promptLines.Clear();
+        _choiceLines.Clear();
+        _feedbackLines.Clear();
+        if (_showingFeedback)
+        {
+            _feedbackLines.AddRange(ArabicText.Lines(_feedbackText, inner, Measure));
+            return;
+        }
+        _promptLines.AddRange(ArabicText.Lines(_prompt, inner, Measure));
+        for (var i = 0; i < _choices.Count; i++)
+        {
+            // "1. choice" in reading order; the number is the key that answers it.
+            _choiceLines.Add(ArabicText.Lines($"{i + 1}. {_choices[i]}", inner, Measure));
+        }
+    }
+
+    private float Measure(string shaped) => _text!.CalcSize(new GUIContent(shaped)).x;
+
+    private void EnsureStyles(float scale)
+    {
+        _panel ??= Solid(new Color(0.07f, 0.08f, 0.11f, 0.92f));
+        _highlight ??= Solid(new Color(0.25f, 0.42f, 0.75f, 0.55f));
+        var size = Mathf.RoundToInt(30 * scale);
+        if (_text == null || _text.fontSize != size)
+        {
+            _text = new GUIStyle(GUI.skin.label) { fontSize = size, wordWrap = false, richText = false, clipping = TextClipping.Overflow };
+            _layoutFor = -1;
+        }
+    }
+
+    private static Texture2D Solid(Color color)
+    {
+        var texture = new Texture2D(1, 1);
+        texture.SetPixel(0, 0, color);
+        texture.Apply();
+        return texture;
+    }
+
+    // ── Words ──────────────────────────────────────────────────────────────────
+
+    private static readonly Dictionary<string, (string Ar, string En)> Words = new()
+    {
+        ["true"] = ("صح", "True"),
+        ["false"] = ("خطأ", "False"),
+        ["right"] = ("أحسنت! إجابة صحيحة.", "Well done! That's right."),
+        ["wrong"] = ("ليست هذه.", "Not quite."),
+        ["answerIs"] = ("الإجابة:", "The answer:"),
+        ["hint"] = ("اختر بالأسهم أو بالأرقام 1-4، ثم اقفز للإجابة. الضرب: لاحقًا.", "Choose with Up/Down or 1-4, then Jump to answer. Attack: later."),
+        ["waiting"] = ("…", "…"),
+    };
+
+    private string Word(string key) =>
+        Words.TryGetValue(key, out var w) ? (_language == "ar" ? w.Ar : w.En) : key;
+}

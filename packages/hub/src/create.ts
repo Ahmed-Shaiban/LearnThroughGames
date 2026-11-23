@@ -14,6 +14,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   rewardsInGame?: boolean;
   /** Read questions aloud when the pack has audio (default true). */
   voice?: boolean;
+  /** Let games that can draw questions show them in the game (default true). */
+  inGameQuestions?: boolean;
 }
 
 /** Wires a hub from a content pack with the default mechanics and rewards. */
@@ -28,6 +30,7 @@ export async function createHub(options: CreateHubOptions) {
     questions,
     lessons,
     store,
+    inGameQuestions: options.inGameQuestions ?? true,
     // `hub` is created below; questions are only asked after it has started.
     audioUrl: (id) => (options.voice === false ? undefined : hub.audioUrl(id)),
     mechanics: [new DeathRecovery({ cooldownMs: (options.cooldownSeconds ?? 30) * 1000 })],

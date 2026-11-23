@@ -32,6 +32,7 @@ public sealed class GameLearningMod : Mod
         var runner = new GameObject("GameLearning.MainThread");
         Object.DontDestroyOnLoad(runner);
         runner.AddComponent<MainThreadPump>().Init(_hub, Log);
+        runner.AddComponent<QuestionCard>().Init(_hub, Log);
 
         _hub.Start();
         Log("Game Learning loaded; looking for the hub.");

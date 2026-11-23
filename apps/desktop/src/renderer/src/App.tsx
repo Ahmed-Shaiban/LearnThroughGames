@@ -44,10 +44,24 @@ export function App() {
   useEffect(() => bridge.onXpBadge(setXpBadge), []);
   useEffect(() => bridge.onToggleXpBadge(() => setXpHidden((hidden) => !hidden)), []);
 
+  // When the game draws questions itself (e.g. the Hollow Knight mod), the overlay stays out of
+  // the way and only reads the question aloud: the game cannot play the pack's audio.
+  const gameShowsQuestions = useRef(false);
+  const voice = useRef<HTMLAudioElement | null>(null);
+
   useEffect(
     () =>
       bridge.onMessage((message: HubToClient) => {
-        if (message.type === 'state') setState(message);
+        if (message.type === 'state') {
+          setState(message);
+          gameShowsQuestions.current = message.games.some((g) => g.showsChallenges === true);
+        }
+        if (message.type === 'challenge' && gameShowsQuestions.current) {
+          voice.current?.pause();
+          voice.current = message.audioUrl ? new Audio(message.audioUrl) : null;
+          voice.current?.play().catch(() => {});
+          return;
+        }
         if (message.type === 'challenge') setCard({ kind: 'challenge', challenge: message });
         if (message.type === 'feedback') {
           setCard((c) =>

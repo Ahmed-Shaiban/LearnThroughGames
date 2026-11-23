@@ -1,8 +1,8 @@
 Game Learning - Hollow Knight mod
 =================================
 
-When the Knight dies, the Game Learning app shows a study question.
-A right answer gives Geo in the game.
+When the Knight dies, the game pauses and shows a study question.
+A right answer gives Geo in the game. Works in full screen and with a controller.
 
 You need
 --------
@@ -16,9 +16,9 @@ Install
 2. Click "Manually Install" and choose this zip file.
    Lumafly also installs the Modding API if it is missing.
 3. Start the Game Learning app first (a star icon appears near the clock).
-4. Start Hollow Knight. Set Options > Video > Full Screen to OFF or BORDERLESS.
-   The questions cannot appear over exclusive full screen.
-5. Die. A question appears. Answer with keys 1-4 or the mouse.
+4. Start Hollow Knight (any screen mode).
+5. Die. A question appears. Answer with keys 1-4, or choose with Up/Down
+   and press Jump. Attack = answer later. (Your own game controls.)
 
 Without Lumafly
 ---------------
@@ -29,7 +29,7 @@ The Hollow Knight Modding API must already be installed.
 Problems
 --------
 - No question appears: is the app running? Right-click the star icon > Open log.
-- The question is behind the game: use borderless or windowed mode.
+- No question and no voice: is the app still running? It must start first.
 - In the game's main menu, "Mods" should list GameLearning.
 
 More: https://github.com/Mohammed-Hashim18/game-learning

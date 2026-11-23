@@ -34,6 +34,11 @@ export const Settings = z.object({
   voice: z.boolean().default(true),
   /** Size of the question card text: 1 = normal, 1.5 = 50% bigger. */
   textScale: z.number().min(0.5).max(3).default(1),
+  /**
+   * Where questions appear: "game" (inside the game, when its mod can draw them: works in full
+   * screen and with a controller) or "overlay" (always on the companion window).
+   */
+  questionScreen: z.enum(['game', 'overlay']).default('game'),
 });
 export type Settings = z.infer<typeof Settings>;
 
@@ -56,8 +61,8 @@ export function settingsFile(): string {
 
 /** What a new settings file contains: the preset, plus the settings no preset changes. */
 function starterFile(): Record<string, unknown> {
-  const { preset, xpBadge, voice, textScale } = DEFAULT_SETTINGS;
-  return { preset, xpBadge, voice, textScale };
+  const { preset, xpBadge, voice, textScale, questionScreen } = DEFAULT_SETTINGS;
+  return { preset, xpBadge, voice, textScale, questionScreen };
 }
 
 /**

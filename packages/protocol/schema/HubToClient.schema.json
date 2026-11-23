@@ -61,6 +61,9 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "showsChallenges": {
+                "type": "boolean"
               }
             },
             "required": ["integrationId", "gameName", "effects"],

@@ -26,8 +26,9 @@ afterEach(async () => {
   hub = undefined;
 });
 
-async function startHub() {
+async function startHub(options: { inGameQuestions?: boolean } = {}) {
   const engine = new Engine({
+    ...options,
     pack: { id: 'p', title: 'P', language: 'ar' },
     questions,
     store: new MemoryProgressStore(),
@@ -135,6 +136,39 @@ describe('Hub', () => {
     expect(await game.next('feedback')).toMatchObject({ correct: true });
     expect(await game.next('effect')).toMatchObject({ name: 'currency.grant' });
     game.socket.close();
+  });
+
+  it('tells screens when the game shows questions, and keeps them on screens when told to', async () => {
+    const surfaceHello = {
+      ...gameHello,
+      capabilities: {
+        ...gameHello.capabilities,
+        surface: { kind: 'in-game', input: ['keyboard', 'controller'] },
+      },
+    };
+    for (const inGameQuestions of [true, false]) {
+      const h = await startHub({ inGameQuestions });
+      const client = await connect(h, clientHello);
+      await client.next('welcome');
+      await client.next('state');
+      const game = await connect(h, surfaceHello);
+      await game.next('welcome');
+      expect(await client.next('state')).toMatchObject({
+        games: [{ integrationId: 'sim', showsChallenges: inGameQuestions }],
+      });
+      game.send({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() });
+      await client.next('challenge');
+      if (inGameQuestions) {
+        await game.next('challenge');
+      } else {
+        game.send({ type: 'answer', challengeId: 'x', answer: { kind: 'boolean', value: true } });
+        expect(await game.next('error')).toMatchObject({ code: 'bad-message' });
+      }
+      client.socket.close();
+      game.socket.close();
+      await h.stop();
+      hub = undefined;
+    }
   });
 
   it('refuses answers from a game that did not declare a surface', async () => {

@@ -38,7 +38,11 @@ internal sealed class HubConnection
     private readonly string _version;
     private readonly BlockingCollection<string> _outbox = new(new ConcurrentQueue<string>(), 256);
     private readonly ConcurrentQueue<PendingEffect> _effectsInbox = new();
+    private readonly ConcurrentQueue<JObject> _uiInbox = new();
     private volatile bool _connected;
+
+    /// <summary>True while the hub is connected (the question card hides when it is not).</summary>
+    public bool IsConnected => _connected;
 
     public HubConnection(string[] effects, string[] events, Action<string> log, string version)
     {
@@ -72,6 +76,20 @@ internal sealed class HubConnection
     }
 
     public bool TryDequeueEffect(out PendingEffect effect) => _effectsInbox.TryDequeue(out effect);
+
+    /// <summary>Questions and feedback to show in the game ("challenge", "feedback").</summary>
+    public bool TryDequeueUi(out JObject message) => _uiInbox.TryDequeue(out message);
+
+    public void SendAnswer(string challengeId, JObject answer) =>
+        Send(new JObject { ["type"] = "answer", ["challengeId"] = challengeId, ["answer"] = answer });
+
+    public void SendDismiss(string challengeId) =>
+        Send(new JObject { ["type"] = "dismiss", ["challengeId"] = challengeId });
+
+    private void Send(JObject message)
+    {
+        if (_connected) _outbox.TryAdd(message.ToString(Newtonsoft.Json.Formatting.None));
+    }
 
     private async Task RunAsync()
     {
@@ -109,7 +127,18 @@ internal sealed class HubConnection
             ["token"] = discovery.Token,
             ["integration"] = new JObject { ["id"] = "hollow-knight", ["name"] = "Hollow Knight mod", ["version"] = _version },
             ["game"] = new JObject { ["id"] = "hollow-knight", ["name"] = "Hollow Knight" },
-            ["capabilities"] = new JObject { ["events"] = new JArray(_events), ["effects"] = new JArray(_effects) },
+            ["capabilities"] = new JObject
+            {
+                ["events"] = new JArray(_events),
+                ["effects"] = new JArray(_effects),
+                // The mod draws questions itself: works in full screen and with a controller.
+                ["surface"] = new JObject
+                {
+                    ["kind"] = "in-game",
+                    ["input"] = new JArray("keyboard", "controller"),
+                    ["audio"] = false,
+                },
+            },
         }.ToString(Newtonsoft.Json.Formatting.None), cancel.Token);
 
         var welcome = JObject.Parse(await ReceiveAsync(socket, cancel.Token));
@@ -140,6 +169,10 @@ internal sealed class HubConnection
                             (string)message["id"]!,
                             (string)message["name"]!,
                             message["params"] as JObject ?? new JObject()));
+                        break;
+                    case "challenge":
+                    case "feedback":
+                        _uiInbox.Enqueue(message);
                         break;
                     case "error":
                         _log($"Hub error: {message["message"]}");
