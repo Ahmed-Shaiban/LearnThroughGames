@@ -18,6 +18,7 @@ You keep playing your game (Hollow Knight first; Minecraft, Terraria… later). 
 | [IDEAS.md](docs/IDEAS.md)                   | Every idea, scored and placed in V1, V2 or V3             |
 | [PRIVACY.md](docs/PRIVACY.md)               | What stays on the PC and what is sent                     |
 | [PLAYTEST-GUIDE.md](docs/PLAYTEST-GUIDE.md) | How to test a session and give feedback (5 minutes)       |
+| [TESTING-STATUS.md](docs/TESTING-STATUS.md) | What was tried in real use, and what still needs testing  |
 | [PLATFORMS.md](docs/PLATFORMS.md)           | PC today; how consoles and phones can be added later      |
 | [adr/](docs/adr/)                           | Big decisions and why                                     |
 
