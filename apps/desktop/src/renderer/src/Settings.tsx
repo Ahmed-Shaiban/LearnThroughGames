@@ -127,6 +127,13 @@ const TEXT = {
     export: 'تصدير…',
     import: 'استيراد نمط…',
     templateName: 'اسم النمط',
+    locked: 'الإعدادات مقفلة. أدخل الرمز.',
+    unlock: 'فتح',
+    wrongPin: 'رمز خاطئ',
+    lock: 'القفل',
+    lockNote: 'رمز من 4 إلى 8 أرقام يمنع تغيير الإعدادات والنمط واللاعب والمادة دون الرمز.',
+    setPin: 'قفل برمز',
+    clearPin: 'إزالة الرمز',
   },
   en: {
     title: 'Settings',
@@ -148,6 +155,14 @@ const TEXT = {
     export: 'Export…',
     import: 'Import a template…',
     templateName: 'Template name',
+    locked: 'Settings are locked. Enter the PIN.',
+    unlock: 'Unlock',
+    wrongPin: 'Wrong PIN',
+    lock: 'Lock',
+    lockNote:
+      'A 4 to 8 digit PIN stops changes to settings, templates, players and the pack without it.',
+    setPin: 'Lock with a PIN',
+    clearPin: 'Remove the PIN',
   },
 };
 
@@ -157,11 +172,25 @@ export function SettingsApp() {
   const [changed, setChanged] = useState<Set<string>>(new Set());
   const [newName, setNewName] = useState('');
   const [templateName, setTemplateName] = useState('');
+  const [lock, setLock] = useState<{ locked: boolean; hasPin: boolean; language: string }>();
+  const [pin, setPin] = useState('');
+  const [wrongPin, setWrongPin] = useState(false);
 
-  useEffect(() => {
-    void api.load().then((d) => {
+  const loadAll = () =>
+    api.load().then((d) => {
       setData(d);
       setValues(d.effective);
+    });
+
+  useEffect(() => {
+    void api.status().then((s) => {
+      setLock(s);
+      if (!s.locked) {
+        void api.load().then((d) => {
+          setData(d);
+          setValues(d.effective);
+        });
+      }
     });
   }, []);
 
@@ -180,6 +209,42 @@ export function SettingsApp() {
       .map((g) => [g, groups.get(g) ?? []] as const);
   }, [data]);
 
+  if (lock?.locked) {
+    const l: Lang = lock.language.startsWith('ar') ? 'ar' : 'en';
+    return (
+      <main dir={l === 'ar' ? 'rtl' : 'ltr'} lang={l}>
+        <h1>🔒 {TEXT[l].title}</h1>
+        <p className="note">{TEXT[l].locked}</p>
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void api.unlock(pin).then((ok) => {
+              setWrongPin(!ok);
+              setPin('');
+              if (ok) {
+                setLock({ ...lock, locked: false });
+                void loadAll();
+              }
+            });
+          }}
+        >
+          <input
+            type="password"
+            inputMode="numeric"
+            aria-label="PIN"
+            value={pin}
+            maxLength={8}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+          />
+          <button type="submit" className="primary">
+            {TEXT[l].unlock}
+          </button>
+          {wrongPin && <span className="changed">{TEXT[l].wrongPin}</span>}
+        </form>
+      </main>
+    );
+  }
   if (!data) return null;
   const activeName = data.profiles.profiles.find((p) => p.id === data.profiles.active)?.name ?? '';
 
@@ -339,6 +404,30 @@ export function SettingsApp() {
           ))}
         </section>
       ))}
+
+      <section>
+        <h2>🔒 {text.lock}</h2>
+        <p className="note">{text.lockNote}</p>
+        {lock?.hasPin ? (
+          <button type="button" onClick={() => void api.clearPin()}>
+            {text.clearPin}
+          </button>
+        ) : (
+          <div className="row">
+            <input
+              type="password"
+              inputMode="numeric"
+              aria-label="PIN"
+              value={pin}
+              maxLength={8}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+            />
+            <button type="button" disabled={pin.length < 4} onClick={() => void api.setPin(pin)}>
+              {text.setPin}
+            </button>
+          </div>
+        )}
+      </section>
 
       <footer>
         {changed.size > 0 && <span className="changed">{text.changed}</span>}

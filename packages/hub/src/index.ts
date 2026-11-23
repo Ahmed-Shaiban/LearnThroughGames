@@ -5,6 +5,7 @@ export {
   mechanicsFor,
   type Triggers,
 } from './create.ts';
+export { checkPin, clearPin, hasPin, setPin } from './lock.ts';
 export { lanAddress, PhoneGateway, type PhoneGatewayOptions } from './phone-gateway.ts';
 export {
   activeProfile,

@@ -28,6 +28,14 @@ export interface SettingsData {
 
 /** window.gameLearningSettings in the settings window. */
 export interface SettingsBridge {
+  /** Whether a PIN locks the settings, and whether this window already unlocked them. */
+  status(): Promise<{ locked: boolean; hasPin: boolean; language: string }>;
+  /** Unlocks with the PIN; true when it was right. */
+  unlock(pin: string): Promise<boolean>;
+  /** Sets a new PIN (4-8 digits) and restarts; needs the settings unlocked. */
+  setPin(pin: string): Promise<void>;
+  /** Removes the PIN and restarts; needs the settings unlocked. */
+  clearPin(): Promise<void>;
   load(): Promise<SettingsData>;
   /** Saves values (merged into the file) and restarts the app so they apply. */
   save(values: Record<string, unknown>, removeKeys: string[]): Promise<void>;
@@ -44,6 +52,10 @@ export interface SettingsBridge {
 }
 
 export const SETTINGS_IPC = {
+  status: 'gl:settings:status',
+  unlock: 'gl:settings:unlock',
+  setPin: 'gl:settings:set-pin',
+  clearPin: 'gl:settings:clear-pin',
   load: 'gl:settings:load',
   save: 'gl:settings:save',
   choosePack: 'gl:settings:choose-pack',

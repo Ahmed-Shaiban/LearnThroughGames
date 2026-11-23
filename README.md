@@ -102,6 +102,8 @@ pnpm report --json               # for other tools
 
 Tray icon → **Settings…** opens a settings window (it is generated from the settings schema, so new settings appear there automatically). Saving restarts the app. Advanced: the same values live in `%APPDATA%\game-learning\settings.json`.
 
+**Parent lock:** in the settings window, **Lock with a PIN** (4 to 8 digits). Then the settings, templates, players, content pack and phones can only be changed after entering the PIN. It is a soft lock: someone who can edit files on the PC can still change `settings.json` by hand.
+
 **Players (profiles):** tray icon → **Player** switches between people sharing the PC; each has their own settings and progress. Add or rename players in the settings window.
 
 The easiest way is a **template** for your goal (in the settings window, or tray icon → **Template**), then change any single setting. Values written in the file win over the template.

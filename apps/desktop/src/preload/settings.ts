@@ -2,6 +2,10 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { SETTINGS_IPC, type SettingsBridge } from '../shared/settings-bridge.ts';
 
 const bridge: SettingsBridge = {
+  status: () => ipcRenderer.invoke(SETTINGS_IPC.status),
+  unlock: (pin) => ipcRenderer.invoke(SETTINGS_IPC.unlock, pin),
+  setPin: (pin) => ipcRenderer.invoke(SETTINGS_IPC.setPin, pin),
+  clearPin: () => ipcRenderer.invoke(SETTINGS_IPC.clearPin),
   load: () => ipcRenderer.invoke(SETTINGS_IPC.load),
   save: (values, removeKeys) => ipcRenderer.invoke(SETTINGS_IPC.save, values, removeKeys),
   choosePack: () => ipcRenderer.invoke(SETTINGS_IPC.choosePack),

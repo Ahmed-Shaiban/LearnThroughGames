@@ -9,9 +9,12 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import {
   activeProfile,
+  checkPin,
+  clearPin,
   createHub,
   createProfile,
   exportTemplateFile,
+  hasPin,
   importTemplateFile,
   lanAddress,
   listOwnTemplates,
@@ -28,6 +31,7 @@ import {
   type Settings,
   saveOwnTemplate,
   setActiveProfile,
+  setPin,
   settingsFile,
   settingsJsonSchema,
   TEMPLATES,
@@ -278,6 +282,9 @@ function openSettings(language: string) {
     },
   });
   settingsLanguage = language;
+  settingsWindow.on('closed', () => {
+    unlocked = false;
+  });
   if (process.env.ELECTRON_RENDERER_URL) {
     void settingsWindow.loadURL(`${process.env.ELECTRON_RENDERER_URL}/settings.html`);
   } else {
@@ -287,8 +294,41 @@ function openSettings(language: string) {
 
 let settingsLanguage = 'en';
 
+/** Unlocked in this session (after the right PIN in the settings window). */
+let unlocked = false;
+const settingsAllowed = () => !hasPin() || unlocked;
+
+/** Like ipcMain.handle, but refuses while the settings are locked. */
+// biome-ignore lint/suspicious/noExplicitAny: IPC handlers take any arguments
+function handleGuarded(
+  channel: string,
+  handler: (event: Electron.IpcMainInvokeEvent, ...args: any[]) => unknown,
+) {
+  ipcMain.handle(channel, (event, ...args) => {
+    if (!settingsAllowed()) throw new Error('Settings are locked');
+    return handler(event, ...args);
+  });
+}
+
 function registerSettingsHandlers() {
-  ipcMain.handle(SETTINGS_IPC.load, () => ({
+  ipcMain.handle(SETTINGS_IPC.status, () => ({
+    locked: !settingsAllowed(),
+    hasPin: hasPin(),
+    language: settingsLanguage,
+  }));
+  ipcMain.handle(SETTINGS_IPC.unlock, (_e, pin: string) => {
+    unlocked = checkPin(String(pin));
+    return unlocked;
+  });
+  handleGuarded(SETTINGS_IPC.setPin, (_e, pin: string) => {
+    setPin(String(pin));
+    restart('settings PIN set');
+  });
+  handleGuarded(SETTINGS_IPC.clearPin, () => {
+    clearPin();
+    restart('settings PIN removed');
+  });
+  handleGuarded(SETTINGS_IPC.load, () => ({
     schema: settingsJsonSchema(),
     effective: loadSettings(undefined, log),
     written: readSettingsFile(),
@@ -305,7 +345,7 @@ function registerSettingsHandlers() {
     profiles: readProfiles(),
     language: settingsLanguage,
   }));
-  ipcMain.handle(SETTINGS_IPC.save, (_e, values: Record<string, unknown>, removeKeys: string[]) => {
+  handleGuarded(SETTINGS_IPC.save, (_e, values: Record<string, unknown>, removeKeys: string[]) => {
     const file = settingsFile();
     const data = readSettingsFile(file);
     for (const key of removeKeys) delete data[key];
@@ -314,7 +354,7 @@ function registerSettingsHandlers() {
     writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
     restart('settings saved');
   });
-  ipcMain.handle(SETTINGS_IPC.choosePack, async () => {
+  handleGuarded(SETTINGS_IPC.choosePack, async () => {
     const result = await dialog.showOpenDialog({ properties: ['openDirectory'] });
     const dir = result.filePaths[0];
     if (result.canceled || !dir) return undefined;
@@ -324,18 +364,18 @@ function registerSettingsHandlers() {
     }
     return dir;
   });
-  ipcMain.handle(SETTINGS_IPC.switchProfile, (_e, id: string) => {
+  handleGuarded(SETTINGS_IPC.switchProfile, (_e, id: string) => {
     setActiveProfile(id);
     restart(`player switched to ${id}`);
   });
-  ipcMain.handle(SETTINGS_IPC.createProfile, (_e, name: string) => {
+  handleGuarded(SETTINGS_IPC.createProfile, (_e, name: string) => {
     const profile = createProfile(name, true);
     restart(`new player ${profile.id}`);
   });
-  ipcMain.handle(SETTINGS_IPC.renameProfile, (_e, id: string, name: string) =>
+  handleGuarded(SETTINGS_IPC.renameProfile, (_e, id: string, name: string) =>
     renameProfile(id, name),
   );
-  ipcMain.handle(SETTINGS_IPC.saveTemplate, (_e, name: string, values: Record<string, unknown>) =>
+  handleGuarded(SETTINGS_IPC.saveTemplate, (_e, name: string, values: Record<string, unknown>) =>
     saveOwnTemplate(name, values),
   );
   ipcMain.handle(SETTINGS_IPC.exportTemplate, async (_e, id: string) => {
@@ -345,7 +385,7 @@ function registerSettingsHandlers() {
     });
     if (!result.canceled && result.filePath) exportTemplateFile(id, result.filePath);
   });
-  ipcMain.handle(SETTINGS_IPC.importTemplate, async () => {
+  handleGuarded(SETTINGS_IPC.importTemplate, async () => {
     const result = await dialog.showOpenDialog({
       properties: ['openFile'],
       filters: [{ name: 'Settings template', extensions: ['json'] }],
@@ -362,6 +402,8 @@ function registerSettingsHandlers() {
 }
 
 function createTray(packTitle: string, preset: string, language: string) {
+  // A parent's PIN locks everything that changes what or how the player studies.
+  const locked = hasPin();
   tray = new Tray(nativeImage.createFromPath(join(resourcesDir, 'tray.png')));
   const profiles = readProfiles();
   const player = activeProfile().name;
@@ -372,9 +414,10 @@ function createTray(packTitle: string, preset: string, language: string) {
       { label: `Studying: ${packTitle}`, enabled: false },
       { type: 'separator' },
       { label: 'My progress…', click: () => openReport() },
-      { label: 'Settings…', click: () => openSettings(language) },
+      { label: locked ? 'Settings… 🔒' : 'Settings…', click: () => openSettings(language) },
       {
         label: 'Phone as answer pad',
+        enabled: !locked,
         submenu: [
           { label: 'Connect a phone…', click: () => void connectPhone(language) },
           {
@@ -390,6 +433,7 @@ function createTray(packTitle: string, preset: string, language: string) {
       },
       {
         label: `Player: ${player}`,
+        enabled: !locked,
         submenu: [
           ...profiles.profiles.map((p) => ({
             label: p.name,
@@ -406,9 +450,10 @@ function createTray(packTitle: string, preset: string, language: string) {
           { label: 'Add or rename players…', click: () => openSettings(language) },
         ],
       },
-      { label: 'Choose content pack…', click: () => void choosePack() },
+      { label: 'Choose content pack…', enabled: !locked, click: () => void choosePack() },
       {
         label: 'Template',
+        enabled: !locked,
         submenu: templateList(language).map((t) => ({
           label: t.name,
           toolTip: t.description,
@@ -419,7 +464,11 @@ function createTray(packTitle: string, preset: string, language: string) {
           },
         })),
       },
-      { label: 'Open settings file (advanced)', click: () => void shell.openPath(settingsFile()) },
+      {
+        label: 'Open settings file (advanced)',
+        enabled: !locked,
+        click: () => void shell.openPath(settingsFile()),
+      },
       { label: 'Open log', click: () => void shell.openPath(logFile) },
       { type: 'separator' },
       { label: 'Hide / show XP badge (Ctrl+Shift+H)', click: () => toggleXp() },
