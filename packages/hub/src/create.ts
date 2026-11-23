@@ -44,7 +44,10 @@ export async function createHub(options: CreateHubOptions) {
   return {
     hub,
     manifest,
+    packDir: options.packDir,
     questions: questions.length,
+    /** Saves progress now (before reading it for a report). */
+    flushProgress: () => store.flush(),
     async stop() {
       store.flush();
       await hub.stop();

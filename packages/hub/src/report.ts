@@ -59,3 +59,76 @@ export function formatReport(report: ProgressReport, options: { all?: boolean } 
 }
 
 const pad = (n: number, width: number) => String(n).padStart(width);
+
+const STATUS_LABEL: Record<string, Record<FactStatus, string>> = {
+  en: { strong: 'Strong', learning: 'Learning', weak: 'Weak', 'not-seen': 'Not seen yet' },
+  ar: { strong: 'ثابتة', learning: 'قيد التعلّم', weak: 'ضعيفة', 'not-seen': 'لم تُسأل بعد' },
+};
+
+const TEXT: Record<string, Record<string, string>> = {
+  en: {
+    heading: 'My progress',
+    answers: 'answers',
+    right: 'right',
+    lesson: 'Lesson',
+    practise: 'Facts to practise',
+    none: 'Nothing weak yet. Keep playing!',
+  },
+  ar: {
+    heading: 'تقدّمي',
+    answers: 'إجابة',
+    right: 'صحيحة',
+    lesson: 'الدرس',
+    practise: 'معلومات تحتاج تدريبًا',
+    none: 'لا توجد معلومات ضعيفة بعد. واصل اللعب!',
+  },
+};
+
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** A self-contained HTML page (no scripts) for the app's "My progress" window. */
+export function reportHtml(
+  report: ProgressReport,
+  options: { title: string; language: string },
+): string {
+  const lang = options.language.split('-')[0] === 'ar' ? 'ar' : 'en';
+  const text = TEXT[lang] as Record<string, string>;
+  const labels = STATUS_LABEL[lang] as Record<FactStatus, string>;
+  const t = report.totals;
+  const percent = t.asked ? Math.round((100 * t.right) / t.asked) : 0;
+  const statuses: FactStatus[] = ['strong', 'learning', 'weak', 'not-seen'];
+
+  const rows = report.lessons
+    .filter((l) => l.facts.length > 0)
+    .map((l) => {
+      const cells = statuses.map((s) => `<td class="${s}">${l.counts[s]}</td>`).join('');
+      const bar = statuses
+        .map((s) => `<span class="${s}" style="flex:${l.counts[s]}"></span>`)
+        .join('');
+      return `<tr><th>${escapeHtml(l.title)}</th>${cells}<td class="bar"><div>${bar}</div></td></tr>`;
+    })
+    .join('');
+  const weak = report.lessons.flatMap((l) => l.facts.filter((f) => f.status === 'weak'));
+  const weakList = weak.length
+    ? `<ul>${weak.map((f) => `<li>${escapeHtml(f.statement)} <small>${f.right}/${f.asked}</small></li>`).join('')}</ul>`
+    : `<p>${text.none}</p>`;
+
+  return `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>${text.heading}: ${escapeHtml(options.title)}</title>
+<style>
+body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;margin:24px;background:#14161c;color:#eef0f4}
+h1{margin:0 0 4px;font-size:22px}.sub{color:#a7adbb;margin:0 0 16px}
+.cards{display:flex;gap:12px;margin:0 0 20px;flex-wrap:wrap}.card{background:#1f232c;border-radius:10px;padding:10px 16px;min-width:110px}
+.card b{display:block;font-size:24px}table{border-collapse:collapse;width:100%}th,td{padding:6px 8px;border-bottom:1px solid #2a2f3a;text-align:start}
+td{text-align:center;width:70px}.bar{width:30%}.bar div{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#2a2f3a}
+.strong{color:#5fd38d}.learning{color:#6fb3ff}.weak{color:#ffb454}.not-seen{color:#7d8494}
+.bar .strong{background:#5fd38d}.bar .learning{background:#6fb3ff}.bar .weak{background:#ffb454}.bar .not-seen{background:#3a404c}
+li{margin:4px 0}small{color:#a7adbb}
+</style></head><body>
+<h1>${text.heading}</h1><p class="sub"><bdi>${escapeHtml(options.title)}</bdi> · <bdi>XP ${report.xp}</bdi> · <bdi>${t.asked} ${text.answers}</bdi> · <bdi>${percent}% ${text.right}</bdi></p>
+<div class="cards">${statuses.map((s) => `<div class="card ${s}"><b>${t[s]}</b>${labels[s]}</div>`).join('')}</div>
+<table><thead><tr><th>${text.lesson}</th>${statuses.map((s) => `<th class="${s}">${labels[s]}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table>
+<h2>${text.practise}</h2>${weakList}
+</body></html>`;
+}

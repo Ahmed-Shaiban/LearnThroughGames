@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ProgressFile } from './progress-store.ts';
-import { formatReport, packReport } from './report.ts';
+import { formatReport, packReport, reportHtml } from './report.ts';
 
 const examplePack = resolve(import.meta.dirname, '../../../content/examples/solar-system');
 
@@ -35,5 +35,29 @@ describe('packReport', () => {
     const text = formatReport(await packReport(examplePack, progress));
     expect(text).toContain('XP 10');
     expect(text).toContain(`${fact.id}  0/2`);
+  });
+});
+
+describe('reportHtml', () => {
+  it('escapes pack text and uses right-to-left for Arabic', () => {
+    const html = reportHtml(
+      {
+        xp: 5,
+        totals: { strong: 0, learning: 0, weak: 1, 'not-seen': 0, facts: 1, asked: 2, right: 0 },
+        lessons: [
+          {
+            id: 'l1',
+            title: '<b>درس</b>',
+            counts: { strong: 0, learning: 0, weak: 1, 'not-seen': 0 },
+            facts: [{ id: 'f1', statement: 'a < b', status: 'weak', asked: 2, right: 0 }],
+          },
+        ],
+      },
+      { title: 'علوم', language: 'ar' },
+    );
+    expect(html).toContain('dir="rtl"');
+    expect(html).not.toContain('<b>درس</b>');
+    expect(html).toContain('a &#60; b');
+    expect(html).not.toContain('<script');
   });
 });

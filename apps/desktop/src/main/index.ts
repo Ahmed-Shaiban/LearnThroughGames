@@ -7,7 +7,14 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { createHub, loadSettings, type Settings, settingsFile } from '@game-learning/hub';
+import {
+  createHub,
+  loadSettings,
+  packReport,
+  reportHtml,
+  type Settings,
+  settingsFile,
+} from '@game-learning/hub';
 import { type Answer, HubToClient, PROTOCOL_VERSION } from '@game-learning/protocol';
 import { configDir, DEFAULT_PORT } from '@game-learning/protocol/discovery';
 import {
@@ -105,6 +112,30 @@ async function choosePack() {
 
 let tray: Tray | undefined;
 let toggleXp = () => {};
+let openReport = () => {};
+let reportWindow: BrowserWindow | undefined;
+
+/** "My progress": the report of the pack being studied, in a normal window (no scripts). */
+async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
+  running.flushProgress();
+  const report = await packReport(running.packDir);
+  const html = reportHtml(report, {
+    title: running.manifest.title,
+    language: running.manifest.language,
+  });
+  if (!reportWindow || reportWindow.isDestroyed()) {
+    reportWindow = new BrowserWindow({
+      width: 900,
+      height: 720,
+      autoHideMenuBar: true,
+      backgroundColor: '#14161c',
+      webPreferences: { sandbox: true, contextIsolation: true, javascript: false },
+    });
+  }
+  await reportWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  reportWindow.show();
+  reportWindow.focus();
+}
 
 function createTray(packTitle: string) {
   tray = new Tray(nativeImage.createFromPath(join(resourcesDir, 'tray.png')));
@@ -114,6 +145,7 @@ function createTray(packTitle: string) {
       { label: `Game Learning ${app.getVersion()}`, enabled: false },
       { label: `Studying: ${packTitle}`, enabled: false },
       { type: 'separator' },
+      { label: 'My progress…', click: () => openReport() },
       { label: 'Choose content pack…', click: () => void choosePack() },
       { label: 'Open settings file', click: () => void shell.openPath(settingsFile()) },
       { label: 'Open log', click: () => void shell.openPath(logFile) },
@@ -240,6 +272,11 @@ app.whenReady().then(async () => {
     );
     running = await startHub({ ...hubOptions, packDir: bundledPack });
   }
+  openReport = () =>
+    void showReport(running).catch((error) => {
+      log(`report failed: ${String(error)}`);
+      dialog.showErrorBox('Could not show progress', String(error).slice(0, 600));
+    });
   createTray(running.manifest.title);
 
   const overlay = createOverlay();
