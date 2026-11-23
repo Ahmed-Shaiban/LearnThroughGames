@@ -14,6 +14,7 @@ export async function review(ctx: StepContext): Promise<void> {
   const questions = await ctx.pack.readQuestions();
   const found: QuestionIssue[] = [];
   const reviewed = new Set<string>();
+  const weak: string[] = [];
 
   for (const unit of selectedUnits(ctx)) {
     const unitFacts = facts.filter((f) => f.unitId === unit.id);
@@ -42,8 +43,16 @@ export async function review(ctx: StepContext): Promise<void> {
       found.push(...issues);
       for (const q of lessonQuestions) reviewed.add(q.id);
       const high = issues.filter((i) => i.severity === 'high').length;
-      ctx.log(`review: ${source.id} → ${issues.length} question issue(s), ${high} serious`);
+      const by = ctx.llm.lastModel;
+      ctx.log(
+        `review: ${source.id} → ${issues.length} question issue(s), ${high} serious${by ? ` (by ${by})` : ''}`,
+      );
+      // A check is only as good as the checker: the weakest model tends to approve everything.
+      if (by && by === ctx.models.hard.at(-1) && ctx.models.hard.length > 1) weak.push(source.id);
     }
+  }
+  if (weak.length) {
+    ctx.log(`review: ⚠ checked only by the weakest model, run again later: ${weak.join(', ')}`);
   }
 
   const coverage = await ctx.pack.readCoverage();
