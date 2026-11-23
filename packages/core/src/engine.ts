@@ -11,6 +11,7 @@ import type {
 } from '@game-learning/protocol';
 import { correctAnswer, isCorrect, toView } from './grading.ts';
 import type { Mechanic } from './mechanics.ts';
+import { type AnswerStats, addAnswer } from './report.ts';
 import { type CardStore, QuestionScheduler } from './scheduler.ts';
 
 /** Player progress. The hub provides a persistent implementation; tests use the in-memory one. */
@@ -19,6 +20,8 @@ export interface ProgressStore extends CardStore {
   readonly streak: number;
   addXp(amount: number): void;
   setStreak(streak: number): void;
+  /** Counts each answer for progress reports. Optional: stores without it still work. */
+  recordAnswer?(questionId: string, correct: boolean, at: Date): void;
 }
 
 export interface RewardRules {
@@ -155,6 +158,7 @@ export class Engine {
     const now = this.#clock();
     this.#scheduler.record(question.id, correct, now);
     const store = this.#options.store;
+    store.recordAnswer?.(question.id, correct, now);
     store.setStreak(correct ? store.streak + 1 : 0);
 
     const out: Outbound[] = [];
@@ -256,6 +260,7 @@ export class MemoryProgressStore implements ProgressStore {
   xp = 0;
   streak = 0;
   readonly cards = new Map<string, import('ts-fsrs').CardInput>();
+  readonly answers = new Map<string, AnswerStats>();
   getCard(id: string) {
     return this.cards.get(id);
   }
@@ -267,6 +272,9 @@ export class MemoryProgressStore implements ProgressStore {
   }
   setStreak(streak: number) {
     this.streak = streak;
+  }
+  recordAnswer(id: string, correct: boolean, at: Date) {
+    this.answers.set(id, addAnswer(this.answers.get(id), correct, at));
   }
 }
 

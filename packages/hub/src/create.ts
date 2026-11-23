@@ -1,8 +1,6 @@
-import { join } from 'node:path';
 import { Pack } from '@game-learning/content/fs';
 import { DeathRecovery, Engine } from '@game-learning/core';
-import { configDir } from '@game-learning/protocol/discovery';
-import { FileProgressStore } from './progress-store.ts';
+import { FileProgressStore, progressFile } from './progress-store.ts';
 import { Hub, type HubOptions } from './server.ts';
 
 export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
@@ -24,7 +22,7 @@ export async function createHub(options: CreateHubOptions) {
   const manifest = await pack.manifest();
   const questions = await pack.readQuestions();
   const lessons = await pack.readLessons();
-  const store = new FileProgressStore(join(configDir(), 'progress', `${manifest.id}.json`));
+  const store = new FileProgressStore(progressFile(manifest.id));
   const engine = new Engine({
     pack: { id: manifest.id, title: manifest.title, language: manifest.language },
     questions,

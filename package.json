@@ -19,6 +19,7 @@
     "hub": "pnpm --filter @game-learning/hub start",
     "sim": "pnpm --filter @game-learning/simulator start",
     "mod:install": "dotnet build integrations/hollow-knight -c Release -p:InstallMod=true",
+    "report": "pnpm --filter @game-learning/hub report",
     "mod:zip": "dotnet build integrations/hollow-knight -c Release -p:ZipMod=true"
   },
   "devDependencies": {

@@ -10,6 +10,7 @@
   },
   "scripts": {
     "start": "tsx src/main.ts",
+    "report": "tsx src/report-cli.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run"
   },

@@ -1,0 +1,150 @@
+/**
+ * Progress report: what a player has learned, fact by fact. Pure functions, no IO, so the same
+ * report can be printed by the CLI today and shown in a parent view or on a phone later.
+ */
+
+/** Answer counts for one question. Stored next to the spaced-repetition card. */
+export interface AnswerStats {
+  asked: number;
+  right: number;
+  /** ISO time of the last answer. */
+  lastAt: string;
+  lastCorrect: boolean;
+}
+
+export function addAnswer(
+  previous: AnswerStats | undefined,
+  correct: boolean,
+  at: Date,
+): AnswerStats {
+  return {
+    asked: (previous?.asked ?? 0) + 1,
+    right: (previous?.right ?? 0) + (correct ? 1 : 0),
+    lastAt: at.toISOString(),
+    lastCorrect: correct,
+  };
+}
+
+/**
+ * - `strong`: answered right recently and often, and the scheduler moved it to long-term review
+ * - `learning`: seen, mostly right, not yet long-term
+ * - `weak`: the last answer was wrong, under 60% right, or forgotten after being learned
+ * - `not-seen`: no question about it was asked yet
+ */
+export type FactStatus = 'strong' | 'learning' | 'weak' | 'not-seen';
+
+export interface ReportInput {
+  lessons: { id: string; title: string; unitTitle?: string }[];
+  facts: { id: string; lessonId: string; statement: string }[];
+  questions: { id: string; factIds: string[] }[];
+  /** Spaced-repetition cards by question id, as saved (state: 0 new, 1 learning, 2 review, 3 relearning). */
+  cards: Record<string, { state?: number | string; reps?: number; lapses?: number } | undefined>;
+  /** Answer counts by question id. Older progress files have none; cards are used instead. */
+  answers?: Record<string, AnswerStats | undefined>;
+  xp?: number;
+}
+
+export interface FactReport {
+  id: string;
+  statement: string;
+  status: FactStatus;
+  asked: number;
+  right: number;
+}
+
+export interface LessonReport {
+  id: string;
+  title: string;
+  unitTitle?: string;
+  counts: Record<FactStatus, number>;
+  facts: FactReport[];
+}
+
+export interface ProgressReport {
+  xp: number;
+  totals: Record<FactStatus, number> & { facts: number; asked: number; right: number };
+  lessons: LessonReport[];
+}
+
+const REVIEW = 2;
+const RELEARNING = 3;
+
+const emptyCounts = (): Record<FactStatus, number> => ({
+  strong: 0,
+  learning: 0,
+  weak: 0,
+  'not-seen': 0,
+});
+
+export function buildReport(input: ReportInput): ProgressReport {
+  const questionsByFact = new Map<string, string[]>();
+  for (const q of input.questions) {
+    for (const factId of q.factIds) {
+      questionsByFact.set(factId, [...(questionsByFact.get(factId) ?? []), q.id]);
+    }
+  }
+
+  const totals = { ...emptyCounts(), facts: 0, asked: 0, right: 0 };
+  const lessons = input.lessons.map((lesson): LessonReport => {
+    const counts = emptyCounts();
+    const facts = input.facts
+      .filter((f) => f.lessonId === lesson.id)
+      .map((fact): FactReport => {
+        const result = factStatus(questionsByFact.get(fact.id) ?? [], input);
+        counts[result.status]++;
+        totals[result.status]++;
+        totals.facts++;
+        totals.asked += result.asked;
+        totals.right += result.right;
+        return { id: fact.id, statement: fact.statement, ...result };
+      });
+    return {
+      id: lesson.id,
+      title: lesson.title,
+      ...(lesson.unitTitle ? { unitTitle: lesson.unitTitle } : {}),
+      counts,
+      facts,
+    };
+  });
+  return { xp: input.xp ?? 0, totals, lessons };
+}
+
+function factStatus(
+  questionIds: string[],
+  input: ReportInput,
+): { status: FactStatus; asked: number; right: number } {
+  let asked = 0;
+  let right = 0;
+  let last: AnswerStats | undefined;
+  let allReview = true;
+  let relearning = false;
+  for (const id of questionIds) {
+    const card = input.cards[id];
+    const stats = input.answers?.[id] ?? fromCard(card);
+    if (!stats || stats.asked === 0) continue;
+    asked += stats.asked;
+    right += stats.right;
+    if (!last || stats.lastAt > last.lastAt) last = stats;
+    const state = Number(card?.state ?? 0);
+    if (state !== REVIEW) allReview = false;
+    if (state === RELEARNING) relearning = true;
+  }
+  if (asked === 0) return { status: 'not-seen', asked, right };
+  const accuracy = right / asked;
+  const lastCorrect = last?.lastCorrect ?? true;
+  if (!lastCorrect || accuracy < 0.6 || relearning) return { status: 'weak', asked, right };
+  if (allReview && accuracy >= 0.8) return { status: 'strong', asked, right };
+  return { status: 'learning', asked, right };
+}
+
+/** Older progress files only have cards: reps ≈ answers, lapses ≈ forgotten answers. */
+function fromCard(card: ReportInput['cards'][string]): AnswerStats | undefined {
+  if (!card?.reps) return undefined;
+  const lapses = card.lapses ?? 0;
+  return {
+    asked: card.reps,
+    right: Math.max(0, card.reps - lapses),
+    lastAt: '',
+    lastCorrect: Number(card.state) !== RELEARNING,
+  };
+}

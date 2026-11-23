@@ -1,13 +1,28 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
-import type { ProgressStore } from '@game-learning/core';
+import { dirname, join } from 'node:path';
+import { type AnswerStats, addAnswer, type ProgressStore } from '@game-learning/core';
+import { configDir } from '@game-learning/protocol/discovery';
 import type { Card, CardInput } from 'ts-fsrs';
 
-interface ProgressFile {
+export interface ProgressFile {
   version: 1;
   xp: number;
   streak: number;
   cards: Record<string, CardInput>;
+  /** Answer counts per question, for progress reports (missing in files from before v0.2). */
+  answers?: Record<string, AnswerStats>;
+}
+
+/** Where a pack's progress is saved: <config>/progress/<packId>.json. */
+export function progressFile(packId: string): string {
+  return join(configDir(), 'progress', `${packId}.json`);
+}
+
+/** Reads a progress file; a missing file means nothing was played yet. */
+export function readProgressFile(file: string): ProgressFile {
+  return existsSync(file)
+    ? (JSON.parse(readFileSync(file, 'utf8')) as ProgressFile)
+    : { version: 1, xp: 0, streak: 0, cards: {} };
 }
 
 /**
@@ -21,9 +36,7 @@ export class FileProgressStore implements ProgressStore {
 
   constructor(file: string) {
     this.#file = file;
-    this.#data = existsSync(file)
-      ? (JSON.parse(readFileSync(file, 'utf8')) as ProgressFile)
-      : { version: 1, xp: 0, streak: 0, cards: {} };
+    this.#data = readProgressFile(file);
   }
 
   get xp() {
@@ -45,6 +58,11 @@ export class FileProgressStore implements ProgressStore {
   }
   setStreak(streak: number) {
     this.#data.streak = streak;
+    this.#save();
+  }
+  recordAnswer(questionId: string, correct: boolean, at: Date) {
+    this.#data.answers ??= {};
+    this.#data.answers[questionId] = addAnswer(this.#data.answers[questionId], correct, at);
     this.#save();
   }
 

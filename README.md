@@ -72,6 +72,16 @@ Then start Hollow Knight in **windowed or borderless** mode (the overlay cannot 
 
 Without the game: run `pnpm sim` in a second terminal and press `d` to "die".
 
+## Progress report
+
+See what was learned, fact by fact: **strong** (remembered over time), **learning**, **weak** (last answer wrong or under 60% right) and **not seen**.
+
+```sh
+pnpm report                      # the pack the app studies (from settings.json)
+pnpm report --pack <dir> --all   # also list learning and strong facts
+pnpm report --json               # for other tools
+```
+
 ## Settings
 
 The app creates `%APPDATA%\game-learning\settings.json` on first start. Edit it and restart the app:
