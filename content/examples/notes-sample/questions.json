@@ -1,0 +1,441 @@
+[
+  {
+    "id": "u1-l1-q01",
+    "factIds": [
+      "u1-l1-f01"
+    ],
+    "prompt": "Most of Earth's surface is covered by water.",
+    "explanation": "Great job! Blue oceans and seas cover most of our wonderful planet.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l1-q02",
+    "factIds": [
+      "u1-l1-f01",
+      "u1-l1-f02"
+    ],
+    "prompt": "Where is most of the water on Earth found?",
+    "explanation": "Most of Earth's water is actually salty and located in the big oceans.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": [
+      "In rivers and lakes",
+      "In the oceans as salty water",
+      "Frozen in the ice"
+    ],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l1-q03",
+    "factIds": [
+      "u1-l1-f02"
+    ],
+    "prompt": "Most of the water on Earth is fresh and can be drunk easily.",
+    "explanation": "Remember that most Earth water is salty oceans; fresh water is only a small part.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": false
+  },
+  {
+    "id": "u1-l1-q04",
+    "factIds": [
+      "u1-l1-f03"
+    ],
+    "prompt": "Where can we find fresh water on Earth?",
+    "explanation": "Fresh water is quite rare and found in rivers, lakes, ice, and under the ground.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "In rivers, lakes, ice and underground",
+      "In salty oceans",
+      "Only inside plant leaves"
+    ],
+    "answerIndex": 0
+  },
+  {
+    "id": "u1-l1-q05",
+    "factIds": [
+      "u1-l1-f04"
+    ],
+    "prompt": "What are the three forms that water can be found in?",
+    "explanation": "Water can be solid like ice, liquid like water, or gas like water vapour.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": [
+      "Hot, cold, warm",
+      "Hard, soft, wet",
+      "Solid, liquid, gas"
+    ],
+    "answerIndex": 2
+  },
+  {
+    "id": "u1-l1-q06",
+    "factIds": [
+      "u1-l1-f05"
+    ],
+    "prompt": "Water vapour in the air is invisible to our eyes.",
+    "explanation": "That's right! Water vapour is a gas that we cannot see with our eyes.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l1-q07",
+    "factIds": [
+      "u1-l1-f06",
+      "u1-l1-f07"
+    ],
+    "prompt": "What happens when the Sun heats water in oceans and puddles?",
+    "explanation": "The Sun heats water, turning some into water vapour that rises into the air.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "It turns into ice",
+      "It turns into water vapour and rises",
+      "It disappears forever"
+    ],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l1-q08",
+    "factIds": [
+      "u1-l1-f07"
+    ],
+    "prompt": "Evaporation is when water turns into water vapour after being heated by the Sun.",
+    "explanation": "Spot on! Evaporation is this amazing process of water turning into vapour.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l1-q09",
+    "factIds": [
+      "u1-l1-f08"
+    ],
+    "prompt": "Water evaporates faster when the weather is warm.",
+    "explanation": "Correct! Warm temperatures give water extra energy to evaporate quicker.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l1-q10",
+    "factIds": [
+      "u1-l1-f09"
+    ],
+    "prompt": "Windy weather slows down how fast water evaporates.",
+    "explanation": "Actually, wind helps water evaporate faster by moving the vapour away!",
+    "difficulty": 2,
+    "type": "true-false",
+    "answer": false
+  },
+  {
+    "id": "u1-l1-q11",
+    "factIds": [
+      "u1-l1-f10"
+    ],
+    "prompt": "When does water evaporate the fastest?",
+    "explanation": "Spreading water over a large area lets more of it touch the air and evaporate quickly.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "When it is spread over a large area",
+      "When it is in a deep narrow cup",
+      "When it is kept in a dark box"
+    ],
+    "answerIndex": 0
+  },
+  {
+    "id": "u1-l1-q12",
+    "factIds": [
+      "u1-l1-f11"
+    ],
+    "prompt": "Why do wet clothes dry faster on a sunny, windy day?",
+    "explanation": "Warmth and wind are the best helpers for quick evaporation!",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "Because wind blows the clothes away",
+      "Because the Sun freezes the water in clothes",
+      "Because it is warm and windy, making water evaporate faster"
+    ],
+    "answerIndex": 2
+  },
+  {
+    "id": "u1-l1-q13",
+    "factIds": [
+      "u1-l1-f12"
+    ],
+    "prompt": "Plants also give off water vapour from their leaves.",
+    "explanation": "Yes! Plants release water vapour into the air through tiny parts in their leaves.",
+    "difficulty": 2,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l2-q01",
+    "factIds": [
+      "u1-l2-f01"
+    ],
+    "prompt": "Does air get colder the higher up you go?",
+    "explanation": "Great job! Air indeed becomes colder as you climb higher into the sky.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l2-q02",
+    "factIds": [
+      "u1-l2-f01"
+    ],
+    "prompt": "What happens to the air when you go higher up?",
+    "explanation": "That's right! Air gets colder as you go higher up.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": [
+      "It gets warmer",
+      "It gets colder",
+      "It stays the same"
+    ],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l2-q03",
+    "factIds": [
+      "u1-l2-f02"
+    ],
+    "prompt": "What happens when rising water vapour cools high in the air?",
+    "explanation": "Wonderful! When water vapour cools, it turns back into tiny liquid water drops.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "It turns into tiny drops of liquid water",
+      "It turns into ice cubes",
+      "It disappears completely"
+    ],
+    "answerIndex": 0
+  },
+  {
+    "id": "u1-l2-q04",
+    "factIds": [
+      "u1-l2-f02"
+    ],
+    "prompt": "Water vapour turns into tiny drops of liquid water when it rises and cools.",
+    "explanation": "Spot on! Cooling rising water vapour creates tiny liquid drops.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l2-q05",
+    "factIds": [
+      "u1-l2-f03"
+    ],
+    "prompt": "What is the scientific term when water vapour rises, cools, and turns into liquid drops?",
+    "explanation": "Correct! Condensation is when water vapour cools and turns into liquid drops.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "Precipitation",
+      "Evaporation",
+      "Condensation"
+    ],
+    "answerIndex": 2
+  },
+  {
+    "id": "u1-l2-q06",
+    "factIds": [
+      "u1-l2-f03"
+    ],
+    "prompt": "Condensation is when water vapour rises, cools, and turns into tiny liquid drops.",
+    "explanation": "You got it! That process is called condensation.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l2-q07",
+    "factIds": [
+      "u1-l2-f04"
+    ],
+    "prompt": "What do millions of tiny drops of liquid water make together in the sky?",
+    "explanation": "Awesome! Millions of tiny water drops join together to make a cloud.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": [
+      "A rainbow",
+      "A cloud",
+      "A star"
+    ],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l2-q08",
+    "factIds": [
+      "u1-l2-f04"
+    ],
+    "prompt": "A cloud is made of millions of tiny drops of liquid water.",
+    "explanation": "Correct! Clouds are formed from millions of tiny water drops.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l2-q09",
+    "factIds": [
+      "u1-l2-f05"
+    ],
+    "prompt": "Where can you see an example of condensation at home?",
+    "explanation": "Right! Drops forming on a cold glass show condensation happening right at home.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "On the outside of a cold glass of water",
+      "Inside a hot oven",
+      "Underneath a dry blanket"
+    ],
+    "answerIndex": 0
+  },
+  {
+    "id": "u1-l2-q10",
+    "factIds": [
+      "u1-l2-f06"
+    ],
+    "prompt": "When do drops in a cloud fall to the ground?",
+    "explanation": "Spot on! When cloud drops join and get too heavy, gravity pulls them down.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "When they turn into steam",
+      "When the Sun stops shining",
+      "When they join together and become too heavy"
+    ],
+    "answerIndex": 2
+  },
+  {
+    "id": "u1-l2-q11",
+    "factIds": [
+      "u1-l2-f06"
+    ],
+    "prompt": "Cloud drops fall to the ground once they join together and become too heavy.",
+    "explanation": "Yes! Heavy drops cannot stay in the cloud and must fall.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l2-q12",
+    "factIds": [
+      "u1-l2-f07"
+    ],
+    "prompt": "What is water falling from clouds called?",
+    "explanation": "Correct! Any water falling from clouds is called precipitation.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": [
+      "Condensation",
+      "Precipitation",
+      "Evaporation"
+    ],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l2-q13",
+    "factIds": [
+      "u1-l2-f08"
+    ],
+    "prompt": "Which of these is a form of precipitation?",
+    "explanation": "Great job! Snow, along with rain and hail, is a type of precipitation.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": [
+      "Wind",
+      "Sunshine",
+      "Snow"
+    ],
+    "answerIndex": 2
+  },
+  {
+    "id": "u1-l2-q14",
+    "factIds": [
+      "u1-l2-f08"
+    ],
+    "prompt": "Precipitation can be rain, snow, or hail.",
+    "explanation": "That is correct! Rain, snow, and hail are all forms of precipitation.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l2-q15",
+    "factIds": [
+      "u1-l2-f09"
+    ],
+    "prompt": "After falling to the ground, where does water collect or go?",
+    "explanation": "Wonderful! Water gathers in rivers, lakes, and oceans, or soaks into the ground.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "Rivers, lakes, oceans, or soaking into the ground",
+      "Straight back up to space",
+      "Inside plant leaves only"
+    ],
+    "answerIndex": 0
+  },
+  {
+    "id": "u1-l2-q16",
+    "factIds": [
+      "u1-l2-f10"
+    ],
+    "prompt": "What heats the collected water again to start the cycle over?",
+    "explanation": "You got it! The Sun warms up the water to restart the cycle.",
+    "difficulty": 1,
+    "type": "multiple-choice",
+    "choices": [
+      "The Moon",
+      "The Sun",
+      "The wind"
+    ],
+    "answerIndex": 1
+  },
+  {
+    "id": "u1-l2-q17",
+    "factIds": [
+      "u1-l2-f10"
+    ],
+    "prompt": "The Sun heats collected water again so the cycle can start over.",
+    "explanation": "Correct! The Sun's heat keeps the water cycle moving.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": true
+  },
+  {
+    "id": "u1-l2-q18",
+    "factIds": [
+      "u1-l2-f11"
+    ],
+    "prompt": "Does the water cycle ever stop?",
+    "explanation": "Correct! The water cycle never stops, so the same water is used over and over.",
+    "difficulty": 1,
+    "type": "true-false",
+    "answer": false
+  },
+  {
+    "id": "u1-l2-q19",
+    "factIds": [
+      "u1-l2-f11"
+    ],
+    "prompt": "Why is the same water used again and again?",
+    "explanation": "Brilliant! Because the water cycle never stops, we reuse the exact same water.",
+    "difficulty": 2,
+    "type": "multiple-choice",
+    "choices": [
+      "Because the water cycle never stops",
+      "Because Earth is running out of new water",
+      "Because clouds make brand new water every day"
+    ],
+    "answerIndex": 0
+  }
+]

@@ -1,0 +1,255 @@
+[
+  {
+    "id": "u1-l1-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "Most of Earth's surface is covered by water.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "Most of the water on Earth is salty and is in the oceans.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "Only a small part of Earth's water is fresh water, found in rivers, lakes, ice and under the ground.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "Water can be a solid (ice), a liquid (water) or a gas (water vapour).",
+    "kind": "classification",
+    "pages": [
+      1
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "Water vapour is invisible.",
+    "kind": "fact",
+    "pages": [
+      1
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "When the Sun heats water in oceans, lakes and puddles, some of the water turns into water vapour and rises into the air.",
+    "kind": "process",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f07",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "Evaporation is when water turns into water vapour and rises into the air after being heated by the Sun.",
+    "kind": "definition",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f08",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "Water evaporates faster when it is warm.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f09",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "Water evaporates faster when it is windy.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f10",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "Water evaporates faster when the water is spread over a large area.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l1-f11",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "Wet clothes dry faster on a sunny, windy day because water evaporates faster when it is warm and windy.",
+    "kind": "example",
+    "pages": [
+      2
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l1-f12",
+    "unitId": "u1",
+    "lessonId": "u1-l1",
+    "statement": "Plants also give off water vapour from their leaves.",
+    "kind": "fact",
+    "pages": [
+      2
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f01",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "Air gets colder higher up.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f02",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "When water vapour rises and cools, it turns back into tiny drops of liquid water.",
+    "kind": "process",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f03",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "Condensation is when water vapour rises, cools, and turns back into tiny drops of liquid water.",
+    "kind": "definition",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f04",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "Millions of tiny drops of liquid water together make a cloud.",
+    "kind": "fact",
+    "pages": [
+      3
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f05",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "Drops form on the outside of a cold glass of water as an example of condensation at home.",
+    "kind": "example",
+    "pages": [
+      3
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f06",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "When the drops in a cloud join together and become too heavy, they fall to the ground.",
+    "kind": "process",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f07",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "Precipitation is water falling from clouds.",
+    "kind": "definition",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f08",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "Precipitation can be rain, snow or hail.",
+    "kind": "classification",
+    "pages": [
+      4
+    ],
+    "importance": "supporting"
+  },
+  {
+    "id": "u1-l2-f09",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "Water collects in rivers, lakes and oceans, or soaks into the ground.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f10",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "The Sun heats collected water again and the cycle starts over.",
+    "kind": "process",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  },
+  {
+    "id": "u1-l2-f11",
+    "unitId": "u1",
+    "lessonId": "u1-l2",
+    "statement": "The water cycle never stops, so the same water is used again and again.",
+    "kind": "fact",
+    "pages": [
+      4
+    ],
+    "importance": "core"
+  }
+]

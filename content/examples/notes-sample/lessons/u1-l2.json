@@ -1,0 +1,110 @@
+{
+  "id": "u1-l2",
+  "unitId": "u1",
+  "sourceLessonId": "u1-l2",
+  "title": "Clouds, Rain, and the Water Cycle",
+  "sections": [
+    {
+      "kind": "hook",
+      "title": "A Cold Glass Surprise",
+      "body": "Have you ever poured a cold drink into a glass on a warm day and noticed tiny water drops appearing on the outside? Or looked up at the sky and wondered what clouds are really made of? Let's find out how water travels from the ground to the sky and back again!",
+      "factIds": []
+    },
+    {
+      "kind": "explain",
+      "title": "How Clouds Form: Condensation",
+      "body": "Did you know that air gets colder higher up in the sky? When invisible water vapour rises into the air and cools down, it turns back into tiny drops of liquid water. This process is called **condensation**. Millions of these tiny drops of liquid water together make a cloud!",
+      "factIds": [
+        "u1-l2-f01",
+        "u1-l2-f02",
+        "u1-l2-f03",
+        "u1-l2-f04"
+      ]
+    },
+    {
+      "kind": "example",
+      "title": "Condensation in Your Kitchen",
+      "body": "You do not have to travel to the sky to see condensation! Drops form on the outside of a cold glass of water as an example of condensation at home.",
+      "factIds": [
+        "u1-l2-f05"
+      ]
+    },
+    {
+      "kind": "explain",
+      "title": "Water Falls Down: Precipitation",
+      "body": "Inside a cloud, tiny water drops move around. When the drops in a cloud join together and become too heavy, they fall to the ground. Water falling from clouds is called **precipitation**. Precipitation can be rain, snow or hail.",
+      "factIds": [
+        "u1-l2-f06",
+        "u1-l2-f07",
+        "u1-l2-f08"
+      ]
+    },
+    {
+      "kind": "explain",
+      "title": "The Round-and-Round Water Cycle",
+      "body": "Once precipitation falls, the water collects in rivers, lakes and oceans, or soaks into the ground. Next, the Sun heats collected water again and the cycle starts over. The water cycle never stops, so the same water is used again and again!",
+      "factIds": [
+        "u1-l2-f09",
+        "u1-l2-f10",
+        "u1-l2-f11"
+      ]
+    },
+    {
+      "kind": "picture-this",
+      "title": "Picture the Journey of Water",
+      "body": "Imagine floating high up where the air gets colder. You see millions of tiny liquid drops gathering to form a soft cloud. Soon, the drops clump together, growing heavier and heavier until they fall as raindrops back down to a river!",
+      "factIds": [
+        "u1-l2-f01",
+        "u1-l2-f04",
+        "u1-l2-f06"
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Easy Way to Remember",
+      "body": "Remember this simple rhyme:\n- **Condensation** cools vapour into clouds so neat.\n- **Precipitation** drops rain, snow, or hail at your feet!\n- The cycle repeats with the Sun's warm heat!",
+      "factIds": [
+        "u1-l2-f03",
+        "u1-l2-f07",
+        "u1-l2-f08",
+        "u1-l2-f10"
+      ]
+    },
+    {
+      "kind": "summary",
+      "title": "Lesson Summary",
+      "body": "- **Air gets colder higher up**, causing rising water vapour to cool and turn into tiny liquid drops (**condensation**).\n- **Millions of tiny water drops** together make a cloud.\n- Drops form on the outside of a **cold glass of water** as condensation at home.\n- When drops in a cloud become too heavy, they fall as **precipitation** (rain, snow, or hail).\n- Water **collects** in rivers, lakes, oceans, or soaks into the ground.\n- The **Sun heats** collected water to start the cycle again, and because it **never stops**, the same water is used again and again.",
+      "factIds": [
+        "u1-l2-f01",
+        "u1-l2-f02",
+        "u1-l2-f03",
+        "u1-l2-f04",
+        "u1-l2-f05",
+        "u1-l2-f06",
+        "u1-l2-f07",
+        "u1-l2-f08",
+        "u1-l2-f09",
+        "u1-l2-f10",
+        "u1-l2-f11"
+      ]
+    }
+  ],
+  "keyWords": [
+    {
+      "term": "Condensation",
+      "meaning": "When water vapour rises, cools, and turns back into tiny drops of liquid water."
+    },
+    {
+      "term": "Cloud",
+      "meaning": "Millions of tiny drops of liquid water gathered together in the sky."
+    },
+    {
+      "term": "Precipitation",
+      "meaning": "Water falling from clouds to the ground, which can be rain, snow, or hail."
+    },
+    {
+      "term": "Water Cycle",
+      "meaning": "The endless loop where water rises, cools into clouds, falls to Earth, collects, and gets heated again by the Sun."
+    }
+  ]
+}

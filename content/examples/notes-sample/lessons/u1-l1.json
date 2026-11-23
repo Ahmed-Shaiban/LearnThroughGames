@@ -1,0 +1,118 @@
+{
+  "id": "u1-l1",
+  "unitId": "u1",
+  "sourceLessonId": "u1-l1",
+  "title": "Water on Earth and Evaporation",
+  "sections": [
+    {
+      "kind": "hook",
+      "title": "Where Does the Puddle Go?",
+      "body": "Have you ever noticed a puddle of rainwater on the ground after a storm, and then noticed it completely disappeared a few hours later? Where did all that water go?",
+      "factIds": []
+    },
+    {
+      "kind": "explain",
+      "title": "Water Everywhere on Earth",
+      "body": "Look at a globe! Most of Earth's surface is covered by water. But not all water is the same. Most of the water on Earth is salty and is in the oceans. Only a small part of Earth's water is fresh water, which we find in rivers, lakes, ice, and under the ground.",
+      "factIds": [
+        "u1-l1-f01",
+        "u1-l1-f02",
+        "u1-l1-f03"
+      ]
+    },
+    {
+      "kind": "explain",
+      "title": "The Three States of Water",
+      "body": "Water is amazing because it can change its state! Water can be a solid (ice), a liquid (water), or a gas (water vapour). Water vapour is invisible, so even though it is in the air around us, we cannot see it.",
+      "factIds": [
+        "u1-l1-f04",
+        "u1-l1-f05"
+      ]
+    },
+    {
+      "kind": "explain",
+      "title": "What is Evaporation?",
+      "body": "When the Sun heats water in oceans, lakes and puddles, some of the water turns into water vapour and rises into the air. Evaporation is when water turns into water vapour and rises into the air after being heated by the Sun. Plants also give off water vapour from their leaves!",
+      "factIds": [
+        "u1-l1-f06",
+        "u1-l1-f07",
+        "u1-l1-f12"
+      ]
+    },
+    {
+      "kind": "example",
+      "title": "What Makes Evaporation Faster?",
+      "body": "Water does not always evaporate at the same speed. Water evaporates faster when it is warm, when it is windy, and when the water is spread over a large area. For example, wet clothes dry faster on a sunny, windy day because water evaporates faster when it is warm and windy.",
+      "factIds": [
+        "u1-l1-f08",
+        "u1-l1-f09",
+        "u1-l1-f10",
+        "u1-l1-f11"
+      ]
+    },
+    {
+      "kind": "picture-this",
+      "title": "Picture Drying Clothes",
+      "body": "Imagine hanging wet laundry outside. If you leave a wet shirt balled up in a bucket, it stays wet for a long time. But if you spread it out wide on a line on a warm, windy day, the warmth and wind dry it in no time!",
+      "factIds": [
+        "u1-l1-f08",
+        "u1-l1-f09",
+        "u1-l1-f10",
+        "u1-l1-f11"
+      ]
+    },
+    {
+      "kind": "remember",
+      "title": "Memory Trick: The 3 Ws",
+      "body": "Remember the three Ws for faster evaporation: Warm heat, Wind blowing, and Wide spread-out water!",
+      "factIds": [
+        "u1-l1-f08",
+        "u1-l1-f09",
+        "u1-l1-f10"
+      ]
+    },
+    {
+      "kind": "try-it",
+      "title": "Spread It Out",
+      "body": "Next time you see a small drop of water on a table or outdoor ground, spread part of it out wide with your finger, but leave another drop together. Notice which part dries up and turns into invisible water vapour first!",
+      "factIds": [
+        "u1-l1-f07",
+        "u1-l1-f08",
+        "u1-l1-f10"
+      ]
+    },
+    {
+      "kind": "summary",
+      "title": "Lesson Summary",
+      "body": "* Most of Earth's surface is covered by water, mostly salty water in oceans.\n* Fresh water is only a small part, found in rivers, lakes, ice, and underground.\n* Water can be a solid (ice), a liquid (water), or an invisible gas (water vapour).\n* Evaporation happens when the Sun heats water in oceans, lakes, and puddles into rising water vapour.\n* Plants also give off water vapour from their leaves.\n* Water evaporates faster when it is warm, windy, and spread over a large area (like wet clothes on a sunny, windy day).",
+      "factIds": [
+        "u1-l1-f01",
+        "u1-l1-f02",
+        "u1-l1-f03",
+        "u1-l1-f04",
+        "u1-l1-f05",
+        "u1-l1-f06",
+        "u1-l1-f07",
+        "u1-l1-f08",
+        "u1-l1-f09",
+        "u1-l1-f10",
+        "u1-l1-f11",
+        "u1-l1-f12"
+      ]
+    }
+  ],
+  "keyWords": [
+    {
+      "term": "Water Vapour",
+      "meaning": "Water in the form of an invisible gas."
+    },
+    {
+      "term": "Evaporation",
+      "meaning": "When liquid water turns into water vapour and rises into the air after being heated by the Sun."
+    },
+    {
+      "term": "Fresh Water",
+      "meaning": "Water that is not salty, found in rivers, lakes, ice, and under the ground."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "formatVersion": 1,
+  "id": "example-notes-water-cycle",
+  "title": "Example: The Water Cycle (from notes)",
+  "language": "en",
+  "subject": "science",
+  "audience": { "grade": 4, "ageRange": "9-10" },
+  "source": {
+    "title": "Notes written for this project as a sample",
+    "file": "notes.md"
+  },
+  "license": "CC-BY-SA-4.0",
+  "units": [
+    {
+      "id": "u1",
+      "title": "The Water Cycle",
+      "lessons": [
+        { "id": "u1-l1", "title": "Water on Earth and evaporation", "pages": [1, 2] },
+        { "id": "u1-l2", "title": "Clouds, rain and the cycle", "pages": [3, 4] }
+      ]
+    }
+  ]
+}
