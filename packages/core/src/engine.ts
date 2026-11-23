@@ -140,16 +140,13 @@ export class Engine {
     const game = this.#games.get(integrationId);
     const out: Outbound[] = [];
     const now = this.#clock();
-    // A question nobody answered (window hidden, player away) must not block new ones forever.
-    const staleMs = this.#options.staleChallengeMs ?? 60_000;
-    if (this.#active && now.getTime() - this.#active.askedAt >= staleMs) {
-      this.#active = undefined;
-    }
+    this.#dropStale(now);
     for (const mechanic of this.#options.mechanics) {
       mechanic.onEvent(event, {
         now,
         challengeActive: this.#active !== undefined,
         gameEffects: game?.effects ?? new Set(),
+        gameConnected: this.#games.size > 0,
         ask: (reason) => {
           if (this.#active) return;
           out.push(...this.#ask(reason, integrationId, now));
@@ -157,6 +154,37 @@ export class Engine {
       });
     }
     return out;
+  }
+
+  /** Time passes: lets time-based mechanics ask questions. The hub calls this every few seconds. */
+  tick(): Outbound[] {
+    const now = this.#clock();
+    const out: Outbound[] = [];
+    this.#dropStale(now);
+    // Questions from the clock go to the first connected game, so its rewards still apply.
+    const integrationId = this.#games.keys().next().value;
+    const game = integrationId ? this.#games.get(integrationId) : undefined;
+    for (const mechanic of this.#options.mechanics) {
+      mechanic.onTick?.({
+        now,
+        challengeActive: this.#active !== undefined,
+        gameEffects: game?.effects ?? new Set(),
+        gameConnected: this.#games.size > 0,
+        ask: (reason) => {
+          if (this.#active) return;
+          out.push(...this.#ask(reason, integrationId, now));
+        },
+      });
+    }
+    return out;
+  }
+
+  /** A question nobody answered (window hidden, player away) must not block new ones forever. */
+  #dropStale(now: Date) {
+    const staleMs = this.#options.staleChallengeMs ?? 60_000;
+    if (this.#active && now.getTime() - this.#active.askedAt >= staleMs) {
+      this.#active = undefined;
+    }
   }
 
   handleAnswer(message: AnswerMessage): Outbound[] {

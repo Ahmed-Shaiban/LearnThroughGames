@@ -11,8 +11,11 @@ export { correctAnswer, isCorrect, toView } from './grading.ts';
 export {
   DeathRecovery,
   type DeathRecoveryOptions,
+  EventQuestions,
+  type EventQuestionsOptions,
   type Mechanic,
   type MechanicContext,
+  TimedQuestions,
 } from './mechanics.ts';
 export {
   type AnswerStats,

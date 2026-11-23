@@ -1,5 +1,11 @@
 import { Pack } from '@game-learning/content/fs';
-import { DeathRecovery, Engine } from '@game-learning/core';
+import {
+  DeathRecovery,
+  Engine,
+  EventQuestions,
+  type Mechanic,
+  TimedQuestions,
+} from '@game-learning/core';
 import { FileProgressStore, progressFile } from './progress-store.ts';
 import { Hub, type HubOptions } from './server.ts';
 
@@ -8,6 +14,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   packDir: string;
   /** Seconds between two death questions. */
   cooldownSeconds?: number;
+  /** Which moments ask a question (default: deaths and benches). */
+  triggers?: Partial<Triggers>;
   /** Geo (or other currency) granted for a right answer, when the game supports it. */
   currencyReward?: number;
   /** When false, rewards stay in the companion (XP only). */
@@ -33,7 +41,7 @@ export async function createHub(options: CreateHubOptions) {
     inGameQuestions: options.inGameQuestions ?? true,
     // `hub` is created below; questions are only asked after it has started.
     audioUrl: (id) => (options.voice === false ? undefined : hub.audioUrl(id)),
-    mechanics: [new DeathRecovery({ cooldownMs: (options.cooldownSeconds ?? 30) * 1000 })],
+    mechanics: mechanicsFor({ ...DEFAULT_TRIGGERS, ...options.triggers }, options.cooldownSeconds),
     rewards: {
       xpForCorrect: 10,
       effects:
@@ -56,4 +64,47 @@ export async function createHub(options: CreateHubOptions) {
       await hub.stop();
     },
   };
+}
+
+export interface Triggers {
+  askOnDeath: boolean;
+  askAtBench: boolean;
+  askOnNewArea: boolean;
+  askBeforeBoss: boolean;
+  /** 0 = never. */
+  askEveryMinutes: number;
+}
+
+export const DEFAULT_TRIGGERS: Triggers = {
+  askOnDeath: true,
+  askAtBench: true,
+  askOnNewArea: false,
+  askBeforeBoss: false,
+  askEveryMinutes: 0,
+};
+
+/** The game modes for the chosen moments. Event names are the standard ones in PROTOCOL.md. */
+export function mechanicsFor(triggers: Triggers, cooldownSeconds = 30): Mechanic[] {
+  const mechanics: Mechanic[] = [];
+  if (triggers.askOnDeath)
+    mechanics.push(new DeathRecovery({ cooldownMs: cooldownSeconds * 1000 }));
+  if (triggers.askAtBench) {
+    mechanics.push(
+      new EventQuestions({ id: 'bench', events: ['player.rested'], cooldownMs: 60_000 }),
+    );
+  }
+  if (triggers.askOnNewArea) {
+    mechanics.push(
+      new EventQuestions({ id: 'new-area', events: ['area.entered'], cooldownMs: 120_000 }),
+    );
+  }
+  if (triggers.askBeforeBoss) {
+    mechanics.push(
+      new EventQuestions({ id: 'boss', events: ['boss.started'], cooldownMs: 60_000 }),
+    );
+  }
+  if (triggers.askEveryMinutes > 0) {
+    mechanics.push(new TimedQuestions({ everyMs: triggers.askEveryMinutes * 60_000 }));
+  }
+  return mechanics;
 }

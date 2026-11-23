@@ -290,6 +290,13 @@ app.whenReady().then(async () => {
     rewardsInGame: settings.rewardsInGame,
     voice: settings.voice,
     inGameQuestions: settings.questionScreen === 'game',
+    triggers: {
+      askOnDeath: settings.askOnDeath,
+      askAtBench: settings.askAtBench,
+      askOnNewArea: settings.askOnNewArea,
+      askBeforeBoss: settings.askBeforeBoss,
+      askEveryMinutes: settings.askEveryMinutes,
+    },
     log,
   };
   let running: Awaited<ReturnType<typeof createHub>>;

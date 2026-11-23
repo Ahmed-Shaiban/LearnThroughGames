@@ -56,13 +56,14 @@ The hub answers `{ "type": "welcome", "protocol": "1", "sessionId": "…" }`, or
 
 ### Standard events
 
-| Name                           | When                                           |
-| ------------------------------ | ---------------------------------------------- |
-| `player.died`                  | The player died                                |
-| `player.rested`                | The player sat at a safe spot (a bench, a bed) |
-| `boss.started` / `boss.ended`  | A boss fight starts or ends                    |
-| `scene.changed`                | The player entered a new area (`data.scene`)   |
-| `game.paused` / `game.resumed` | The game was paused or resumed                 |
+| Name                           | When                                                                |
+| ------------------------------ | ------------------------------------------------------------------- |
+| `player.died`                  | The player died                                                     |
+| `player.rested`                | The player sat at a safe spot (a bench, a bed)                      |
+| `boss.started` / `boss.ended`  | A boss fight starts or ends                                         |
+| `scene.changed`                | The player moved to another room or level (`data.scene`)            |
+| `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath |
+| `game.paused` / `game.resumed` | The game was paused or resumed                                      |
 
 Game-specific events use a prefix: `hollow-knight:charm.equipped`.
 

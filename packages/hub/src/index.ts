@@ -1,4 +1,10 @@
-export { type CreateHubOptions, createHub } from './create.ts';
+export {
+  type CreateHubOptions,
+  createHub,
+  DEFAULT_TRIGGERS,
+  mechanicsFor,
+  type Triggers,
+} from './create.ts';
 export {
   FileProgressStore,
   type ProgressFile,

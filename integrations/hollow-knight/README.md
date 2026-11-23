@@ -2,7 +2,7 @@
 
 A [Hollow Knight Modding API](https://github.com/hk-modding/api) mod. It connects to the Game Learning hub (see [PROTOCOL.md](../../docs/PROTOCOL.md)) and:
 
-- sends `player.died` when the Knight dies, and `player.rested` at a bench;
+- sends `player.died` when the Knight dies, `player.rested` at a bench, `area.entered` in a new region and `boss.started` when an enemy with 200+ health appears;
 - applies effects on the game's main thread: `currency.grant` (Geo) and `health.restore`;
 - **draws the questions inside the game** (since 0.2.0): works in full screen and with a controller.
 

@@ -31,6 +31,8 @@ export interface HubOptions {
   audioDir?: string;
   /** Where to write the discovery file; `false` to skip (tests). */
   discoveryPath?: string | false;
+  /** How often time passes for the engine (timed questions), in ms. 0 turns it off. Default 5 s. */
+  tickMs?: number;
   log?: (message: string) => void;
 }
 
@@ -52,6 +54,7 @@ export class Hub {
   #server: WebSocketServer | undefined;
   #http: Server | undefined;
   #discoveryPath: string | undefined;
+  #ticker: ReturnType<typeof setInterval> | undefined;
 
   constructor(options: HubOptions) {
     this.#options = options;
@@ -93,10 +96,16 @@ export class Hub {
       mkdirSync(dirname(this.#discoveryPath), { recursive: true });
       writeFileSync(this.#discoveryPath, JSON.stringify(discovery, null, 2));
     }
+    const tickMs = this.#options.tickMs ?? 5_000;
+    if (tickMs > 0) {
+      this.#ticker = setInterval(() => this.#dispatch(this.#options.engine.tick()), tickMs);
+      this.#ticker.unref?.();
+    }
     this.#log(`hub: listening on ws://127.0.0.1:${this.port}`);
   }
 
   async stop(): Promise<void> {
+    if (this.#ticker) clearInterval(this.#ticker);
     if (this.#discoveryPath) rmSync(this.#discoveryPath, { force: true });
     for (const peer of this.#peers) peer.socket.close(1001, 'hub stopping');
     await new Promise<void>((resolve) =>

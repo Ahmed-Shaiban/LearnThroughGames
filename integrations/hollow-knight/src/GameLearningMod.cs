@@ -1,4 +1,5 @@
 using Modding;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace GameLearning.HollowKnight;
@@ -22,12 +23,14 @@ public sealed class GameLearningMod : Mod
         Instance = this;
         _hub = new HubConnection(
             effects: new[] { Effects.CurrencyGrant, Effects.HealthRestore },
-            events: new[] { "player.died", "player.rested" },
+            events: new[] { "player.died", "player.rested", "area.entered", "boss.started" },
             log: Log,
             version: GetVersion());
 
         ModHooks.AfterPlayerDeadHook += OnPlayerDied;
         ModHooks.SetPlayerBoolHook += OnSetPlayerBool;
+        UnityEngine.SceneManagement.SceneManager.activeSceneChanged += OnSceneChanged;
+        On.HealthManager.Start += OnEnemyStart;
 
         var runner = new GameObject("GameLearning.MainThread");
         Object.DontDestroyOnLoad(runner);
@@ -39,6 +42,42 @@ public sealed class GameLearningMod : Mod
     }
 
     private void OnPlayerDied() => _hub?.SendEvent("player.died");
+
+    // ── New area ───────────────────────────────────────────────────────────────
+    private string? _lastZone;
+
+    private void OnSceneChanged(UnityEngine.SceneManagement.Scene from, UnityEngine.SceneManagement.Scene to)
+    {
+        var gm = GameManager.instance;
+        if (gm == null || !gm.IsGameplayScene()) return;
+        var zone = gm.GetCurrentMapZone();
+        if (string.IsNullOrEmpty(zone) || zone == _lastZone) return;
+        var first = _lastZone == null;
+        _lastZone = zone;
+        // Loading a save is not "entering" an area.
+        if (!first) _hub?.SendEvent("area.entered", new JObject { ["area"] = zone });
+    }
+
+    // ── Boss (a rule of thumb: an enemy with a lot of health) ──────────────────
+    private const int BossHealth = 200;
+    private string? _bossScene;
+
+    private void OnEnemyStart(On.HealthManager.orig_Start orig, HealthManager self)
+    {
+        orig(self);
+        try
+        {
+            if (self.hp < BossHealth) return;
+            var scene = self.gameObject.scene.name;
+            if (scene == _bossScene) return; // once per room
+            _bossScene = scene;
+            _hub?.SendEvent("boss.started", new JObject { ["enemy"] = self.gameObject.name, ["hp"] = self.hp });
+        }
+        catch (System.Exception e)
+        {
+            Log($"boss check failed: {e.Message}");
+        }
+    }
 
     private bool OnSetPlayerBool(string name, bool value)
     {

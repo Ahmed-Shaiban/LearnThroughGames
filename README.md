@@ -88,12 +88,12 @@ The app creates `%APPDATA%\game-learning\settings.json` on first start. Edit it 
 
 The easiest way is a **preset**: tray icon → **Preset**. Values written in the file win over the preset, so delete a value to let the preset decide it.
 
-| Preset             | Cooldown | Geo per right answer |
-| ------------------ | -------- | -------------------- |
-| `gentle` (default) | 30 s     | 50                   |
-| `student`          | 20 s     | 50                   |
-| `challenge`        | 10 s     | 30                   |
-| `hardcore`         | 0 s      | 20                   |
+| Preset             | Cooldown | Geo per right answer | Asks                                        |
+| ------------------ | -------- | -------------------- | ------------------------------------------- |
+| `gentle` (default) | 30 s     | 50                   | after deaths, at benches                    |
+| `student`          | 20 s     | 50                   | + new areas, every 10 minutes               |
+| `challenge`        | 10 s     | 30                   | + new areas, before bosses                  |
+| `hardcore`         | 0 s      | 20                   | + new areas, before bosses, every 5 minutes |
 
 More settings (time limits, penalties, typed answers) will join the presets as they are built ([ADR 0008](docs/adr/0008-everything-configurable.md)).
 
@@ -101,6 +101,11 @@ More settings (time limits, penalties, typed answers) will join the presets as t
 | ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `preset`          | `gentle` | A bundle of the values below: `gentle`, `student`, `challenge` or `hardcore`                                               |
 | `cooldownSeconds` | `30`     | Minimum seconds between two questions after deaths                                                                         |
+| `askOnDeath`      | `true`   | Ask after a death                                                                                                          |
+| `askAtBench`      | `true`   | Ask when resting at a bench (at most once a minute)                                                                        |
+| `askOnNewArea`    | `false`  | Ask on entering a new region of the game                                                                                   |
+| `askBeforeBoss`   | `false`  | Ask just before a boss fight (Hollow Knight: an enemy with 200+ health)                                                    |
+| `askEveryMinutes` | `0`      | Ask every N minutes of play; `0` = never                                                                                   |
 | `currencyReward`  | `50`     | Geo (in-game money) for a right answer                                                                                     |
 | `rewardsInGame`   | `true`   | `false` keeps rewards in the companion (XP only)                                                                           |
 | `voice`           | `true`   | Read questions aloud when the pack has audio (`pnpm pipeline audio`)                                                       |

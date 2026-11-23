@@ -21,6 +21,16 @@ export const Settings = z.object({
   packDir: z.string().optional(),
   /** Seconds between two questions after deaths. */
   cooldownSeconds: z.number().min(0).max(3600).default(30),
+  /** When to ask: after a death. */
+  askOnDeath: z.boolean().default(true),
+  /** When to ask: when resting at a bench (a calm moment for a review). */
+  askAtBench: z.boolean().default(true),
+  /** When to ask: on entering a new area of the game. */
+  askOnNewArea: z.boolean().default(false),
+  /** When to ask: just before a boss fight. */
+  askBeforeBoss: z.boolean().default(false),
+  /** When to ask: every N minutes of play (0 = never). */
+  askEveryMinutes: z.number().min(0).max(240).default(0),
   /** In-game currency (Geo in Hollow Knight) for a right answer, when the game supports it. */
   currencyReward: z.number().int().min(0).max(1000).default(50),
   /** Give rewards inside the game. When false, only XP in the companion. */
@@ -48,9 +58,15 @@ export type Settings = z.infer<typeof Settings>;
  */
 export const PRESETS: Record<PresetName, Partial<Settings>> = {
   gentle: {},
-  student: { cooldownSeconds: 20 },
-  challenge: { cooldownSeconds: 10, currencyReward: 30 },
-  hardcore: { cooldownSeconds: 0, currencyReward: 20 },
+  student: { cooldownSeconds: 20, askOnNewArea: true, askEveryMinutes: 10 },
+  challenge: { cooldownSeconds: 10, currencyReward: 30, askOnNewArea: true, askBeforeBoss: true },
+  hardcore: {
+    cooldownSeconds: 0,
+    currencyReward: 20,
+    askOnNewArea: true,
+    askBeforeBoss: true,
+    askEveryMinutes: 5,
+  },
 };
 
 export const DEFAULT_SETTINGS: Settings = Settings.parse({});
