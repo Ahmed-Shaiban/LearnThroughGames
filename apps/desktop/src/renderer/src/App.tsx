@@ -149,6 +149,10 @@ export function App() {
         <div className="hud">
           ⭐ {state.xp} {t(language, 'xp')}
           {state.streak > 1 && ` · 🔥 ${state.streak} ${t(language, 'streak')}`}
+          {state.today &&
+            ` · 📅 ${Math.min(state.today.answered, state.today.goal)}/${state.today.goal}${
+              state.today.answered >= state.today.goal ? ' ✓' : ''
+            }`}
         </div>
       )}
       {fact && !card && (

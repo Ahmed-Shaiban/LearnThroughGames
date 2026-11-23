@@ -60,7 +60,7 @@ export const PHONE_SCRIPT = `(function () {
   };
   var app = document.getElementById('app');
   var lang = (navigator.language || 'ar').indexOf('ar') === 0 ? 'ar' : 'en';
-  var socket = null, state = null, challenge = null, picked = [], xp = 0, audio = null;
+  var socket = null, state = null, challenge = null, picked = [], xp = 0, audio = null, today = null;
 
   function t(key) { return (T[lang] || T.en)[key] || key; }
   function setLang(l) {
@@ -120,7 +120,7 @@ export const PHONE_SCRIPT = `(function () {
   }
 
   function handle(m) {
-    if (m.type === 'state') { xp = m.xp; if (!challenge) render(); }
+    if (m.type === 'state') { xp = m.xp; today = m.today || null; if (!challenge) render(); }
     if (m.type === 'challenge') {
       challenge = m; picked = []; state = 'question'; setLang(m.language);
       if (audio) audio.pause();
@@ -152,7 +152,9 @@ export const PHONE_SCRIPT = `(function () {
   // ── Screens ────────────────────────────────────────────────────────────────
   function render() {
     if (!challenge) {
-      show([el('div', { class: 'top' }, [el('span', { text: '⭐ ' + xp + ' ' + t('xp') })]), el('p', { class: 'center', text: t('wait') })]);
+      show([el('div', { class: 'top' }, [el('span', { text: '⭐ ' + xp + ' ' + t('xp') }),
+        today ? el('span', { text: '📅 ' + Math.min(today.answered, today.goal) + '/' + today.goal }) : null]),
+        el('p', { class: 'center', text: t('wait') })]);
       return;
     }
     var v = challenge.view;

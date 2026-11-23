@@ -23,10 +23,15 @@ export {
 export {
   type AnswerStats,
   addAnswer,
+  addDay,
   buildReport,
+  type DayStats,
+  dayKey,
+  dayStreak,
   type FactReport,
   type FactStatus,
   type LessonReport,
+  lastDays,
   type ProgressReport,
   type ReportInput,
 } from './report.ts';

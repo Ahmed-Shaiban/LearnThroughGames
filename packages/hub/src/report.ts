@@ -1,16 +1,45 @@
 import { Pack } from '@game-learning/content/fs';
-import { buildReport, type FactStatus, type ProgressReport } from '@game-learning/core';
+import {
+  buildReport,
+  dayKey,
+  dayStreak,
+  type FactStatus,
+  lastDays,
+  type ProgressReport,
+} from '@game-learning/core';
 import { type ProgressFile, progressFile, readProgressFile } from './progress-store.ts';
 
 /** Builds the progress report of one pack from its files and the saved progress. */
+export interface DailyReport {
+  goal: number;
+  answeredToday: number;
+  /** Days in a row with the goal met. */
+  streak: number;
+  /** The last 4 weeks, oldest first. */
+  calendar: { day: string; asked: number; met: boolean }[];
+}
+
 export async function packReport(
   packDir: string,
   progress?: ProgressFile,
-): Promise<ProgressReport> {
+  options: { dailyGoal?: number; now?: Date } = {},
+): Promise<ProgressReport & { daily?: DailyReport }> {
   const pack = new Pack(packDir);
   const manifest = await pack.manifest();
   const saved = progress ?? readProgressFile(progressFile(manifest.id));
-  return buildReport({
+  const goal = options.dailyGoal ?? 0;
+  const now = options.now ?? new Date();
+  const days = saved.days ?? {};
+  const daily: DailyReport | undefined =
+    goal > 0
+      ? {
+          goal,
+          answeredToday: days[dayKey(now)]?.asked ?? 0,
+          streak: dayStreak(days, goal, now),
+          calendar: lastDays(days, goal, now, 28),
+        }
+      : undefined;
+  const report = buildReport({
     lessons: manifest.units.flatMap((u) =>
       u.lessons.map((l) => ({ id: l.id, title: l.title, unitTitle: u.title })),
     ),
@@ -20,6 +49,7 @@ export async function packReport(
     ...(saved.answers ? { answers: saved.answers } : {}),
     xp: saved.xp,
   });
+  return daily ? { ...report, daily } : report;
 }
 
 const MARK: Record<FactStatus, string> = {
@@ -72,6 +102,9 @@ const TEXT: Record<string, Record<string, string>> = {
     right: 'right',
     lesson: 'Lesson',
     practise: 'Facts to practise',
+    daily: 'Daily goal',
+    today: 'today',
+    daysInRow: 'days in a row',
     none: 'Nothing weak yet. Keep playing!',
   },
   ar: {
@@ -80,6 +113,9 @@ const TEXT: Record<string, Record<string, string>> = {
     right: 'صحيحة',
     lesson: 'الدرس',
     practise: 'معلومات تحتاج تدريبًا',
+    daily: 'الهدف اليومي',
+    today: 'اليوم',
+    daysInRow: 'أيام متتالية',
     none: 'لا توجد معلومات ضعيفة بعد. واصل اللعب!',
   },
 };
@@ -88,7 +124,7 @@ const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.char
 
 /** A self-contained HTML page (no scripts) for the app's "My progress" window. */
 export function reportHtml(
-  report: ProgressReport,
+  report: ProgressReport & { daily?: DailyReport },
   options: { title: string; language: string },
 ): string {
   const lang = options.language.split('-')[0] === 'ar' ? 'ar' : 'en';
@@ -129,6 +165,22 @@ li{margin:4px 0}small{color:#a7adbb}
 <h1>${text.heading}</h1><p class="sub"><bdi>${escapeHtml(options.title)}</bdi> · <bdi>XP ${report.xp}</bdi> · <bdi>${t.asked} ${text.answers}</bdi> · <bdi>${percent}% ${text.right}</bdi></p>
 <div class="cards">${statuses.map((s) => `<div class="card ${s}"><b>${t[s]}</b>${labels[s]}</div>`).join('')}</div>
 <table><thead><tr><th>${text.lesson}</th>${statuses.map((s) => `<th class="${s}">${labels[s]}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table>
+${report.daily ? dailyHtml(report.daily, text) : ''}
 <h2>${text.practise}</h2>${weakList}
 </body></html>`;
+}
+
+/** The daily goal: today's progress, the streak, and the last 4 weeks as a calendar. */
+function dailyHtml(daily: DailyReport, text: Record<string, string>): string {
+  const cells = daily.calendar
+    .map(
+      (d) =>
+        `<span class="day ${d.met ? 'met' : d.asked > 0 ? 'some' : ''}" title="${d.day}: ${d.asked}"></span>`,
+    )
+    .join('');
+  return `<h2>${text.daily}</h2>
+<p class="sub"><bdi>${Math.min(daily.answeredToday, daily.goal)}/${daily.goal} ${text.today}</bdi> · <bdi>🔥 ${daily.streak} ${text.daysInRow}</bdi></p>
+<div class="calendar">${cells}</div>
+<style>.calendar{display:grid;grid-template-columns:repeat(14,18px);gap:4px;direction:ltr}
+.day{width:18px;height:18px;border-radius:4px;background:#2a2f3a}.day.some{background:#6fb3ff55}.day.met{background:#5fd38d}</style>`;
 }

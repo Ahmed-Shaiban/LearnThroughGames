@@ -135,6 +135,7 @@ More settings (time limits, penalties, typed answers) will join the presets as t
 | `xpBadge`         | `always` | XP badge: `always`, `with-questions` (only while a question shows) or `never`. **Ctrl+Shift+H** hides or shows it any time |
 | `textScale`       | `1`      | Size of the question text (`1.5` = 50% bigger)                                                                             |
 | `questionScreen`  | `game`   | Where questions appear: `game` (drawn by the game's mod: full screen and controller) or `overlay` (the app's window)       |
+| `dailyGoal`       | `10`     | Questions per day; the badge shows today's progress, My progress shows the streak and a calendar (`0` = no goal)           |
 | `warmUpQuestions` | `0`      | Review questions in a row when the game starts                                                                             |
 | `lessonAtBench`   | `false`  | At a bench, a short lesson section before the question                                                                     |
 | `factsOnLoading`  | `true`   | A fact from your material while the game loads (games that support it)                                                     |

@@ -169,7 +169,9 @@ let reportWindow: BrowserWindow | undefined;
 /** "My progress": the report of the pack being studied, in a normal window (no scripts). */
 async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   running.flushProgress();
-  const report = await packReport(running.packDir);
+  const report = await packReport(running.packDir, undefined, {
+    dailyGoal: loadSettings().dailyGoal,
+  });
   const html = reportHtml(report, {
     title: running.manifest.title,
     language: running.manifest.language,
@@ -549,6 +551,7 @@ app.whenReady().then(async () => {
     rewardsInGame: settings.rewardsInGame,
     voice: settings.voice,
     inGameQuestions: settings.questionScreen === 'game',
+    dailyGoal: settings.dailyGoal,
     triggers: {
       askOnDeath: settings.askOnDeath,
       askAtBench: settings.askAtBench,

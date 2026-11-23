@@ -72,3 +72,28 @@ describe('addAnswer', () => {
     });
   });
 });
+
+describe('daily goal', () => {
+  const day = (d: number) => new Date(2026, 10, d, 15, 0);
+
+  it('counts days per local day and keeps a streak until the day is over', async () => {
+    const { addDay, dayStreak } = await import('./report.ts');
+    let days = {};
+    for (const d of [20, 21, 22]) for (let i = 0; i < 10; i++) days = addDay(days, true, day(d));
+    // Today (the 23rd) not done yet: the streak still counts the three days before.
+    expect(dayStreak(days, 10, day(23))).toBe(3);
+    for (let i = 0; i < 10; i++) days = addDay(days, false, day(23));
+    expect(dayStreak(days, 10, day(23))).toBe(4);
+    // A missed day breaks it.
+    expect(dayStreak(days, 10, day(25))).toBe(0);
+  });
+
+  it('builds a calendar of the last days, oldest first', async () => {
+    const { addDay, lastDays } = await import('./report.ts');
+    const days = addDay({}, true, day(23));
+    const calendar = lastDays(days, 1, day(23), 7);
+    expect(calendar).toHaveLength(7);
+    expect(calendar.at(-1)).toEqual({ day: '2026-11-23', asked: 1, met: true });
+    expect(calendar[0]?.met).toBe(false);
+  });
+});

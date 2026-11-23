@@ -11,7 +11,7 @@ import type {
 } from '@game-learning/protocol';
 import { correctAnswer, isCorrect, toView } from './grading.ts';
 import type { Mechanic, MechanicContext } from './mechanics.ts';
-import { type AnswerStats, addAnswer } from './report.ts';
+import { type AnswerStats, addAnswer, addDay, type DayStats, dayKey } from './report.ts';
 import { type CardStore, QuestionScheduler } from './scheduler.ts';
 
 /** Player progress. The hub provides a persistent implementation; tests use the in-memory one. */
@@ -22,6 +22,8 @@ export interface ProgressStore extends CardStore {
   setStreak(streak: number): void;
   /** Counts each answer for progress reports. Optional: stores without it still work. */
   recordAnswer?(questionId: string, correct: boolean, at: Date): void;
+  /** Questions answered on the given day (for the daily goal). */
+  answeredOn?(at: Date): number;
 }
 
 export interface RewardRules {
@@ -51,6 +53,8 @@ export interface EngineOptions {
   newId?: () => string;
   /** Randomness for shuffling ordering and matching items (tests pass a fixed one). */
   random?: () => number;
+  /** Questions to answer per day (0 = no daily goal). */
+  dailyGoal?: number;
   /** The pack's facts, for facts shown while loading. */
   facts?: { id: string; statement: string; lessonId: string }[];
 }
@@ -126,12 +130,19 @@ export class Engine {
       })),
       xp: this.#options.store.xp,
       streak: this.#options.store.streak,
+      ...this.#today(),
       pack: {
         id: this.#options.pack.id,
         title: this.#options.pack.title,
         questions: this.#options.questions.length,
       },
     };
+  }
+
+  #today(): { today: { answered: number; goal: number } } | Record<string, never> {
+    const goal = this.#options.dailyGoal ?? 0;
+    const answered = this.#options.store.answeredOn?.(this.#clock());
+    return goal > 0 && answered !== undefined ? { today: { answered, goal } } : {};
   }
 
   /** Messages a newly connected client needs to catch up. */
@@ -430,6 +441,11 @@ export class MemoryProgressStore implements ProgressStore {
   }
   recordAnswer(id: string, correct: boolean, at: Date) {
     this.answers.set(id, addAnswer(this.answers.get(id), correct, at));
+    this.days = addDay(this.days, correct, at);
+  }
+  days: Record<string, DayStats> = {};
+  answeredOn(at: Date) {
+    return this.days[dayKey(at)]?.asked ?? 0;
   }
 }
 

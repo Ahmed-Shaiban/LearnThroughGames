@@ -27,6 +27,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   voice?: boolean;
   /** Let games that can draw questions show them in the game (default true). */
   inGameQuestions?: boolean;
+  /** Questions per day (0 = none). */
+  dailyGoal?: number;
 }
 
 /** Wires a hub from a content pack with the default mechanics and rewards. */
@@ -44,6 +46,7 @@ export async function createHub(options: CreateHubOptions) {
     facts,
     store,
     inGameQuestions: options.inGameQuestions ?? true,
+    dailyGoal: options.dailyGoal ?? 0,
     // `hub` is created below; questions are only asked after it has started.
     audioUrl: (id) => (options.voice === false ? undefined : hub.audioUrl(id)),
     mechanics: mechanicsFor({ ...DEFAULT_TRIGGERS, ...options.triggers }, options.cooldownSeconds),

@@ -148,3 +148,61 @@ function fromCard(card: ReportInput['cards'][string]): AnswerStats | undefined {
     lastCorrect: Number(card.state) !== RELEARNING,
   };
 }
+
+// ── Days: daily goal and streak calendar ──────────────────────────────────────
+
+/** Answers on one day. */
+export interface DayStats {
+  asked: number;
+  right: number;
+}
+
+/** The player's local calendar day, e.g. "2026-11-23" (a day ends at the player's midnight). */
+export function dayKey(at: Date): string {
+  const y = at.getFullYear();
+  const m = String(at.getMonth() + 1).padStart(2, '0');
+  const d = String(at.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function addDay(
+  days: Record<string, DayStats> | undefined,
+  correct: boolean,
+  at: Date,
+): Record<string, DayStats> {
+  const key = dayKey(at);
+  const today = days?.[key] ?? { asked: 0, right: 0 };
+  return { ...days, [key]: { asked: today.asked + 1, right: today.right + (correct ? 1 : 0) } };
+}
+
+/**
+ * Days in a row with the goal met, ending today, or yesterday when today is not done yet
+ * (the streak is not lost before the day is over).
+ */
+export function dayStreak(days: Record<string, DayStats>, goal: number, today: Date): number {
+  if (goal <= 0) return 0;
+  const met = (d: Date) => (days[dayKey(d)]?.asked ?? 0) >= goal;
+  const day = new Date(today);
+  if (!met(day)) day.setDate(day.getDate() - 1);
+  let streak = 0;
+  while (met(day)) {
+    streak++;
+    day.setDate(day.getDate() - 1);
+  }
+  return streak;
+}
+
+/** The last `count` days, oldest first, for a calendar. */
+export function lastDays(
+  days: Record<string, DayStats>,
+  goal: number,
+  today: Date,
+  count = 28,
+): { day: string; asked: number; met: boolean }[] {
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(today);
+    d.setDate(d.getDate() - (count - 1 - i));
+    const asked = days[dayKey(d)]?.asked ?? 0;
+    return { day: dayKey(d), asked, met: goal > 0 && asked >= goal };
+  });
+}

@@ -52,6 +52,8 @@ export const Settings = z.object({
   warmUpQuestions: z.number().int().min(0).max(10).default(0),
   /** At a bench, show a short lesson section before the question about it. */
   lessonAtBench: z.boolean().default(false),
+  /** Questions to answer per day; 0 = no daily goal. */
+  dailyGoal: z.number().int().min(0).max(200).default(10),
   /** Show a fact from your material while the game loads (games that support it). */
   factsOnLoading: z.boolean().default(true),
 });

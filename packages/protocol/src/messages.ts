@@ -274,6 +274,8 @@ export const StateMessage = z.object({
   ),
   xp: z.number(),
   streak: z.number(),
+  /** Today's answers toward the daily goal, when there is one. */
+  today: z.object({ answered: z.number(), goal: z.number() }).optional(),
   pack: z.object({ id: z.string(), title: z.string(), questions: z.number() }).optional(),
 });
 

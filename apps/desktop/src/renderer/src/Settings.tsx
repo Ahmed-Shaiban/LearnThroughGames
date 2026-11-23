@@ -17,6 +17,11 @@ type Lang = 'ar' | 'en';
  */
 const FIELDS: Record<string, { group: string; ar: string; en: string }> = {
   preset: { group: 'play', ar: 'النمط', en: 'Preset' },
+  dailyGoal: {
+    group: 'play',
+    ar: 'الهدف اليومي (عدد الأسئلة، 0 = بلا هدف)',
+    en: 'Daily goal (questions, 0 = none)',
+  },
   askOnDeath: { group: 'when', ar: 'بعد الموت', en: 'After a death' },
   askAtBench: { group: 'when', ar: 'عند الاستراحة على المقعد', en: 'At a bench' },
   askOnNewArea: { group: 'when', ar: 'عند دخول منطقة جديدة', en: 'On entering a new area' },

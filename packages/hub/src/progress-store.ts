@@ -1,6 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { type AnswerStats, addAnswer, type ProgressStore } from '@game-learning/core';
+import {
+  type AnswerStats,
+  addAnswer,
+  addDay,
+  type DayStats,
+  dayKey,
+  type ProgressStore,
+} from '@game-learning/core';
 import type { Card, CardInput } from 'ts-fsrs';
 import { profileDir } from './profiles.ts';
 
@@ -11,6 +18,8 @@ export interface ProgressFile {
   cards: Record<string, CardInput>;
   /** Answer counts per question, for progress reports (missing in files from before v0.2). */
   answers?: Record<string, AnswerStats>;
+  /** Answers per local day ("2026-11-23"), for the daily goal and the calendar. */
+  days?: Record<string, DayStats>;
 }
 
 /** Where a pack's progress is saved: <config>/progress/<packId>.json. */
@@ -61,9 +70,13 @@ export class FileProgressStore implements ProgressStore {
     this.#data.streak = streak;
     this.#save();
   }
+  answeredOn(at: Date) {
+    return this.#data.days?.[dayKey(at)]?.asked ?? 0;
+  }
   recordAnswer(questionId: string, correct: boolean, at: Date) {
     this.#data.answers ??= {};
     this.#data.answers[questionId] = addAnswer(this.#data.answers[questionId], correct, at);
+    this.#data.days = addDay(this.#data.days, correct, at);
     this.#save();
   }
 
