@@ -290,3 +290,22 @@ body,
 .fact small {
   color: #a7adbb;
 }
+
+/* Study break: covers the game (any game) until the break is over; cards stay on top. */
+.study-break {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 12, 16, 0.86);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 4vh;
+  z-index: -1;
+}
+.study-break-box {
+  text-align: center;
+  color: #eef0f4;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}

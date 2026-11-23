@@ -189,3 +189,79 @@ describe('BenchLesson and LoadingFacts', () => {
     expect(engine.activeChallenge).toBeUndefined();
   });
 });
+
+describe('Study break', () => {
+  function breakEngine(unlock: 'right-answers' | 'questions' | 'minutes', skippable = true) {
+    let now = new Date('2026-11-23T12:00:00Z');
+    const engine = new Engine({
+      pack: { id: 'p', title: 'P', language: 'en' },
+      questions,
+      store: new MemoryProgressStore(),
+      mechanics: [],
+      rewards: { xpForCorrect: 10, effects: [] },
+      clock: () => now,
+      studyBreak: { everyMs: 10 * 60_000, unlock, amount: 2, skippable },
+    });
+    engine.gameConnected(hello);
+    const advance = (ms: number) => {
+      now = new Date(now.getTime() + ms);
+    };
+    // Ticks every 5 s like the hub; returns everything sent.
+    const play = (ms: number) => {
+      const out = [];
+      for (let t = 0; t < ms; t += 5000) {
+        advance(5000);
+        out.push(...engine.tick());
+      }
+      return out.map((o) => o.message);
+    };
+    const answer = (value: boolean) => {
+      const active = engine.activeChallenge;
+      if (!active) throw new Error('no question');
+      return engine
+        .handleAnswer({
+          type: 'answer',
+          challengeId: active.id,
+          answer: { kind: 'boolean', value },
+        })
+        .map((o) => o.message);
+    };
+    return { engine, play, answer, advance };
+  }
+
+  it('starts after N minutes of play and ends after enough right answers', () => {
+    const t = breakEngine('right-answers');
+    t.engine.tick();
+    expect(t.play(9 * 60_000).some((m) => m.type === 'break')).toBe(false);
+    const started = t.play(60_000);
+    expect(started.find((m) => m.type === 'break')).toMatchObject({ state: 'started', needed: 2 });
+    expect(started.some((m) => m.type === 'challenge')).toBe(true);
+
+    expect(t.answer(false).find((m) => m.type === 'break')).toMatchObject({ done: 0 });
+    t.play(5000); // next question after a pause
+    expect(t.answer(true).find((m) => m.type === 'break')).toMatchObject({
+      state: 'progress',
+      done: 1,
+    });
+    t.play(5000);
+    expect(t.answer(true).find((m) => m.type === 'break')).toMatchObject({ state: 'ended' });
+  });
+
+  it('ends after the minutes, and other modes wait during the break', () => {
+    const t = breakEngine('minutes');
+    t.engine.tick();
+    t.play(10 * 60_000);
+    const later = t.play(2 * 60_000 + 5000);
+    expect(later.find((m) => m.type === 'break' && m.state === 'ended')).toBeTruthy();
+  });
+
+  it('can be skipped only when allowed', () => {
+    for (const skippable of [true, false]) {
+      const t = breakEngine('questions', skippable);
+      t.engine.tick();
+      const started = t.play(10 * 60_000).find((m) => m.type === 'break');
+      if (started?.type !== 'break') throw new Error('no break');
+      expect(t.engine.handleBreakSkip(started.id).length > 0).toBe(skippable);
+    }
+  });
+});

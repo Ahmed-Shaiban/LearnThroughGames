@@ -45,6 +45,11 @@ internal sealed class QuestionCard : MonoBehaviour
     private string _feedbackText = "";
     private float _feedbackUntil;
 
+    // A study break: the game stays paused between questions until the break ends.
+    private string? _breakId;
+    private bool _breakSkippable;
+    private string _breakText = "";
+
     // A short lesson (e.g. at a bench) uses the text card; its question comes after Continue.
     private string? _lessonId;
 
@@ -97,7 +102,13 @@ internal sealed class QuestionCard : MonoBehaviour
             }
             if (!_waiting) ReadInput();
         }
-        if (Open) KeepPaused();
+        if (Open || _breakId != null) KeepPaused();
+        if (!Open && _breakId != null && _breakSkippable && Pressed(a => a.attack))
+        {
+            _hub.SendBreakSkip(_breakId);
+            _breakId = null;
+            Resume();
+        }
     }
 
     private void Handle(JObject message)
@@ -112,6 +123,9 @@ internal sealed class QuestionCard : MonoBehaviour
                 break;
             case "lesson":
                 ShowLesson(message);
+                break;
+            case "break":
+                UpdateBreak(message);
                 break;
             case "fact":
                 var source = (string?)message["source"];
@@ -147,6 +161,25 @@ internal sealed class QuestionCard : MonoBehaviour
         _showingFeedback = false;
         _openedAt = Time.realtimeSinceStartup;
         _layoutFor = -1;
+        Pause();
+    }
+
+    private void UpdateBreak(JObject message)
+    {
+        _language = ((string?)message["language"] ?? _language).Split('-')[0];
+        if ((string?)message["state"] == "ended")
+        {
+            _breakId = null;
+            if (!Open) Resume();
+            return;
+        }
+        _breakId = (string?)message["id"];
+        _breakSkippable = (bool?)message["skippable"] ?? false;
+        var done = (int?)message["done"] ?? 0;
+        var needed = (int?)message["needed"] ?? 0;
+        var key = "break." + ((string?)message["unlock"] ?? "right-answers");
+        _breakText = Word("breakTitle") + "  " + Word(key).Replace("{done}", done.ToString()).Replace("{needed}", needed.ToString())
+            + (_breakSkippable ? "  " + Word("breakSkip") : "");
         Pause();
     }
 
@@ -270,7 +303,7 @@ internal sealed class QuestionCard : MonoBehaviour
         _challengeId = null;
         _showingFeedback = false;
         _waiting = false;
-        Resume();
+        if (_breakId == null) Resume();
     }
 
     // ── Pausing ────────────────────────────────────────────────────────────────
@@ -313,6 +346,7 @@ internal sealed class QuestionCard : MonoBehaviour
         GUI.depth = -1000;
         var scale = Screen.height / 1080f;
         EnsureStyles(scale);
+        if (_breakId != null) DrawBreak();
         if (!Open)
         {
             if (Time.realtimeSinceStartup < _factUntil) DrawFact();
@@ -389,6 +423,25 @@ internal sealed class QuestionCard : MonoBehaviour
         {
             GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
             cy += lineHeight;
+        }
+    }
+
+    /// <summary>The study break: a banner at the top with what is left to do.</summary>
+    private void DrawBreak()
+    {
+        var width = Mathf.Min(Screen.width * 0.7f, 1300f * Screen.height / 1080f);
+        var pad = 16f * Screen.height / 1080f;
+        var lines = ArabicText.Lines(_breakText, width - 2 * pad, Measure);
+        var lineHeight = _text!.lineHeight * 1.2f;
+        var x = (Screen.width - width) / 2f;
+        var y = Screen.height * 0.04f;
+        GUI.DrawTexture(new Rect(x, y, width, lines.Count * lineHeight + 2 * pad), _panel);
+        _text.alignment = _language == "ar" ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
+        _text.normal.textColor = new Color(1f, 0.83f, 0.47f);
+        foreach (var line in lines)
+        {
+            GUI.Label(new Rect(x + pad, y + pad, width - 2 * pad, lineHeight), line, _text);
+            y += lineHeight;
         }
     }
 
@@ -483,6 +536,11 @@ internal sealed class QuestionCard : MonoBehaviour
         ["answerIs"] = ("الإجابة:", "The answer:"),
         ["hint"] = ("اختر بالأسهم أو بالأرقام 1-4، ثم اقفز للإجابة. الضرب: لاحقًا.", "Choose with Up/Down or 1-4, then Jump to answer. Attack: later."),
         ["waiting"] = ("…", "…"),
+        ["breakTitle"] = ("استراحة دراسة:", "Study break:"),
+        ["break.right-answers"] = ("أجب {done}/{needed} إجابات صحيحة لتعود للعب.", "get {done}/{needed} right answers to play again."),
+        ["break.questions"] = ("أجب {done}/{needed} أسئلة لتعود للعب.", "answer {done}/{needed} questions to play again."),
+        ["break.minutes"] = ("ادرس {done}/{needed} دقائق ثم تعود للعب.", "study {done}/{needed} minutes, then play again."),
+        ["breakSkip"] = ("(الضرب: إنهاء)", "(Attack: end it)"),
         ["hintPick"] = ("اختر العناصر بالترتيب: بالأسهم ثم القفز، أو بالأرقام. الضرب: تراجع.", "Pick the items in order: Up/Down then Jump, or 1-6. Attack: undo."),
     };
 

@@ -83,6 +83,9 @@ internal sealed class HubConnection
     public void SendAnswer(string challengeId, JObject answer) =>
         Send(new JObject { ["type"] = "answer", ["challengeId"] = challengeId, ["answer"] = answer });
 
+    public void SendBreakSkip(string breakId) =>
+        Send(new JObject { ["type"] = "break.skip", ["breakId"] = breakId });
+
     public void SendLessonDone(string lessonId) =>
         Send(new JObject { ["type"] = "lesson.done", ["lessonId"] = lessonId });
 
@@ -179,6 +182,7 @@ internal sealed class HubConnection
                     case "feedback":
                     case "lesson":
                     case "fact":
+                    case "break":
                         _uiInbox.Enqueue(message);
                         break;
                     case "error":

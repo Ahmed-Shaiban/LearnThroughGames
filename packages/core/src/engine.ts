@@ -55,12 +55,22 @@ export interface EngineOptions {
   random?: () => number;
   /** Questions to answer per day (0 = no daily goal). */
   dailyGoal?: number;
+  /** Study breaks: play pauses every `everyMs` of play until the unlock is reached. */
+  studyBreak?: StudyBreakOptions;
   /** The pack's facts, for facts shown while loading. */
   facts?: { id: string; statement: string; lessonId: string }[];
 }
 
 /** What a surface can show when it does not say (the first two kinds, from protocol v1.0). */
 const BASIC_KINDS: ReadonlySet<string> = new Set(['multiple-choice', 'true-false']);
+
+export interface StudyBreakOptions {
+  everyMs: number;
+  unlock: 'right-answers' | 'questions' | 'minutes';
+  /** How many right answers / questions / minutes. */
+  amount: number;
+  skippable: boolean;
+}
 
 /** What the engine wants the hub to send. The engine itself does no IO. */
 export type Outbound =
@@ -91,6 +101,12 @@ export class Engine {
     { challengeId: string; name: string; amount: number }
   >();
   #active: ActiveChallenge | undefined;
+  /** Play time since the last study break (counted on ticks while a game is connected). */
+  #playMs = 0;
+  #lastTick: number | undefined;
+  #break:
+    | { id: string; done: number; startedAt: number; lastBusy: number; integrationId?: string }
+    | undefined;
   /** A lesson on screen; its question comes when the player continues. */
   #pendingLesson:
     | {
@@ -181,7 +197,8 @@ export class Engine {
     game: ConnectedGame | undefined,
     out: Outbound[],
   ): MechanicContext {
-    const busy = () => this.#active !== undefined || this.#pendingLesson !== undefined;
+    const busy = () =>
+      this.#active !== undefined || this.#pendingLesson !== undefined || this.#break !== undefined;
     return {
       now,
       challengeActive: busy(),
@@ -195,6 +212,89 @@ export class Engine {
       },
       showFact: () => {
         if (!busy()) out.push(...this.#fact());
+      },
+    };
+  }
+
+  /** The player ends a study break early (when allowed). */
+  handleBreakSkip(breakId: string): Outbound[] {
+    const options = this.#options.studyBreak;
+    if (!this.#break || this.#break.id !== breakId || !options?.skippable) return [];
+    return this.#endBreak();
+  }
+
+  #studyBreakTick(now: Date, integrationId: string | undefined): Outbound[] {
+    const options = this.#options.studyBreak;
+    const time = now.getTime();
+    const delta = this.#lastTick === undefined ? 0 : Math.min(time - this.#lastTick, 30_000);
+    this.#lastTick = time;
+    if (!options || options.everyMs <= 0) return [];
+
+    const current = this.#break;
+    if (!current) {
+      if (this.#games.size === 0) return [];
+      this.#playMs += delta;
+      const busy = this.#active !== undefined || this.#pendingLesson !== undefined;
+      if (this.#playMs < options.everyMs || busy) return [];
+      this.#playMs = 0;
+      this.#break = {
+        id: this.#newId(),
+        done: 0,
+        startedAt: time,
+        lastBusy: Number.NEGATIVE_INFINITY,
+        ...(integrationId ? { integrationId } : {}),
+      };
+      return [this.#breakMessage('started'), ...this.#ask('study-break', integrationId, now)];
+    }
+
+    if (options.unlock === 'minutes') {
+      const minutes = Math.floor((time - current.startedAt) / 60_000);
+      if (minutes >= options.amount) return this.#endBreak();
+      if (minutes !== current.done) {
+        current.done = minutes;
+        return [this.#breakMessage('progress')];
+      }
+    }
+    // Next question a few seconds after the last one, so its feedback can be read.
+    if (this.#active || this.#pendingLesson) {
+      current.lastBusy = time;
+      return [];
+    }
+    if (time - current.lastBusy < 4_000) return [];
+    current.lastBusy = time;
+    return this.#ask('study-break', current.integrationId, now);
+  }
+
+  /** Counts an answer toward the break's unlock; ends the break when it is reached. */
+  #studyBreakAnswer(correct: boolean): Outbound[] {
+    const options = this.#options.studyBreak;
+    const current = this.#break;
+    if (!options || !current || options.unlock === 'minutes') return [];
+    if (options.unlock === 'questions' || correct) current.done++;
+    current.lastBusy = this.#clock().getTime();
+    return current.done >= options.amount ? this.#endBreak() : [this.#breakMessage('progress')];
+  }
+
+  #endBreak(): Outbound[] {
+    const message = this.#breakMessage('ended');
+    this.#break = undefined;
+    this.#playMs = 0;
+    return [message];
+  }
+
+  #breakMessage(state: 'started' | 'progress' | 'ended'): Outbound {
+    const options = this.#options.studyBreak as StudyBreakOptions;
+    return {
+      to: 'clients',
+      message: {
+        type: 'break',
+        id: this.#break?.id ?? 'break',
+        state,
+        language: this.#options.pack.language,
+        unlock: options.unlock,
+        needed: options.amount,
+        done: Math.min(this.#break?.done ?? 0, options.amount),
+        skippable: options.skippable,
       },
     };
   }
@@ -275,6 +375,7 @@ export class Engine {
     for (const mechanic of this.#options.mechanics) {
       mechanic.onTick?.(this.#context(now, integrationId, game, out));
     }
+    out.push(...this.#studyBreakTick(now, integrationId));
     return out;
   }
 
@@ -359,6 +460,7 @@ export class Engine {
       },
     });
     out.push({ to: 'clients', message: this.state() });
+    out.push(...this.#studyBreakAnswer(correct));
     return out;
   }
 

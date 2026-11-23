@@ -258,12 +258,11 @@ export class Hub {
   }
 
   /** Answers, dismissals and "lesson read" from any screen (a client or a game's own UI). */
-  #fromScreen(
-    data: Extract<ClientToHub, { type: 'answer' | 'dismiss' | 'lesson.done' }>,
-  ): Outbound[] {
+  #fromScreen(data: ClientToHub): Outbound[] {
     const { engine } = this.#options;
     if (data.type === 'answer') return engine.handleAnswer(data);
     if (data.type === 'lesson.done') return engine.handleLessonDone(data.lessonId);
+    if (data.type === 'break.skip') return engine.handleBreakSkip(data.breakId);
     return engine.handleDismiss(data.challengeId);
   }
 
@@ -311,8 +310,11 @@ export class Hub {
 
 function isForSurface(
   m: HubToClient,
-): m is Extract<HubToClient, { type: 'challenge' | 'feedback' | 'reward' | 'lesson' | 'fact' }> {
-  return ['challenge', 'feedback', 'reward', 'lesson', 'fact'].includes(m.type);
+): m is Extract<
+  HubToClient,
+  { type: 'challenge' | 'feedback' | 'reward' | 'lesson' | 'fact' | 'break' }
+> {
+  return ['challenge', 'feedback', 'reward', 'lesson', 'fact', 'break'].includes(m.type);
 }
 
 const SAFE_ID = /^[a-z0-9-]+$/;

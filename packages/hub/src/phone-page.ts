@@ -51,16 +51,16 @@ export const PHONE_SCRIPT = `(function () {
       offline: 'غير متصل بالحاسوب. تأكد أن الهاتف والحاسوب على نفس شبكة الواي فاي.', died: 'سقطت! أجب لتكسب مكافأة',
       rested: 'استراحة! سؤال سريع', warmup: 'إحماء: مراجعة قبل اللعب', question: 'سؤال', yes: 'صح', no: 'خطأ', later: 'لاحقاً', send: 'أجب', undo: 'تراجع',
       type: 'اكتب الإجابة', right: 'أحسنت!', wrong: 'ليست صحيحة', answer: 'الإجابة', listen: '🔊 استمع', ok: 'متابعة',
-      order: 'اضغط العناصر بالترتيب الصحيح', match: 'اختر ما يناسب', xp: 'نقطة', lesson: 'درس قصير' },
+      order: 'اضغط العناصر بالترتيب الصحيح', match: 'اختر ما يناسب', xp: 'نقطة', lesson: 'درس قصير', break: 'استراحة دراسة', skip: 'إنهاء الاستراحة' },
     en: { wait: 'Waiting for a question… Play, and it will appear here.', pair: 'On the PC: star icon → "Connect a phone", then scan the code.',
       offline: 'Not connected to the PC. Make sure the phone and PC are on the same Wi-Fi.', died: 'You fell! Answer to earn a reward',
       rested: 'Rest stop! Quick question', warmup: 'Warm-up: a quick review', question: 'Question', yes: 'True', no: 'False', later: 'Later', send: 'Answer', undo: 'Undo',
       type: 'Type the answer', right: 'Well done!', wrong: 'Not quite', answer: 'Answer', listen: '🔊 Listen', ok: 'Continue',
-      order: 'Tap the items in the right order', match: 'Choose its partner', xp: 'XP', lesson: 'A short lesson' }
+      order: 'Tap the items in the right order', match: 'Choose its partner', xp: 'XP', lesson: 'A short lesson', break: 'Study break', skip: 'End the break' }
   };
   var app = document.getElementById('app');
   var lang = (navigator.language || 'ar').indexOf('ar') === 0 ? 'ar' : 'en';
-  var socket = null, state = null, challenge = null, picked = [], xp = 0, audio = null, today = null;
+  var socket = null, state = null, challenge = null, picked = [], xp = 0, audio = null, today = null, studyBreak = null;
 
   function t(key) { return (T[lang] || T.en)[key] || key; }
   function setLang(l) {
@@ -128,6 +128,10 @@ export const PHONE_SCRIPT = `(function () {
       if (audio) audio.play().catch(function () {});
       render();
     }
+    if (m.type === 'break') {
+      studyBreak = m.state === 'ended' ? null : m;
+      if (!challenge) render();
+    }
     if (m.type === 'lesson') {
       setLang(m.language);
       show([
@@ -154,6 +158,9 @@ export const PHONE_SCRIPT = `(function () {
     if (!challenge) {
       show([el('div', { class: 'top' }, [el('span', { text: '⭐ ' + xp + ' ' + t('xp') }),
         today ? el('span', { text: '📅 ' + Math.min(today.answered, today.goal) + '/' + today.goal }) : null]),
+        studyBreak ? el('div', { class: 'reason', text: t('break') + ': ' + studyBreak.done + '/' + studyBreak.needed }) : null,
+        studyBreak && studyBreak.skippable ? el('button', { class: 'small', text: t('skip'), onclick: function () {
+          send({ type: 'break.skip', breakId: studyBreak.id }); studyBreak = null; render(); } }) : null,
         el('p', { class: 'center', text: t('wait') })]);
       return;
     }

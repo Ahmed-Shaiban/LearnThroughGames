@@ -48,6 +48,18 @@ const FIELDS: Record<string, { group: string; ar: string; en: string }> = {
     en: 'Warm-up questions when play starts (0 = none)',
   },
   lessonAtBench: { group: 'when', ar: 'درس قصير عند المقعد', en: 'A short lesson at benches' },
+  studyBreakEveryMinutes: {
+    group: 'break',
+    ar: 'استراحة دراسة كل كم دقيقة لعب (0 = لا)',
+    en: 'Study break every N minutes of play (0 = never)',
+  },
+  studyBreakUnlock: { group: 'break', ar: 'ما ينهي الاستراحة', en: 'What ends the break' },
+  studyBreakAmount: {
+    group: 'break',
+    ar: 'كم (إجابات / أسئلة / دقائق)',
+    en: 'How many (answers / questions / minutes)',
+  },
+  studyBreakSkippable: { group: 'break', ar: 'يمكن إنهاؤها مبكراً', en: 'Can be ended early' },
   factsOnLoading: {
     group: 'screen',
     ar: 'معلومة أثناء تحميل اللعبة',
@@ -59,6 +71,7 @@ const FIELDS: Record<string, { group: string; ar: string; en: string }> = {
 const GROUPS: Record<string, { ar: string; en: string }> = {
   play: { ar: 'طريقة اللعب', en: 'How to play' },
   when: { ar: 'متى تظهر الأسئلة', en: 'When to ask' },
+  break: { ar: 'استراحة الدراسة', en: 'Study break' },
   rewards: { ar: 'المكافآت', en: 'Rewards' },
   screen: { ar: 'الشاشة والصوت', en: 'Screen and sound' },
   pack: { ar: 'المادة', en: 'What to study' },
@@ -75,6 +88,9 @@ const OPTION_LABELS: Record<string, { ar: string; en: string }> = {
   always: { ar: 'دائماً', en: 'Always' },
   'with-questions': { ar: 'مع الأسئلة فقط', en: 'Only with questions' },
   never: { ar: 'مخفية', en: 'Hidden' },
+  'right-answers': { ar: 'إجابات صحيحة', en: 'Right answers' },
+  questions: { ar: 'أسئلة', en: 'Questions' },
+  minutes: { ar: 'دقائق', en: 'Minutes' },
 };
 
 const TEXT = {

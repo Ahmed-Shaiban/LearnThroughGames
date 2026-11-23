@@ -26,6 +26,13 @@ const strings = {
     boss: 'استعد للزعيم! سؤال أولاً',
     timer: 'وقت سؤال سريع',
     warmUp: 'إحماء: مراجعة سريعة قبل اللعب',
+    'study-break': 'استراحة دراسة',
+    breakTitle: 'استراحة دراسة ⏸',
+    'break.right-answers': 'أجب {done}/{needed} إجابات صحيحة لتعود للعب',
+    'break.questions': 'أجب {done}/{needed} أسئلة لتعود للعب',
+    'break.minutes': 'ادرس {done}/{needed} دقائق ثم تعود للعب',
+    breakSkip: 'إنهاء الاستراحة',
+    breakOver: 'انتهت الاستراحة، استمتع باللعب!',
     typeHere: 'اكتب الإجابة هنا',
     submit: 'أجب',
     undo: 'تراجع',
@@ -59,6 +66,13 @@ const strings = {
     boss: 'Boss ahead! Question first',
     timer: 'Time for a quick question',
     warmUp: 'Warm-up: a quick review before you play',
+    'study-break': 'Study break',
+    breakTitle: 'Study break ⏸',
+    'break.right-answers': 'Get {done}/{needed} right answers to play again',
+    'break.questions': 'Answer {done}/{needed} questions to play again',
+    'break.minutes': 'Study {done}/{needed} minutes, then play again',
+    breakSkip: 'End the break',
+    breakOver: 'Break over. Have fun!',
     typeHere: 'Type the answer here',
     submit: 'Answer',
     undo: 'Undo',
@@ -82,6 +96,7 @@ export function reasonText(language: string, reason: string): string {
   if (reason === 'boss.started') return t(language, 'boss');
   if (reason === 'timer') return t(language, 'timer');
   if (reason === 'warm-up') return t(language, 'warmUp');
+  if (reason === 'study-break') return t(language, 'study-break');
   return t(language, 'generic');
 }
 

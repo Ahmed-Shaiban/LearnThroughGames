@@ -6,6 +6,7 @@ export {
   type Outbound,
   type ProgressStore,
   type RewardRules,
+  type StudyBreakOptions,
 } from './engine.ts';
 export { correctAnswer, isCorrect, normalizeText, textMatches, toView } from './grading.ts';
 export {

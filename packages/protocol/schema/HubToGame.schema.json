@@ -424,6 +424,42 @@
       },
       "required": ["type", "id", "language", "text"],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "break"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "state": {
+          "type": "string",
+          "enum": ["started", "progress", "ended"]
+        },
+        "language": {
+          "type": "string"
+        },
+        "unlock": {
+          "type": "string",
+          "enum": ["right-answers", "questions", "minutes"]
+        },
+        "needed": {
+          "type": "number"
+        },
+        "done": {
+          "type": "number"
+        },
+        "skippable": {
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "id", "state", "language", "unlock", "needed", "done", "skippable"],
+      "additionalProperties": false
     }
   ]
 }

@@ -30,6 +30,7 @@ const bridge: OverlayBridge & {
   answer: (challengeId, answer) => ipcRenderer.send(IPC.answer, challengeId, answer),
   dismiss: (challengeId) => ipcRenderer.send(IPC.dismiss, challengeId),
   lessonDone: (lessonId) => ipcRenderer.send(IPC.lessonDone, lessonId),
+  skipBreak: (breakId) => ipcRenderer.send(IPC.skipBreak, breakId),
   setInteractive: (interactive) => ipcRenderer.send(IPC.interactive, interactive),
   setKeyboard: (on) => ipcRenderer.send(IPC.keyboard, on),
 };

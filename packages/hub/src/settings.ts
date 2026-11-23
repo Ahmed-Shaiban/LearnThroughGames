@@ -52,6 +52,14 @@ export const Settings = z.object({
   warmUpQuestions: z.number().int().min(0).max(10).default(0),
   /** At a bench, show a short lesson section before the question about it. */
   lessonAtBench: z.boolean().default(false),
+  /** Study break: pause play every N minutes of play to study (0 = never). */
+  studyBreakEveryMinutes: z.number().min(0).max(240).default(0),
+  /** What ends a study break: right answers, questions answered, or minutes. */
+  studyBreakUnlock: z.enum(['right-answers', 'questions', 'minutes']).default('right-answers'),
+  /** How many right answers / questions / minutes end the break. */
+  studyBreakAmount: z.number().int().min(1).max(60).default(5),
+  /** Whether the player may end a study break early. */
+  studyBreakSkippable: z.boolean().default(true),
   /** Questions to answer per day; 0 = no daily goal. */
   dailyGoal: z.number().int().min(0).max(200).default(10),
   /** Show a fact from your material while the game loads (games that support it). */
@@ -93,6 +101,9 @@ export const TEMPLATES = {
       warmUpQuestions: 3,
       lessonAtBench: true,
       factsOnLoading: true,
+      studyBreakEveryMinutes: 25,
+      studyBreakUnlock: 'right-answers',
+      studyBreakAmount: 5,
     },
   },
   exam: {
@@ -109,6 +120,9 @@ export const TEMPLATES = {
       warmUpQuestions: 5,
       lessonAtBench: true,
       factsOnLoading: true,
+      studyBreakEveryMinutes: 25,
+      studyBreakUnlock: 'minutes',
+      studyBreakAmount: 5,
     },
   },
   language: {

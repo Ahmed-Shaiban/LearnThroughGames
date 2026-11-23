@@ -483,6 +483,9 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
   ipcMain.on(IPC.lessonDone, (_e, lessonId: string) =>
     socket.send(JSON.stringify({ type: 'lesson.done', lessonId })),
   );
+  ipcMain.on(IPC.skipBreak, (_e, breakId: string) =>
+    socket.send(JSON.stringify({ type: 'break.skip', breakId })),
+  );
   return socket;
 }
 
@@ -552,6 +555,12 @@ app.whenReady().then(async () => {
     voice: settings.voice,
     inGameQuestions: settings.questionScreen === 'game',
     dailyGoal: settings.dailyGoal,
+    studyBreak: {
+      everyMinutes: settings.studyBreakEveryMinutes,
+      unlock: settings.studyBreakUnlock,
+      amount: settings.studyBreakAmount,
+      skippable: settings.studyBreakSkippable,
+    },
     triggers: {
       askOnDeath: settings.askOnDeath,
       askAtBench: settings.askAtBench,

@@ -7,6 +7,7 @@ import type {
   LessonMessage,
   RewardMessage,
   StateMessage,
+  StudyBreakMessage,
 } from '@game-learning/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OverlayBridge, XpBadgeMode } from '../../shared/bridge.ts';
@@ -42,6 +43,7 @@ type Card =
 export function App() {
   const [card, setCard] = useState<Card | undefined>();
   const [fact, setFact] = useState<FactMessage | undefined>();
+  const [studyBreak, setStudyBreak] = useState<StudyBreakMessage | undefined>();
   const [state, setState] = useState<StateMessage | undefined>();
   // Start hidden until the main process says the player's preference.
   const [xpBadge, setXpBadge] = useState<XpBadgeMode>('never');
@@ -73,6 +75,21 @@ export function App() {
           setCard({ kind: 'lesson', lesson: message });
         }
         if (message.type === 'fact' && !gameShowsQuestions.current) setFact(message);
+        // Study break: the game pauses itself when it draws questions; otherwise the overlay
+        // covers the screen until the break is over.
+        if (message.type === 'break' && !gameShowsQuestions.current) {
+          if (message.state === 'ended') {
+            setStudyBreak(undefined);
+            setFact({
+              type: 'fact',
+              id: message.id,
+              language: message.language,
+              text: t(message.language, 'breakOver'),
+            });
+          } else {
+            setStudyBreak(message);
+          }
+        }
         if (message.type === 'feedback') {
           setCard((c) =>
             c?.kind === 'challenge' && c.challenge.id === message.challengeId
@@ -91,8 +108,11 @@ export function App() {
     [],
   );
 
-  // Clicks and number keys go to the overlay only while a card is on screen.
-  useEffect(() => bridge.setInteractive(card !== undefined), [card]);
+  // Clicks and number keys go to the overlay only while a card (or a study break) is on screen.
+  useEffect(
+    () => bridge.setInteractive(card !== undefined || studyBreak !== undefined),
+    [card, studyBreak],
+  );
 
   const answer = useCallback(
     (value: Answer) => {
@@ -142,7 +162,7 @@ export function App() {
   const language =
     card?.kind === 'lesson'
       ? card.lesson.language
-      : (card?.challenge.language ?? fact?.language ?? 'ar');
+      : (card?.challenge.language ?? studyBreak?.language ?? fact?.language ?? 'ar');
   return (
     <div className="stage" dir={isRtl(language) ? 'rtl' : 'ltr'} lang={language}>
       {state && showXpBadge(xpBadge, xpHidden, card !== undefined) && (
@@ -153,6 +173,30 @@ export function App() {
             ` · 📅 ${Math.min(state.today.answered, state.today.goal)}/${state.today.goal}${
               state.today.answered >= state.today.goal ? ' ✓' : ''
             }`}
+        </div>
+      )}
+      {studyBreak && (
+        <div className="study-break">
+          <div className="study-break-box">
+            <div className="prompt">{t(language, 'breakTitle')}</div>
+            <div>
+              {t(language, `break.${studyBreak.unlock}`)
+                .replace('{done}', String(studyBreak.done))
+                .replace('{needed}', String(studyBreak.needed))}
+            </div>
+            {studyBreak.skippable && (
+              <button
+                type="button"
+                className="later"
+                onClick={() => {
+                  bridge.skipBreak(studyBreak.id);
+                  setStudyBreak(undefined);
+                }}
+              >
+                {t(language, 'breakSkip')}
+              </button>
+            )}
+          </div>
         </div>
       )}
       {fact && !card && (

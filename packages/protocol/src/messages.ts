@@ -240,6 +240,26 @@ export const LessonMessage = z.object({
   body: z.string(),
 });
 
+/**
+ * A study break: play pauses until the player has done enough (right answers, questions or
+ * minutes). Sent when it starts, after each step, and when it ends. Questions come as usual.
+ */
+export const StudyBreakMessage = z.object({
+  type: z.literal('break'),
+  id: Id,
+  state: z.enum(['started', 'progress', 'ended']),
+  language: z.string(),
+  /** What unlocks the game again. */
+  unlock: z.enum(['right-answers', 'questions', 'minutes']),
+  needed: z.number(),
+  done: z.number(),
+  /** Whether the player may end the break early. */
+  skippable: z.boolean(),
+});
+
+/** The player ends a study break early (only when it is skippable). */
+export const BreakSkipMessage = z.object({ type: z.literal('break.skip'), breakId: Id });
+
 /** The player finished reading a lesson. */
 export const LessonDoneMessage = z.object({ type: z.literal('lesson.done'), lessonId: Id });
 
@@ -287,6 +307,7 @@ export const GameToHub = z.discriminatedUnion('type', [
   AnswerMessage, // only from games that declared a surface
   DismissMessage,
   LessonDoneMessage,
+  BreakSkipMessage,
 ]);
 export const HubToGame = z.discriminatedUnion('type', [
   Welcome,
@@ -297,11 +318,13 @@ export const HubToGame = z.discriminatedUnion('type', [
   RewardMessage,
   LessonMessage,
   FactMessage,
+  StudyBreakMessage,
 ]);
 export const ClientToHub = z.discriminatedUnion('type', [
   AnswerMessage,
   DismissMessage,
   LessonDoneMessage,
+  BreakSkipMessage,
 ]);
 export const HubToClient = z.discriminatedUnion('type', [
   Welcome,
@@ -312,6 +335,7 @@ export const HubToClient = z.discriminatedUnion('type', [
   RewardMessage,
   LessonMessage,
   FactMessage,
+  StudyBreakMessage,
 ]);
 
 export type GameHello = z.infer<typeof GameHello>;
@@ -337,3 +361,4 @@ export type ClientToHub = z.infer<typeof ClientToHub>;
 export type HubToClient = z.infer<typeof HubToClient>;
 export type LessonMessage = z.infer<typeof LessonMessage>;
 export type FactMessage = z.infer<typeof FactMessage>;
+export type StudyBreakMessage = z.infer<typeof StudyBreakMessage>;

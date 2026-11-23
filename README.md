@@ -120,26 +120,30 @@ The easiest way is a **template** for your goal (in the settings window, or tray
 
 More settings (time limits, penalties, typed answers) will join the presets as they are built ([ADR 0008](docs/adr/0008-everything-configurable.md)).
 
-| Setting           | Default  | What it does                                                                                                               |
-| ----------------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `preset`          | `gentle` | A bundle of the values below: `gentle`, `student`, `challenge` or `hardcore`                                               |
-| `cooldownSeconds` | `30`     | Minimum seconds between two questions after deaths                                                                         |
-| `askOnDeath`      | `true`   | Ask after a death                                                                                                          |
-| `askAtBench`      | `true`   | Ask when resting at a bench (at most once a minute)                                                                        |
-| `askOnNewArea`    | `false`  | Ask on entering a new region of the game                                                                                   |
-| `askBeforeBoss`   | `false`  | Ask just before a boss fight (Hollow Knight: an enemy with 200+ health)                                                    |
-| `askEveryMinutes` | `0`      | Ask every N minutes of play; `0` = never                                                                                   |
-| `currencyReward`  | `50`     | Geo (in-game money) for a right answer                                                                                     |
-| `rewardsInGame`   | `true`   | `false` keeps rewards in the companion (XP only)                                                                           |
-| `voice`           | `true`   | Read questions aloud when the pack has audio (`pnpm pipeline audio`)                                                       |
-| `xpBadge`         | `always` | XP badge: `always`, `with-questions` (only while a question shows) or `never`. **Ctrl+Shift+H** hides or shows it any time |
-| `textScale`       | `1`      | Size of the question text (`1.5` = 50% bigger)                                                                             |
-| `questionScreen`  | `game`   | Where questions appear: `game` (drawn by the game's mod: full screen and controller) or `overlay` (the app's window)       |
-| `dailyGoal`       | `10`     | Questions per day; the badge shows today's progress, My progress shows the streak and a calendar (`0` = no goal)           |
-| `warmUpQuestions` | `0`      | Review questions in a row when the game starts                                                                             |
-| `lessonAtBench`   | `false`  | At a bench, a short lesson section before the question                                                                     |
-| `factsOnLoading`  | `true`   | A fact from your material while the game loads (games that support it)                                                     |
-| `packDir`         | (none)   | Folder of the content pack to study                                                                                        |
+| Setting                  | Default         | What it does                                                                                                               |
+| ------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `preset`                 | `gentle`        | A bundle of the values below: `gentle`, `student`, `challenge` or `hardcore`                                               |
+| `cooldownSeconds`        | `30`            | Minimum seconds between two questions after deaths                                                                         |
+| `askOnDeath`             | `true`          | Ask after a death                                                                                                          |
+| `askAtBench`             | `true`          | Ask when resting at a bench (at most once a minute)                                                                        |
+| `askOnNewArea`           | `false`         | Ask on entering a new region of the game                                                                                   |
+| `askBeforeBoss`          | `false`         | Ask just before a boss fight (Hollow Knight: an enemy with 200+ health)                                                    |
+| `askEveryMinutes`        | `0`             | Ask every N minutes of play; `0` = never                                                                                   |
+| `currencyReward`         | `50`            | Geo (in-game money) for a right answer                                                                                     |
+| `rewardsInGame`          | `true`          | `false` keeps rewards in the companion (XP only)                                                                           |
+| `voice`                  | `true`          | Read questions aloud when the pack has audio (`pnpm pipeline audio`)                                                       |
+| `xpBadge`                | `always`        | XP badge: `always`, `with-questions` (only while a question shows) or `never`. **Ctrl+Shift+H** hides or shows it any time |
+| `textScale`              | `1`             | Size of the question text (`1.5` = 50% bigger)                                                                             |
+| `questionScreen`         | `game`          | Where questions appear: `game` (drawn by the game's mod: full screen and controller) or `overlay` (the app's window)       |
+| `studyBreakEveryMinutes` | `0`             | Study break: pause play every N minutes of play (`0` = never). Serious study and Exam prep use 25                          |
+| `studyBreakUnlock`       | `right-answers` | What ends the break: `right-answers`, `questions` or `minutes`                                                             |
+| `studyBreakAmount`       | `5`             | How many of them                                                                                                           |
+| `studyBreakSkippable`    | `true`          | Whether the player may end the break early (`false` for a parent-set break)                                                |
+| `dailyGoal`              | `10`            | Questions per day; the badge shows today's progress, My progress shows the streak and a calendar (`0` = no goal)           |
+| `warmUpQuestions`        | `0`             | Review questions in a row when the game starts                                                                             |
+| `lessonAtBench`          | `false`         | At a bench, a short lesson section before the question                                                                     |
+| `factsOnLoading`         | `true`          | A fact from your material while the game loads (games that support it)                                                     |
+| `packDir`                | (none)          | Folder of the content pack to study                                                                                        |
 
 The pack can also be chosen with `--pack=<folder>` or the `GL_PACK` variable. If a value has a mistake, the app tells you in its log and uses the default for that value only.
 

@@ -29,6 +29,13 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   inGameQuestions?: boolean;
   /** Questions per day (0 = none). */
   dailyGoal?: number;
+  /** Study breaks (off when everyMinutes is 0). */
+  studyBreak?: {
+    everyMinutes: number;
+    unlock: 'right-answers' | 'questions' | 'minutes';
+    amount: number;
+    skippable: boolean;
+  };
 }
 
 /** Wires a hub from a content pack with the default mechanics and rewards. */
@@ -47,6 +54,16 @@ export async function createHub(options: CreateHubOptions) {
     store,
     inGameQuestions: options.inGameQuestions ?? true,
     dailyGoal: options.dailyGoal ?? 0,
+    ...(options.studyBreak && options.studyBreak.everyMinutes > 0
+      ? {
+          studyBreak: {
+            everyMs: options.studyBreak.everyMinutes * 60_000,
+            unlock: options.studyBreak.unlock,
+            amount: options.studyBreak.amount,
+            skippable: options.studyBreak.skippable,
+          },
+        }
+      : {}),
     // `hub` is created below; questions are only asked after it has started.
     audioUrl: (id) => (options.voice === false ? undefined : hub.audioUrl(id)),
     mechanics: mechanicsFor({ ...DEFAULT_TRIGGERS, ...options.triggers }, options.cooldownSeconds),
