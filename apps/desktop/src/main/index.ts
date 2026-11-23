@@ -8,15 +8,22 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import {
+  activeProfile,
   createHub,
+  createProfile,
   loadSettings,
   PRESET_NAMES,
   PRESETS,
   type PresetName,
   packReport,
+  readProfiles,
+  readSettingsFile,
+  renameProfile,
   reportHtml,
   type Settings,
+  setActiveProfile,
   settingsFile,
+  settingsJsonSchema,
 } from '@game-learning/hub';
 import { type Answer, HubToClient, PROTOCOL_VERSION } from '@game-learning/protocol';
 import { configDir, DEFAULT_PORT } from '@game-learning/protocol/discovery';
@@ -34,6 +41,7 @@ import {
 } from 'electron';
 import WebSocket from 'ws';
 import { IPC } from '../shared/bridge.ts';
+import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
 
 /** Log file for play-tests: %APPDATA%/game-learning/logs/app.log (restarted when over 1 MB). */
 const logFile = join(configDir(), 'logs', 'app.log');
@@ -157,15 +165,114 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   reportWindow.focus();
 }
 
-function createTray(packTitle: string, preset: PresetName) {
+function restart(reason: string) {
+  log(`${reason}; restarting`);
+  app.relaunch();
+  app.exit(0);
+}
+
+let settingsWindow: BrowserWindow | undefined;
+
+/** The settings window: a form generated from the settings schema, plus players (profiles). */
+function openSettings(language: string) {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.show();
+    settingsWindow.focus();
+    return;
+  }
+  settingsWindow = new BrowserWindow({
+    width: 820,
+    height: 860,
+    autoHideMenuBar: true,
+    backgroundColor: '#14161c',
+    title: 'Game Learning: Settings',
+    webPreferences: {
+      preload: join(import.meta.dirname, '../preload/settings.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+    },
+  });
+  settingsLanguage = language;
+  if (process.env.ELECTRON_RENDERER_URL) {
+    void settingsWindow.loadURL(`${process.env.ELECTRON_RENDERER_URL}/settings.html`);
+  } else {
+    void settingsWindow.loadFile(join(import.meta.dirname, '../renderer/settings.html'));
+  }
+}
+
+let settingsLanguage = 'en';
+
+function registerSettingsHandlers() {
+  ipcMain.handle(SETTINGS_IPC.load, () => ({
+    schema: settingsJsonSchema(),
+    effective: loadSettings(undefined, log),
+    written: readSettingsFile(),
+    presets: PRESETS,
+    profiles: readProfiles(),
+    language: settingsLanguage,
+  }));
+  ipcMain.handle(SETTINGS_IPC.save, (_e, values: Record<string, unknown>, removeKeys: string[]) => {
+    const file = settingsFile();
+    const data = readSettingsFile(file);
+    for (const key of removeKeys) delete data[key];
+    Object.assign(data, values);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+    restart('settings saved');
+  });
+  ipcMain.handle(SETTINGS_IPC.choosePack, async () => {
+    const result = await dialog.showOpenDialog({ properties: ['openDirectory'] });
+    const dir = result.filePaths[0];
+    if (result.canceled || !dir) return undefined;
+    if (!isPack(dir)) {
+      dialog.showErrorBox('Not a content pack', `There is no pack.json in:\n${dir}`);
+      return undefined;
+    }
+    return dir;
+  });
+  ipcMain.handle(SETTINGS_IPC.switchProfile, (_e, id: string) => {
+    setActiveProfile(id);
+    restart(`player switched to ${id}`);
+  });
+  ipcMain.handle(SETTINGS_IPC.createProfile, (_e, name: string) => {
+    const profile = createProfile(name, true);
+    restart(`new player ${profile.id}`);
+  });
+  ipcMain.handle(SETTINGS_IPC.renameProfile, (_e, id: string, name: string) =>
+    renameProfile(id, name),
+  );
+}
+
+function createTray(packTitle: string, preset: PresetName, language: string) {
   tray = new Tray(nativeImage.createFromPath(join(resourcesDir, 'tray.png')));
-  tray.setToolTip(`Game Learning: ${packTitle}`);
+  const profiles = readProfiles();
+  const player = activeProfile().name;
+  tray.setToolTip(`Game Learning: ${packTitle} (${player})`);
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: `Game Learning ${app.getVersion()}`, enabled: false },
       { label: `Studying: ${packTitle}`, enabled: false },
       { type: 'separator' },
       { label: 'My progress…', click: () => openReport() },
+      { label: 'Settings…', click: () => openSettings(language) },
+      {
+        label: `Player: ${player}`,
+        submenu: [
+          ...profiles.profiles.map((p) => ({
+            label: p.name,
+            type: 'radio' as const,
+            checked: p.id === profiles.active,
+            click: () => {
+              if (p.id !== profiles.active) {
+                setActiveProfile(p.id);
+                restart(`player switched to ${p.id}`);
+              }
+            },
+          })),
+          { type: 'separator' as const },
+          { label: 'Add or rename players…', click: () => openSettings(language) },
+        ],
+      },
       { label: 'Choose content pack…', click: () => void choosePack() },
       {
         label: 'Preset',
@@ -178,7 +285,7 @@ function createTray(packTitle: string, preset: PresetName) {
           },
         })),
       },
-      { label: 'Open settings file', click: () => void shell.openPath(settingsFile()) },
+      { label: 'Open settings file (advanced)', click: () => void shell.openPath(settingsFile()) },
       { label: 'Open log', click: () => void shell.openPath(logFile) },
       { type: 'separator' },
       { label: 'Hide / show XP badge (Ctrl+Shift+H)', click: () => toggleXp() },
@@ -333,7 +440,8 @@ app.whenReady().then(async () => {
       log(`report failed: ${String(error)}`);
       dialog.showErrorBox('Could not show progress', String(error).slice(0, 600));
     });
-  createTray(running.manifest.title, settings.preset);
+  registerSettingsHandlers();
+  createTray(running.manifest.title, settings.preset, running.manifest.language);
 
   const overlay = createOverlay();
   overlay.webContents.once('did-finish-load', () => {

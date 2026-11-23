@@ -10,11 +10,28 @@ export default defineConfig({
   },
   preload: {
     plugins: [externalizeDepsPlugin()],
-    build: { rollupOptions: { output: { format: 'cjs' } } },
+    build: {
+      rollupOptions: {
+        // One preload per window: the overlay cannot change settings, the settings window
+        // cannot answer questions.
+        input: {
+          index: resolve(import.meta.dirname, 'src/preload/index.ts'),
+          settings: resolve(import.meta.dirname, 'src/preload/settings.ts'),
+        },
+        output: { format: 'cjs' },
+      },
+    },
   },
   renderer: {
     root: resolve(import.meta.dirname, 'src/renderer'),
     plugins: [react()],
-    build: { rollupOptions: { input: resolve(import.meta.dirname, 'src/renderer/index.html') } },
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve(import.meta.dirname, 'src/renderer/index.html'),
+          settings: resolve(import.meta.dirname, 'src/renderer/settings.html'),
+        },
+      },
+    },
   },
 });

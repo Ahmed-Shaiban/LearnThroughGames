@@ -6,6 +6,16 @@ export {
   type Triggers,
 } from './create.ts';
 export {
+  activeProfile,
+  createProfile,
+  DEFAULT_PROFILE,
+  type Profile,
+  profileDir,
+  readProfiles,
+  renameProfile,
+  setActiveProfile,
+} from './profiles.ts';
+export {
   FileProgressStore,
   type ProgressFile,
   progressFile,
@@ -19,6 +29,8 @@ export {
   PRESET_NAMES,
   PRESETS,
   type PresetName,
+  readSettingsFile,
   Settings,
   settingsFile,
+  settingsJsonSchema,
 } from './settings.ts';

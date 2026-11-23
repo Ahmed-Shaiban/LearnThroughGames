@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { configDir } from '@game-learning/protocol/discovery';
 import { z } from 'zod';
+import { profileDir } from './profiles.ts';
 
 /**
  * Player settings, editable without touching code:
@@ -71,8 +71,9 @@ export const PRESETS: Record<PresetName, Partial<Settings>> = {
 
 export const DEFAULT_SETTINGS: Settings = Settings.parse({});
 
+/** The active profile's settings file (see profiles.ts). */
 export function settingsFile(): string {
-  return join(configDir(), 'settings.json');
+  return join(profileDir(), 'settings.json');
 }
 
 /** What a new settings file contains: the preset, plus the settings no preset changes. */
@@ -129,4 +130,21 @@ export function loadSettings(
   }
   const preset = (written.preset as PresetName | undefined) ?? DEFAULT_SETTINGS.preset;
   return Settings.parse({ ...PRESETS[preset], ...written });
+}
+
+/** JSON Schema of the settings, for generated forms (the app's settings window). */
+export function settingsJsonSchema(): { properties: Record<string, Record<string, unknown>> } {
+  return z.toJSONSchema(Settings) as { properties: Record<string, Record<string, unknown>> };
+}
+
+/** The values written in the settings file (not the defaults or the preset). */
+export function readSettingsFile(file: string = settingsFile()): Record<string, unknown> {
+  try {
+    const data: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    return typeof data === 'object' && data !== null && !Array.isArray(data)
+      ? (data as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
 }

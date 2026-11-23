@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { type AnswerStats, addAnswer, type ProgressStore } from '@game-learning/core';
-import { configDir } from '@game-learning/protocol/discovery';
 import type { Card, CardInput } from 'ts-fsrs';
+import { profileDir } from './profiles.ts';
 
 export interface ProgressFile {
   version: 1;
@@ -14,8 +14,9 @@ export interface ProgressFile {
 }
 
 /** Where a pack's progress is saved: <config>/progress/<packId>.json. */
+/** The active profile's progress for a pack (see profiles.ts). */
 export function progressFile(packId: string): string {
-  return join(configDir(), 'progress', `${packId}.json`);
+  return join(profileDir(), 'progress', `${packId}.json`);
 }
 
 /** Reads a progress file; a missing file means nothing was played yet. */

@@ -84,9 +84,11 @@ pnpm report --json               # for other tools
 
 ## Settings
 
-The app creates `%APPDATA%\game-learning\settings.json` on first start. Edit it and restart the app.
+Tray icon → **Settings…** opens a settings window (it is generated from the settings schema, so new settings appear there automatically). Saving restarts the app. Advanced: the same values live in `%APPDATA%\game-learning\settings.json`.
 
-The easiest way is a **preset**: tray icon → **Preset**. Values written in the file win over the preset, so delete a value to let the preset decide it.
+**Players (profiles):** tray icon → **Player** switches between people sharing the PC; each has their own settings and progress. Add or rename players in the settings window.
+
+The easiest way is a **preset** (in the settings window, or tray icon → **Preset**). Values written in the file win over the preset, so delete a value to let the preset decide it.
 
 | Preset             | Cooldown | Geo per right answer | Asks                                        |
 | ------------------ | -------- | -------------------- | ------------------------------------------- |
