@@ -88,10 +88,7 @@ function readDeckNames(db: DatabaseSync): Map<number, string> {
 
 /** "Languages::Spanish" → "Spanish"; new collections separate levels with \x1f. */
 const cleanDeckName = (name: string) =>
-  name
-    .split(/::|\x1f/)
-    .at(-1)
-    ?.trim() || 'Deck';
+  name.replaceAll('\x1f', '::').split('::').at(-1)?.trim() || 'Deck';
 
 /** One card per cloze number: "{{c1::Paris}} is the capital" → "____ is the capital" / "Paris". */
 export function clozeCards(field: string, deck: string): Card[] {
