@@ -25,6 +25,7 @@ const strings = {
     area: 'منطقة جديدة! سؤال سريع',
     boss: 'استعد للزعيم! سؤال أولاً',
     timer: 'وقت سؤال سريع',
+    warmUp: 'إحماء: مراجعة سريعة قبل اللعب',
     typeHere: 'اكتب الإجابة هنا',
     submit: 'أجب',
     undo: 'تراجع',
@@ -57,6 +58,7 @@ const strings = {
     area: 'New area! Quick question',
     boss: 'Boss ahead! Question first',
     timer: 'Time for a quick question',
+    warmUp: 'Warm-up: a quick review before you play',
     typeHere: 'Type the answer here',
     submit: 'Answer',
     undo: 'Undo',
@@ -79,6 +81,7 @@ export function reasonText(language: string, reason: string): string {
   if (reason === 'area.entered') return t(language, 'area');
   if (reason === 'boss.started') return t(language, 'boss');
   if (reason === 'timer') return t(language, 'timer');
+  if (reason === 'warm-up') return t(language, 'warmUp');
   return t(language, 'generic');
 }
 

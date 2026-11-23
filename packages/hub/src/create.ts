@@ -5,6 +5,7 @@ import {
   EventQuestions,
   type Mechanic,
   TimedQuestions,
+  WarmUp,
 } from '@game-learning/core';
 import { FileProgressStore, progressFile } from './progress-store.ts';
 import { Hub, type HubOptions } from './server.ts';
@@ -73,6 +74,8 @@ export interface Triggers {
   askBeforeBoss: boolean;
   /** 0 = never. */
   askEveryMinutes: number;
+  /** Review questions in a row when the game starts; 0 = none. */
+  warmUpQuestions: number;
 }
 
 export const DEFAULT_TRIGGERS: Triggers = {
@@ -81,6 +84,7 @@ export const DEFAULT_TRIGGERS: Triggers = {
   askOnNewArea: false,
   askBeforeBoss: false,
   askEveryMinutes: 0,
+  warmUpQuestions: 0,
 };
 
 /** The game modes for the chosen moments. Event names are the standard ones in PROTOCOL.md. */
@@ -102,6 +106,9 @@ export function mechanicsFor(triggers: Triggers, cooldownSeconds = 30): Mechanic
     mechanics.push(
       new EventQuestions({ id: 'boss', events: ['boss.started'], cooldownMs: 60_000 }),
     );
+  }
+  if (triggers.warmUpQuestions > 0) {
+    mechanics.push(new WarmUp({ questions: triggers.warmUpQuestions }));
   }
   if (triggers.askEveryMinutes > 0) {
     mechanics.push(new TimedQuestions({ everyMs: triggers.askEveryMinutes * 60_000 }));

@@ -101,3 +101,35 @@ export class TimedQuestions implements Mechanic {
     ctx.ask('timer');
   }
 }
+
+/**
+ * Warm-up: a few review questions in a row when the game starts (spaced repetition asks
+ * the overdue ones first). Waits a few seconds after each answer so the feedback can be read.
+ */
+export class WarmUp implements Mechanic {
+  readonly id = 'warm-up';
+  readonly #count: number;
+  readonly #gapMs: number;
+  #asked = 0;
+  #lastBusy = Number.NEGATIVE_INFINITY;
+
+  constructor(options: { questions: number; gapMs?: number }) {
+    this.#count = options.questions;
+    this.#gapMs = options.gapMs ?? 5_000;
+  }
+
+  onEvent(): void {}
+
+  onTick(ctx: MechanicContext): void {
+    const now = ctx.now.getTime();
+    if (ctx.challengeActive) {
+      this.#lastBusy = now;
+      return;
+    }
+    if (this.#asked >= this.#count || !ctx.gameConnected) return;
+    if (now - this.#lastBusy < this.#gapMs) return;
+    this.#asked++;
+    this.#lastBusy = now;
+    ctx.ask('warm-up');
+  }
+}

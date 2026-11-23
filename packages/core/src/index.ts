@@ -16,6 +16,7 @@ export {
   type Mechanic,
   type MechanicContext,
   TimedQuestions,
+  WarmUp,
 } from './mechanics.ts';
 export {
   type AnswerStats,

@@ -552,6 +552,7 @@ app.whenReady().then(async () => {
       askOnNewArea: settings.askOnNewArea,
       askBeforeBoss: settings.askBeforeBoss,
       askEveryMinutes: settings.askEveryMinutes,
+      warmUpQuestions: settings.warmUpQuestions,
     },
     log,
   };

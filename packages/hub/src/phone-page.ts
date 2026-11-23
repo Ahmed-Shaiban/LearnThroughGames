@@ -49,12 +49,12 @@ export const PHONE_SCRIPT = `(function () {
   var T = {
     ar: { wait: 'بانتظار سؤال… العب، وسيظهر السؤال هنا.', pair: 'افتح على الحاسوب: أيقونة النجمة ← "توصيل هاتف"، ثم امسح الرمز.',
       offline: 'غير متصل بالحاسوب. تأكد أن الهاتف والحاسوب على نفس شبكة الواي فاي.', died: 'سقطت! أجب لتكسب مكافأة',
-      rested: 'استراحة! سؤال سريع', question: 'سؤال', yes: 'صح', no: 'خطأ', later: 'لاحقاً', send: 'أجب', undo: 'تراجع',
+      rested: 'استراحة! سؤال سريع', warmup: 'إحماء: مراجعة قبل اللعب', question: 'سؤال', yes: 'صح', no: 'خطأ', later: 'لاحقاً', send: 'أجب', undo: 'تراجع',
       type: 'اكتب الإجابة', right: 'أحسنت!', wrong: 'ليست صحيحة', answer: 'الإجابة', listen: '🔊 استمع', ok: 'متابعة',
       order: 'اضغط العناصر بالترتيب الصحيح', match: 'اختر ما يناسب', xp: 'نقطة' },
     en: { wait: 'Waiting for a question… Play, and it will appear here.', pair: 'On the PC: star icon → "Connect a phone", then scan the code.',
       offline: 'Not connected to the PC. Make sure the phone and PC are on the same Wi-Fi.', died: 'You fell! Answer to earn a reward',
-      rested: 'Rest stop! Quick question', question: 'Question', yes: 'True', no: 'False', later: 'Later', send: 'Answer', undo: 'Undo',
+      rested: 'Rest stop! Quick question', warmup: 'Warm-up: a quick review', question: 'Question', yes: 'True', no: 'False', later: 'Later', send: 'Answer', undo: 'Undo',
       type: 'Type the answer', right: 'Well done!', wrong: 'Not quite', answer: 'Answer', listen: '🔊 Listen', ok: 'Continue',
       order: 'Tap the items in the right order', match: 'Choose its partner', xp: 'XP' }
   };
@@ -141,7 +141,7 @@ export const PHONE_SCRIPT = `(function () {
       return;
     }
     var v = challenge.view;
-    var reason = { 'player.died': t('died'), 'player.rested': t('rested') }[challenge.reason] || t('question');
+    var reason = { 'player.died': t('died'), 'player.rested': t('rested'), 'warm-up': t('warmup') }[challenge.reason] || t('question');
     var parts = [el('div', { class: 'reason', text: reason }), el('div', { class: 'prompt', text: v.prompt })];
     if (v.kind === 'multiple-choice') v.choices.forEach(function (c, i) { parts.push(choice(i + 1, c, function () { answer({ kind: 'choice', index: i }); })); });
     if (v.kind === 'true-false') {

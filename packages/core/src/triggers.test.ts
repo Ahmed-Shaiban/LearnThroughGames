@@ -102,3 +102,27 @@ describe('TimedQuestions', () => {
     expect(t.challenges(t.engine.tick())).toHaveLength(0);
   });
 });
+
+describe('WarmUp', () => {
+  it('asks N questions in a row once a game is connected, with a pause after each', async () => {
+    const { WarmUp } = await import('./mechanics.ts');
+    const t = setup([new WarmUp({ questions: 2, gapMs: 5000 })]);
+    const first = t.challenges(t.engine.tick());
+    expect(first[0]).toMatchObject({ reason: 'warm-up' });
+    t.dismissActive();
+    t.engine.tick(); // the dismissal is seen; wait for the gap
+    t.advance(2000);
+    expect(t.challenges(t.engine.tick())).toHaveLength(0);
+    t.advance(6000);
+    expect(t.challenges(t.engine.tick())).toHaveLength(1);
+    t.dismissActive();
+    t.advance(10_000);
+    expect(t.challenges(t.engine.tick())).toHaveLength(0); // only two
+  });
+
+  it('waits for a game', async () => {
+    const { WarmUp } = await import('./mechanics.ts');
+    const t = setup([new WarmUp({ questions: 3 })], false);
+    expect(t.challenges(t.engine.tick())).toHaveLength(0);
+  });
+});
