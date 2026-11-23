@@ -4,6 +4,7 @@ import {
   type AnswerStats,
   addAnswer,
   addDay,
+  addPlayTime,
   type DayStats,
   dayKey,
   type ProgressStore,
@@ -69,6 +70,15 @@ export class FileProgressStore implements ProgressStore {
   setStreak(streak: number) {
     this.#data.streak = streak;
     this.#save();
+  }
+  #playSavedAt = 0;
+  /** Play time comes every second; it is written at most once a minute (and on exit). */
+  addPlayTime(ms: number, at: Date) {
+    this.#data.days = addPlayTime(this.#data.days, ms, at);
+    if (at.getTime() - this.#playSavedAt >= 60_000) {
+      this.#playSavedAt = at.getTime();
+      this.#save();
+    }
   }
   answeredOn(at: Date) {
     return this.#data.days?.[dayKey(at)]?.asked ?? 0;

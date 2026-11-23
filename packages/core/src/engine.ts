@@ -24,6 +24,8 @@ export interface ProgressStore extends CardStore {
   recordAnswer?(questionId: string, correct: boolean, at: Date): void;
   /** Questions answered on the given day (for the daily goal). */
   answeredOn?(at: Date): number;
+  /** Adds play time (a game connected) to the given day, for the weekly summary. */
+  addPlayTime?(ms: number, at: Date): void;
 }
 
 export interface RewardRules {
@@ -243,6 +245,7 @@ export class Engine {
     const time = now.getTime();
     const delta = this.#lastTick === undefined ? 0 : Math.min(time - this.#lastTick, 30_000);
     this.#lastTick = time;
+    if (delta > 0 && this.#games.size > 0) this.#options.store.addPlayTime?.(delta, now);
     if (!options || options.everyMs <= 0) return [];
 
     const current = this.#break;

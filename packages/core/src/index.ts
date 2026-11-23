@@ -27,6 +27,7 @@ export {
   type AnswerStats,
   addAnswer,
   addDay,
+  addPlayTime,
   buildReport,
   type DayStats,
   dayKey,

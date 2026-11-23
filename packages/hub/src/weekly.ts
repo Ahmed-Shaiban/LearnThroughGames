@@ -1,0 +1,150 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { Pack } from '@game-learning/content/fs';
+import { dayKey } from '@game-learning/core';
+import { profileDir } from './profiles.ts';
+import { type ProgressFile, progressFile, readProgressFile } from './progress-store.ts';
+import { packReport } from './report.ts';
+
+export interface WeeklySummary {
+  title: string;
+  /** First and last day, e.g. "2026-11-17" … "2026-11-23". */
+  from: string;
+  to: string;
+  asked: number;
+  right: number;
+  playMinutes: number;
+  daysPlayed: number;
+  /** Days with the daily goal met (when there is a goal). */
+  goalDays?: number;
+  /** Facts the player knows long-term and answered this week. */
+  learned: string[];
+  /** Facts to practise. */
+  weak: string[];
+}
+
+/** What happened in the last 7 days (today included). Everything stays on this PC. */
+export async function weeklySummary(
+  packDir: string,
+  options: { now?: Date; dailyGoal?: number; progress?: ProgressFile } = {},
+): Promise<WeeklySummary> {
+  const now = options.now ?? new Date();
+  const report = await packReport(packDir, options.progress);
+  const pack = new Pack(packDir);
+  const manifest = await pack.manifest();
+  const questions = await pack.readQuestions();
+  const progress = options.progress ?? readProgressFile(progressFile(manifest.id));
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - (6 - i));
+    return dayKey(d);
+  });
+  const days = week.map((k) => progress.days?.[k] ?? { asked: 0, right: 0 });
+  const weekStart = new Date(now);
+  weekStart.setDate(weekStart.getDate() - 6);
+  weekStart.setHours(0, 0, 0, 0);
+  const answeredThisWeek = new Set(
+    Object.entries(progress.answers ?? {})
+      .filter(([, a]) => new Date(a.lastAt).getTime() >= weekStart.getTime())
+      .map(([id]) => id),
+  );
+  // A fact is "learned this week" when it is strong and one of its questions was answered
+  // this week.
+  const touched = new Set(
+    questions.filter((q) => answeredThisWeek.has(q.id)).flatMap((q) => q.factIds),
+  );
+  const facts = report.lessons.flatMap((l) => l.facts);
+  const goal = options.dailyGoal ?? 0;
+  return {
+    title: manifest.title,
+    from: week[0] as string,
+    to: week[6] as string,
+    asked: days.reduce((n, d) => n + d.asked, 0),
+    right: days.reduce((n, d) => n + d.right, 0),
+    playMinutes: Math.round(days.reduce((n, d) => n + (d.playMs ?? 0), 0) / 60_000),
+    daysPlayed: days.filter((d) => d.asked > 0 || (d.playMs ?? 0) > 0).length,
+    ...(goal > 0 ? { goalDays: days.filter((d) => d.asked >= goal).length } : {}),
+    learned: facts
+      .filter((f) => f.status === 'strong' && touched.has(f.id))
+      .map((f) => f.statement)
+      .slice(0, 10),
+    weak: facts
+      .filter((f) => f.status === 'weak')
+      .map((f) => f.statement)
+      .slice(0, 5),
+  };
+}
+
+const TEXT = {
+  en: {
+    heading: 'This week',
+    answers: 'answers',
+    right: 'right',
+    minutes: 'minutes played',
+    days: 'days played',
+    goal: 'days with the goal met',
+    learned: 'Learned this week',
+    weak: 'To practise next',
+    none: 'Nothing yet.',
+  },
+  ar: {
+    heading: 'هذا الأسبوع',
+    answers: 'إجابة',
+    right: 'صحيحة',
+    minutes: 'دقيقة لعب',
+    days: 'أيام لعب',
+    goal: 'أيام حقق فيها الهدف',
+    learned: 'تعلّمت هذا الأسبوع',
+    weak: 'للتدريب في الأسبوع القادم',
+    none: 'لا شيء بعد.',
+  },
+};
+
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** A self-contained page (no scripts) for the weekly summary window. */
+export function weeklyHtml(summary: WeeklySummary, language: string): string {
+  const lang = language.startsWith('ar') ? 'ar' : 'en';
+  const t = TEXT[lang];
+  const percent = summary.asked ? Math.round((100 * summary.right) / summary.asked) : 0;
+  const card = (value: string | number, label: string) =>
+    `<div class="card"><b>${value}</b>${label}</div>`;
+  const list = (items: string[]) =>
+    items.length
+      ? `<ul>${items.map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`
+      : `<p>${t.none}</p>`;
+  return `<!doctype html><html lang="${lang}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>${t.heading}</title><style>
+body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;margin:24px;background:#14161c;color:#eef0f4}
+h1{margin:0}.sub{color:#a7adbb;margin:4px 0 18px}.cards{display:flex;flex-wrap:wrap;gap:12px}
+.card{background:#1f232c;border-radius:10px;padding:10px 16px;min-width:120px}.card b{display:block;font-size:24px}
+h2{font-size:17px;margin-top:22px}li{margin:4px 0}</style></head><body>
+<h1>📅 ${t.heading}</h1><p class="sub">${escapeHtml(summary.title)} · <bdi>${summary.from}</bdi> → <bdi>${summary.to}</bdi></p>
+<div class="cards">${card(summary.asked, t.answers)}${card(`${percent}%`, t.right)}${card(summary.playMinutes, t.minutes)}${card(summary.daysPlayed, t.days)}${summary.goalDays !== undefined ? card(summary.goalDays, t.goal) : ''}</div>
+<h2>✅ ${t.learned}</h2>${list(summary.learned)}
+<h2>⚠️ ${t.weak}</h2>${list(summary.weak)}
+</body></html>`;
+}
+
+/** Once a week: true when the last summary was shown 7+ days ago (or never). Remembers now. */
+export function weeklyDue(now = new Date()): boolean {
+  const file = join(profileDir(), 'weekly.json');
+  let last = 0;
+  if (existsSync(file)) {
+    try {
+      last = Number((JSON.parse(readFileSync(file, 'utf8')) as { shownAt?: number }).shownAt ?? 0);
+    } catch {
+      last = 0;
+    }
+  }
+  if (last === 0) {
+    // First run: start counting, show the first summary a week from now.
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ shownAt: now.getTime() }));
+    return false;
+  }
+  if (now.getTime() - last < 7 * 24 * 3_600_000) return false;
+  writeFileSync(file, JSON.stringify({ shownAt: now.getTime() }));
+  return true;
+}

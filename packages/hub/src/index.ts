@@ -47,3 +47,4 @@ export {
   readOwnTemplate,
   saveOwnTemplate,
 } from './templates.ts';
+export { type WeeklySummary, weeklyDue, weeklyHtml, weeklySummary } from './weekly.ts';

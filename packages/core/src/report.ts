@@ -155,6 +155,8 @@ function fromCard(card: ReportInput['cards'][string]): AnswerStats | undefined {
 export interface DayStats {
   asked: number;
   right: number;
+  /** Time a game was connected that day, in ms. */
+  playMs?: number;
 }
 
 /** The player's local calendar day, e.g. "2026-11-23" (a day ends at the player's midnight). */
@@ -172,7 +174,20 @@ export function addDay(
 ): Record<string, DayStats> {
   const key = dayKey(at);
   const today = days?.[key] ?? { asked: 0, right: 0 };
-  return { ...days, [key]: { asked: today.asked + 1, right: today.right + (correct ? 1 : 0) } };
+  return {
+    ...days,
+    [key]: { ...today, asked: today.asked + 1, right: today.right + (correct ? 1 : 0) },
+  };
+}
+
+export function addPlayTime(
+  days: Record<string, DayStats> | undefined,
+  ms: number,
+  at: Date,
+): Record<string, DayStats> {
+  const key = dayKey(at);
+  const today = days?.[key] ?? { asked: 0, right: 0 };
+  return { ...days, [key]: { ...today, playMs: (today.playMs ?? 0) + ms } };
 }
 
 /**

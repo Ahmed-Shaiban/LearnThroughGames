@@ -35,6 +35,9 @@ import {
   settingsFile,
   settingsJsonSchema,
   TEMPLATES,
+  weeklyDue,
+  weeklyHtml,
+  weeklySummary,
 } from '@game-learning/hub';
 import { type Answer, HubToClient, PROTOCOL_VERSION } from '@game-learning/protocol';
 import { configDir, DEFAULT_PORT } from '@game-learning/protocol/discovery';
@@ -164,6 +167,29 @@ async function choosePack() {
   app.relaunch();
   app.exit(0);
 }
+
+let weeklyWindow: BrowserWindow | undefined;
+
+/** The weekly summary (tray, or once a week by itself). Stays on this PC. */
+async function showWeekly(running: Awaited<ReturnType<typeof createHub>>, onlyIfActive = false) {
+  running.flushProgress();
+  const summary = await weeklySummary(running.packDir, { dailyGoal: loadSettings().dailyGoal });
+  if (onlyIfActive && summary.asked === 0 && summary.playMinutes === 0) return;
+  const html = weeklyHtml(summary, running.manifest.language);
+  if (!weeklyWindow || weeklyWindow.isDestroyed()) {
+    weeklyWindow = new BrowserWindow({
+      width: 760,
+      height: 720,
+      autoHideMenuBar: true,
+      backgroundColor: '#14161c',
+      webPreferences: { sandbox: true, contextIsolation: true, javascript: false },
+    });
+  }
+  await weeklyWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  weeklyWindow.show();
+}
+
+let openWeekly = () => {};
 
 let tray: Tray | undefined;
 let toggleXp = () => {};
@@ -414,6 +440,7 @@ function createTray(packTitle: string, preset: string, language: string) {
       { label: `Studying: ${packTitle}`, enabled: false },
       { type: 'separator' },
       { label: 'My progress…', click: () => openReport() },
+      { label: 'Weekly summary…', click: () => openWeekly() },
       { label: locked ? 'Settings… 🔒' : 'Settings…', click: () => openSettings(language) },
       {
         label: 'Phone as answer pad',
@@ -643,6 +670,12 @@ app.whenReady().then(async () => {
       dialog.showErrorBox('Could not show progress', String(error).slice(0, 600));
     });
   registerSettingsHandlers();
+  openWeekly = () =>
+    void showWeekly(running).catch((error) => log(`weekly summary failed: ${String(error)}`));
+  // Once a week, the summary opens by itself (when there was something to show).
+  if (weeklyDue()) {
+    void showWeekly(running, true).catch((error) => log(`weekly summary failed: ${String(error)}`));
+  }
   // Phones: off until the player connects one; on at start if a phone was paired before.
   phones = new PhoneGateway({ hub: running.hub, log });
   if (phones.pairedPhones > 0) {
