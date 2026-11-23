@@ -66,7 +66,7 @@ The source can be a PDF book or **your own notes** as Markdown or text (`.md`, `
 ```
 
 ```sh
-pnpm pipeline all -p path/to/my-pack   # read (no AI for notes) → facts → rework → verify → questions → audio → check
+pnpm pipeline all -p path/to/my-pack   # read (no AI for notes) → facts → rework → verify → questions → balance → review → audio → check
 ```
 
 The `read` step needs no AI for notes. The other steps need a free Gemini key in `.env`. A full example is [content/examples/notes-sample](../content/examples/notes-sample).

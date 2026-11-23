@@ -128,12 +128,22 @@ export const FaithfulnessIssue = z.object({
   severity: z.enum(['high', 'low']),
 });
 
+export const QuestionIssue = z.object({
+  questionId: z.string(),
+  problem: z.string(),
+  kind: z.enum(['wrong-answer', 'several-right', 'not-answerable', 'confusing']),
+  severity: z.enum(['high', 'low']),
+});
+export type QuestionIssue = z.infer<typeof QuestionIssue>;
+
 export const CoverageReport = z.object({
   totalFacts: z.number().int(),
   coveredFacts: z.number().int(),
   missingFactIds: z.array(z.string()),
   unknownFactIds: z.array(z.string()),
   issues: z.array(FaithfulnessIssue),
+  /** Problems found in questions by the `review` step (missing in older packs). */
+  questionIssues: z.array(QuestionIssue).default([]),
 });
 export type CoverageReport = z.infer<typeof CoverageReport>;
 

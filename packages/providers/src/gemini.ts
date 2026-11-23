@@ -72,6 +72,12 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
   readonly #wait: (ms: number) => Promise<void>;
   readonly #log: (message: string) => void;
   #current = 0;
+  #lastModel: string | undefined;
+
+  /** The model that answered the last request (strong-to-weak ladders may fall back). */
+  get lastModel(): string | undefined {
+    return this.#lastModel;
+  }
 
   constructor(options: GeminiOptions) {
     if (options.apiKeys.length === 0) throw new Error('GeminiProvider needs at least one API key');
@@ -232,6 +238,7 @@ export class GeminiProvider implements LlmProvider, TtsProvider {
         const client = this.#clients[this.#current % this.#clients.length] as GoogleGenAI;
         try {
           const value = await request(client, model);
+          this.#lastModel = model;
           if (model !== preferred) this.#log(`gemini: answered by ${model}`);
           return { ok: true, value };
         } catch (error) {

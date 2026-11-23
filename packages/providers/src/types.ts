@@ -22,6 +22,8 @@ export interface GenerateJsonRequest<T> extends GenerateRequest {
 /** A text/vision language model. Adapters (Gemini, Claude, local models…) implement this. */
 export interface LlmProvider {
   readonly id: string;
+  /** The model that answered the last request, when the provider tries several. */
+  readonly lastModel?: string | undefined;
   generateText(req: GenerateRequest): Promise<string>;
   generateJson<T>(req: GenerateJsonRequest<T>): Promise<T>;
 }

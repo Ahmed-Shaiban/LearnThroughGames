@@ -46,6 +46,7 @@ export async function check(ctx: StepContext): Promise<CoverageReport> {
     unknownFactIds: unknown,
     // Faithfulness issues come from a review (AI `verify` or a person); keep them.
     issues: previous?.issues ?? [],
+    questionIssues: previous?.questionIssues ?? [],
   };
   await ctx.pack.writeCoverage(report);
 

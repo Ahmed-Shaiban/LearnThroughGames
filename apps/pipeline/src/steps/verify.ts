@@ -1,7 +1,7 @@
 import { type CoverageReport, FaithfulnessIssue } from '@game-learning/content';
 import { z } from 'zod';
 import { range, type StepContext, selectedUnits } from '../context.ts';
-import { factsAsText, pagesAsText, VERIFY_SYSTEM } from '../prompts.ts';
+import { pagesAsText, unitFactsAsText, VERIFY_SYSTEM } from '../prompts.ts';
 import { renderLesson } from '../render.ts';
 
 /**
@@ -17,6 +17,7 @@ export async function verify(ctx: StepContext): Promise<CoverageReport> {
   const cited = new Set(lessons.flatMap((l) => l.sections.flatMap((s) => s.factIds)));
   const known = new Set(scopeFacts.map((f) => f.id));
   const issues: z.infer<typeof FaithfulnessIssue>[] = [];
+  const previous = ctx.pack.has('coverage.json') ? await ctx.pack.readCoverage() : undefined;
 
   for (const unit of selectedUnits(ctx)) {
     for (const source of unit.lessons) {
@@ -34,8 +35,11 @@ export async function verify(ctx: StepContext): Promise<CoverageReport> {
               '## Original pages',
               pagesAsText(pages),
               '',
-              '## Facts ledger',
-              factsAsText(scopeFacts.filter((f) => f.lessonId === source.id)),
+              '## Facts ledger (the whole unit)',
+              unitFactsAsText(
+                scopeFacts.filter((f) => f.unitId === unit.id),
+                source.id,
+              ),
               '',
               '## Reworked lesson',
               renderLesson(lesson, ctx.manifest.language),
@@ -54,6 +58,8 @@ export async function verify(ctx: StepContext): Promise<CoverageReport> {
     missingFactIds: scopeFacts.filter((f) => !cited.has(f.id)).map((f) => f.id),
     unknownFactIds: [...cited].filter((id) => !known.has(id)),
     issues,
+    // Question problems come from the `review` step; keep them.
+    questionIssues: previous?.questionIssues ?? [],
   };
   await ctx.pack.writeCoverage(report);
   const serious = issues.filter((i) => i.severity === 'high').length;

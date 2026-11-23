@@ -1,4 +1,4 @@
-import type { Fact, SourcePage } from '@game-learning/content';
+import type { Fact, Question, SourcePage } from '@game-learning/content';
 
 // Prompts are in English so every contributor can read them; outputs are in the pack language.
 
@@ -46,8 +46,18 @@ Report every place where the reworked lesson:
 - "not-in-source": states a new scientific fact the book does not contain (clearly marked analogies, everyday examples and memory tricks are allowed and are NOT issues);
 - "oversimplified-wrong": simplifies so much that it becomes wrong;
 - "unclear": could confuse a child about a fact.
+The facts ledger lists the facts of the whole unit. A statement that matches a fact anywhere in the ledger, including another lesson of the unit, is NOT "not-in-source".
 Quote the exact lesson text. "high" severity = a child would learn something wrong; "low" = wording to improve.
 If the lesson is faithful, return an empty list. Write "problem" in the lesson's language.`;
+
+export const REVIEW_SYSTEM = `You check quiz questions for children against a list of facts. The marked answer is the answer key.
+Report every question where:
+- "wrong-answer": the marked answer is wrong according to the facts;
+- "several-right": more than one choice is correct according to the facts;
+- "not-answerable": the facts do not contain what is needed to answer it;
+- "confusing": the wording could mislead a child who knows the facts.
+"high" severity = a child would learn something false or be marked wrong for a right answer; "low" = wording to improve.
+If all questions are fine, return an empty list. Write "problem" in the questions' language.`;
 
 export const QUESTIONS_SYSTEM = `You write short quiz questions for a child who studied the lesson, to be shown inside a video game.
 - Write in the lesson's language. Keep each question under 20 words; the child reads it quickly between game moments.
@@ -75,4 +85,27 @@ export function factsAsText(facts: Fact[]): string {
   return facts
     .map((f) => `- ${f.id} [${f.importance}, ${f.kind}, p.${f.pages.join(',')}]: ${f.statement}`)
     .join('\n');
+}
+
+/** Questions with their answer key marked, for the `review` step. */
+export function questionsAsText(questions: Question[]): string {
+  return questions
+    .map((q) => {
+      const head = `- ${q.id} [facts: ${q.factIds.join(', ')}] ${q.prompt}`;
+      if (q.type === 'true-false') return `${head}\n  answer key: ${q.answer ? 'true' : 'false'}`;
+      const choices = q.choices.map((c, i) => `  ${i === q.answerIndex ? '(✓)' : '( )'} ${c}`);
+      return [head, ...choices].join('\n');
+    })
+    .join('\n');
+}
+
+/** The unit's facts, this lesson first, so a checker knows what the whole unit teaches. */
+export function unitFactsAsText(facts: Fact[], lessonId: string): string {
+  const own = facts.filter((f) => f.lessonId === lessonId);
+  const others = facts.filter((f) => f.lessonId !== lessonId);
+  return [
+    `### This lesson (${lessonId})`,
+    factsAsText(own),
+    ...(others.length ? ['', '### Other lessons of the same unit', factsAsText(others)] : []),
+  ].join('\n');
 }
