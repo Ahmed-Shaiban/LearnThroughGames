@@ -62,6 +62,8 @@ export const Settings = z.object({
   studyBreakSkippable: z.boolean().default(true),
   /** Questions to answer per day; 0 = no daily goal. */
   dailyGoal: z.number().int().min(0).max(200).default(10),
+  /** Talking to an NPC sometimes brings a fact: never, sometimes (1 in 3) or often (4 in 5). */
+  npcFacts: z.enum(['off', 'sometimes', 'often']).default('sometimes'),
   /** Show a fact from your material while the game loads (games that support it). */
   factsOnLoading: z.boolean().default(true),
 });
@@ -137,6 +139,7 @@ export const TEMPLATES = {
       askEveryMinutes: 8,
       warmUpQuestions: 3,
       factsOnLoading: true,
+      npcFacts: 'often',
       voice: true,
     },
   },

@@ -6,6 +6,7 @@ import {
   EventQuestions,
   LoadingFacts,
   type Mechanic,
+  NpcFacts,
   TimedQuestions,
   WarmUp,
 } from '@game-learning/core';
@@ -104,6 +105,8 @@ export interface Triggers {
   lessonAtBench: boolean;
   /** A fact while the game loads. */
   factsOnLoading: boolean;
+  /** How often talking to an NPC brings a fact. */
+  npcFacts: 'off' | 'sometimes' | 'often';
 }
 
 export const DEFAULT_TRIGGERS: Triggers = {
@@ -115,6 +118,7 @@ export const DEFAULT_TRIGGERS: Triggers = {
   warmUpQuestions: 0,
   lessonAtBench: false,
   factsOnLoading: true,
+  npcFacts: 'sometimes',
 };
 
 /** The game modes for the chosen moments. Event names are the standard ones in PROTOCOL.md. */
@@ -130,6 +134,9 @@ export function mechanicsFor(triggers: Triggers, cooldownSeconds = 30): Mechanic
     );
   }
   if (triggers.factsOnLoading) mechanics.push(new LoadingFacts({ cooldownMs: 20_000 }));
+  if (triggers.npcFacts !== 'off') {
+    mechanics.push(new NpcFacts({ chance: triggers.npcFacts === 'often' ? 0.8 : 0.33 }));
+  }
   if (triggers.askOnNewArea) {
     mechanics.push(
       new EventQuestions({ id: 'new-area', events: ['area.entered'], cooldownMs: 120_000 }),

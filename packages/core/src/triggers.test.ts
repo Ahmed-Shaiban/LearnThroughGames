@@ -265,3 +265,25 @@ describe('Study break', () => {
     }
   });
 });
+
+describe('NpcFacts', () => {
+  it('sometimes shows a fact when an NPC talks, with a cooldown', async () => {
+    const { NpcFacts } = await import('./mechanics.ts');
+    let roll = 0.1;
+    const engine = new Engine({
+      pack: { id: 'p', title: 'P', language: 'en' },
+      questions,
+      facts: [{ id: 'f1', statement: 'Bones are hard.', lessonId: 'l1' }],
+      store: new MemoryProgressStore(),
+      mechanics: [new NpcFacts({ chance: 0.33, cooldownMs: 0, random: () => roll })],
+      rewards: { xpForCorrect: 10, effects: [] },
+    });
+    engine.gameConnected(hello);
+    expect(engine.handleGameEvent('sim', event('npc.talked'))[0]?.message).toMatchObject({
+      type: 'fact',
+      reason: 'npc.talked',
+    });
+    roll = 0.9; // not this time
+    expect(engine.handleGameEvent('sim', event('npc.talked'))).toHaveLength(0);
+  });
+});

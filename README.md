@@ -139,6 +139,7 @@ More settings (time limits, penalties, typed answers) will join the presets as t
 | `studyBreakUnlock`       | `right-answers` | What ends the break: `right-answers`, `questions` or `minutes`                                                             |
 | `studyBreakAmount`       | `5`             | How many of them                                                                                                           |
 | `studyBreakSkippable`    | `true`          | Whether the player may end the break early (`false` for a parent-set break)                                                |
+| `npcFacts`               | `sometimes`     | Talking to a character sometimes shows a fact next to the conversation: `off`, `sometimes`, `often`                        |
 | `dailyGoal`              | `10`            | Questions per day; the badge shows today's progress, My progress shows the streak and a calendar (`0` = no goal)           |
 | `warmUpQuestions`        | `0`             | Review questions in a row when the game starts                                                                             |
 | `lessonAtBench`          | `false`         | At a bench, a short lesson section before the question                                                                     |

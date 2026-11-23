@@ -131,7 +131,8 @@ internal sealed class QuestionCard : MonoBehaviour
                 var source = (string?)message["source"];
                 _factText = ((string?)message["text"] ?? "") + (string.IsNullOrEmpty(source) ? "" : "  · " + source);
                 _language = ((string?)message["language"] ?? _language).Split('-')[0];
-                _factUntil = Time.realtimeSinceStartup + FactSeconds;
+                // A fact while an NPC talks stays longer than one while loading.
+                _factUntil = Time.realtimeSinceStartup + ((string?)message["reason"] == "npc.talked" ? 9f : FactSeconds);
                 break;
         }
     }

@@ -420,6 +420,9 @@
         },
         "source": {
           "type": "string"
+        },
+        "reason": {
+          "type": "string"
         }
       },
       "required": ["type", "id", "language", "text"],

@@ -210,8 +210,8 @@ export class Engine {
       teach: (reason) => {
         if (!busy()) out.push(...this.#teach(reason, integrationId, now));
       },
-      showFact: () => {
-        if (!busy()) out.push(...this.#fact());
+      showFact: (reason) => {
+        if (!busy()) out.push(...this.#fact(reason));
       },
     };
   }
@@ -332,7 +332,7 @@ export class Engine {
    * A fact for a loading screen: one the player is learning (seen, due soonest) when there are
    * some, so the waiting time works as review; otherwise any fact.
    */
-  #fact(): Outbound[] {
+  #fact(reason: string): Outbound[] {
     const facts = this.#options.facts ?? [];
     if (facts.length === 0) return [];
     const due = new Map<string, number>();
@@ -358,6 +358,7 @@ export class Engine {
           id: this.#newId(),
           language: this.#options.pack.language,
           text: fact.statement,
+          reason,
           ...(lesson ? { source: lesson.title } : {}),
         },
       },

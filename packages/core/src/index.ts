@@ -18,6 +18,7 @@ export {
   LoadingFacts,
   type Mechanic,
   type MechanicContext,
+  NpcFacts,
   TimedQuestions,
   WarmUp,
 } from './mechanics.ts';

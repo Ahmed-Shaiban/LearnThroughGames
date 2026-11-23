@@ -173,3 +173,29 @@ export class LoadingFacts implements Mechanic {
     ctx.showFact(event.name);
   }
 }
+
+/**
+ * Talking to an NPC sometimes brings a fact from the material (setting npcFacts). The fact is
+ * shown next to the conversation; the NPC's own words stay.
+ */
+export class NpcFacts implements Mechanic {
+  readonly id = 'npc-facts';
+  readonly #chance: number;
+  readonly #cooldownMs: number;
+  readonly #random: () => number;
+  #lastShown = Number.NEGATIVE_INFINITY;
+
+  constructor(options: { chance: number; cooldownMs?: number; random?: () => number }) {
+    this.#chance = options.chance;
+    this.#cooldownMs = options.cooldownMs ?? 30_000;
+    this.#random = options.random ?? Math.random;
+  }
+
+  onEvent(event: GameEvent, ctx: MechanicContext): void {
+    if (event.name !== 'npc.talked' || ctx.challengeActive) return;
+    if (ctx.now.getTime() - this.#lastShown < this.#cooldownMs) return;
+    if (this.#random() >= this.#chance) return;
+    this.#lastShown = ctx.now.getTime();
+    ctx.showFact(event.name);
+  }
+}

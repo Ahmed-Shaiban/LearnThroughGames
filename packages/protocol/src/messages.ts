@@ -271,6 +271,8 @@ export const FactMessage = z.object({
   text: z.string(),
   /** Where it comes from, e.g. the lesson title. */
   source: z.string().optional(),
+  /** Why it is shown, e.g. "loading.started" or "npc.talked" (screens may show it longer). */
+  reason: z.string().optional(),
 });
 
 export const RewardMessage = z.object({

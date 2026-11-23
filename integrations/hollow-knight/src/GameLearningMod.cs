@@ -23,7 +23,7 @@ public sealed class GameLearningMod : Mod
         Instance = this;
         _hub = new HubConnection(
             effects: new[] { Effects.CurrencyGrant, Effects.HealthRestore },
-            events: new[] { "player.died", "player.rested", "area.entered", "boss.started", "loading.started" },
+            events: new[] { "player.died", "player.rested", "area.entered", "boss.started", "loading.started", "npc.talked" },
             log: Log,
             version: GetVersion());
 
@@ -32,6 +32,7 @@ public sealed class GameLearningMod : Mod
         UnityEngine.SceneManagement.SceneManager.activeSceneChanged += OnSceneChanged;
         On.HealthManager.Start += OnEnemyStart;
         On.GameManager.BeginSceneTransition += OnSceneTransition;
+        On.DialogueBox.StartConversation += OnConversation;
 
         var runner = new GameObject("GameLearning.MainThread");
         Object.DontDestroyOnLoad(runner);
@@ -43,6 +44,14 @@ public sealed class GameLearningMod : Mod
     }
 
     private void OnPlayerDied() => _hub?.SendEvent("player.died");
+
+    // ── NPCs: talking to someone may bring a fact (shown in our banner, not in their words:
+    //    the game's dialogue font has no Arabic letters) ─────────────────────────
+    private void OnConversation(On.DialogueBox.orig_StartConversation orig, DialogueBox self, string convName, string sheetName)
+    {
+        orig(self, convName, sheetName);
+        _hub?.SendEvent("npc.talked", new JObject { ["npc"] = sheetName, ["conversation"] = convName });
+    }
 
     // ── Loading: a fact while the next room loads ──────────────────────────────
     private void OnSceneTransition(On.GameManager.orig_BeginSceneTransition orig, GameManager self, GameManager.SceneLoadInfo info)

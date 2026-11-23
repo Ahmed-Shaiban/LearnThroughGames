@@ -570,6 +570,7 @@ app.whenReady().then(async () => {
       warmUpQuestions: settings.warmUpQuestions,
       lessonAtBench: settings.lessonAtBench,
       factsOnLoading: settings.factsOnLoading,
+      npcFacts: settings.npcFacts,
     },
     log,
   };

@@ -60,6 +60,11 @@ const FIELDS: Record<string, { group: string; ar: string; en: string }> = {
     en: 'How many (answers / questions / minutes)',
   },
   studyBreakSkippable: { group: 'break', ar: 'يمكن إنهاؤها مبكراً', en: 'Can be ended early' },
+  npcFacts: {
+    group: 'screen',
+    ar: 'معلومات عند الحديث مع الشخصيات',
+    en: 'Facts when talking to characters',
+  },
   factsOnLoading: {
     group: 'screen',
     ar: 'معلومة أثناء تحميل اللعبة',
@@ -91,6 +96,9 @@ const OPTION_LABELS: Record<string, { ar: string; en: string }> = {
   'right-answers': { ar: 'إجابات صحيحة', en: 'Right answers' },
   questions: { ar: 'أسئلة', en: 'Questions' },
   minutes: { ar: 'دقائق', en: 'Minutes' },
+  off: { ar: 'أبداً', en: 'Never' },
+  sometimes: { ar: 'أحياناً', en: 'Sometimes' },
+  often: { ar: 'كثيراً', en: 'Often' },
 };
 
 const TEXT = {

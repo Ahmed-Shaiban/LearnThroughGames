@@ -64,6 +64,7 @@ The hub answers `{ "type": "welcome", "protocol": "1", "sessionId": "…" }`, or
 | `scene.changed`                | The player moved to another room or level (`data.scene`)             |
 | `area.entered`                 | The player entered a different region (`data.area`), e.g. Greenpath  |
 | `loading.started`              | The game started loading (a room change): a good moment for a `fact` |
+| `npc.talked`                   | The player started talking to a character (`data.npc`)               |
 | `game.paused` / `game.resumed` | The game was paused or resumed                                       |
 
 Game-specific events use a prefix: `hollow-knight:charm.equipped`.
