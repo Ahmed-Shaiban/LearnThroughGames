@@ -5,6 +5,7 @@ export {
   mechanicsFor,
   type Triggers,
 } from './create.ts';
+export { lanAddress, PhoneGateway, type PhoneGatewayOptions } from './phone-gateway.ts';
 export {
   activeProfile,
   createProfile,

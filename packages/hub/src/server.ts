@@ -38,7 +38,12 @@ export interface HubOptions {
 
 type Peer =
   | { role: 'game'; socket: WebSocket; integrationId: string; showsChallenges: boolean }
-  | { role: 'client'; socket: WebSocket };
+  | {
+      role: 'client';
+      socket: WebSocket;
+      /** Remote screens (phones) get messages adapted to them, e.g. their own audio links. */
+      rewrite?: (message: HubToClient) => HubToClient;
+    };
 
 const HELLO_TIMEOUT_MS = 5_000;
 
@@ -187,15 +192,45 @@ export class Hub {
           this.#dispatch(engine.gameDisconnected(integrationId));
         });
       } else {
-        const peer: Peer = { role: 'client', socket };
-        this.#peers.add(peer);
-        send(socket, welcome);
-        this.#log(`hub: client connected: ${hello.data.client.name}`);
-        for (const message of engine.clientConnected()) send(socket, message);
-        socket.on('message', (data) => this.#onClientMessage(peer, data));
-        socket.on('close', () => this.#peers.delete(peer));
+        this.#addClient(socket, hello.data.client.name);
       }
     });
+  }
+
+  /**
+   * A screen that was authenticated elsewhere (a phone, by the phone gateway). It is a client
+   * only: it can see and answer questions, never act as a game.
+   */
+  attachRemoteClient(
+    socket: WebSocket,
+    name: string,
+    rewrite: (message: HubToClient) => HubToClient,
+  ): void {
+    this.#addClient(socket, name, rewrite);
+  }
+
+  #addClient(socket: WebSocket, name: string, rewrite?: (message: HubToClient) => HubToClient) {
+    const peer: Peer = { role: 'client', socket, ...(rewrite ? { rewrite } : {}) };
+    this.#peers.add(peer);
+    send(socket, {
+      type: 'welcome',
+      protocol: PROTOCOL_VERSION,
+      sessionId: crypto.randomUUID(),
+    });
+    this.#log(`hub: client connected: ${name}`);
+    for (const message of this.#options.engine.clientConnected()) {
+      send(socket, rewrite ? rewrite(message) : message);
+    }
+    socket.on('message', (data) => this.#onClientMessage(peer, data));
+    socket.on('close', () => this.#peers.delete(peer));
+  }
+
+  /** The audio file for a question, if the pack has one (for the phone gateway). */
+  audioFile(questionId: string): string | undefined {
+    const dir = this.#options.audioDir;
+    if (!dir || !SAFE_ID.test(questionId)) return undefined;
+    const file = join(dir, `${questionId}.wav`);
+    return existsSync(file) ? file : undefined;
   }
 
   #onGameMessage(peer: Extract<Peer, { role: 'game' }>, raw: unknown) {
@@ -237,7 +272,9 @@ export class Hub {
       if (m.type === 'effect')
         this.#log(`hub: asking the game for ${m.name} ${JSON.stringify(m.params)}`);
       for (const peer of this.#peers) {
-        if (item.to === 'clients' && peer.role === 'client') send(peer.socket, item.message);
+        if (item.to === 'clients' && peer.role === 'client') {
+          send(peer.socket, peer.rewrite ? peer.rewrite(item.message) : item.message);
+        }
         // Games with their own UI (e.g. a console game server) get questions like a screen.
         if (
           item.to === 'clients' &&

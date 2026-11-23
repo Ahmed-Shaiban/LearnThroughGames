@@ -11,7 +11,9 @@ import {
   activeProfile,
   createHub,
   createProfile,
+  lanAddress,
   loadSettings,
+  PhoneGateway,
   PRESET_NAMES,
   PRESETS,
   type PresetName,
@@ -39,6 +41,7 @@ import {
   shell,
   Tray,
 } from 'electron';
+import QRCode from 'qrcode';
 import WebSocket from 'ws';
 import { IPC } from '../shared/bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
@@ -172,6 +175,66 @@ function restart(reason: string) {
 }
 
 let settingsWindow: BrowserWindow | undefined;
+let phones: PhoneGateway | undefined;
+let phoneWindow: BrowserWindow | undefined;
+
+const PHONE_TEXT = {
+  ar: {
+    title: 'توصيل هاتف',
+    steps: [
+      'وصّل الهاتف بنفس شبكة الواي فاي التي عليها هذا الحاسوب.',
+      'امسح الرمز بكاميرا الهاتف وافتح الرابط.',
+      'ستظهر الأسئلة على الهاتف أيضاً، ويمكن الإجابة منه.',
+    ],
+    valid: 'الرمز صالح لمرة واحدة لمدة 5 دقائق.',
+    firewall: 'إذا سأل ويندوز عن الجدار الناري، اسمح بالشبكات الخاصة فقط.',
+    noWifi: 'لم أجد شبكة منزلية على هذا الحاسوب. اتصل بالواي فاي ثم حاول مرة أخرى.',
+  },
+  en: {
+    title: 'Connect a phone',
+    steps: [
+      'Put the phone on the same Wi-Fi as this PC.',
+      "Scan the code with the phone's camera and open the link.",
+      'Questions then also appear on the phone, and you can answer there.',
+    ],
+    valid: 'The code works once, for 5 minutes.',
+    firewall: 'If Windows asks about the firewall, allow private networks only.',
+    noWifi: 'This PC is not on a home network. Connect to Wi-Fi and try again.',
+  },
+};
+
+/** "Connect a phone": starts the phone gateway if needed and shows a one-time QR code. */
+async function connectPhone(language: string) {
+  const text = PHONE_TEXT[language.startsWith('ar') ? 'ar' : 'en'];
+  const address = lanAddress();
+  if (!phones) return;
+  if (!address) {
+    dialog.showErrorBox(text.title, text.noWifi);
+    return;
+  }
+  await phones.start();
+  const url = phones.pairingUrl(phones.newPairingCode(), address);
+  const qr = await QRCode.toDataURL(url, { margin: 1, width: 320 });
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const dir = language.startsWith('ar') ? 'rtl' : 'ltr';
+  const html = `<!doctype html><html dir="${dir}"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+<title>${esc(text.title)}</title><style>body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:#14161c;color:#eef0f4;margin:20px;text-align:center}
+img{background:#fff;padding:10px;border-radius:12px}ol{text-align:start;line-height:1.7}small{color:#a7adbb;display:block;margin-top:6px;word-break:break-all}</style></head>
+<body><h2>${esc(text.title)}</h2><img src="${qr}" alt="QR"><small>${esc(url)}</small>
+<ol>${text.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol><small>${esc(text.valid)}</small><small>${esc(text.firewall)}</small></body></html>`;
+  if (!phoneWindow || phoneWindow.isDestroyed()) {
+    phoneWindow = new BrowserWindow({
+      width: 460,
+      height: 720,
+      autoHideMenuBar: true,
+      backgroundColor: '#14161c',
+      webPreferences: { sandbox: true, contextIsolation: true, javascript: false },
+    });
+  }
+  await phoneWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  phoneWindow.show();
+}
 
 /** The settings window: a form generated from the settings schema, plus players (profiles). */
 function openSettings(language: string) {
@@ -255,6 +318,21 @@ function createTray(packTitle: string, preset: PresetName, language: string) {
       { type: 'separator' },
       { label: 'My progress…', click: () => openReport() },
       { label: 'Settings…', click: () => openSettings(language) },
+      {
+        label: 'Phone as answer pad',
+        submenu: [
+          { label: 'Connect a phone…', click: () => void connectPhone(language) },
+          {
+            label: 'Forget all phones',
+            enabled: (phones?.pairedPhones ?? 0) > 0,
+            click: () =>
+              void phones
+                ?.forgetAll()
+                .then(() => phones?.stop())
+                .then(() => log('phones forgotten')),
+          },
+        ],
+      },
       {
         label: `Player: ${player}`,
         submenu: [
@@ -441,6 +519,11 @@ app.whenReady().then(async () => {
       dialog.showErrorBox('Could not show progress', String(error).slice(0, 600));
     });
   registerSettingsHandlers();
+  // Phones: off until the player connects one; on at start if a phone was paired before.
+  phones = new PhoneGateway({ hub: running.hub, log });
+  if (phones.pairedPhones > 0) {
+    await phones.start().catch((error) => log(`phones: could not start (${String(error)})`));
+  }
   createTray(running.manifest.title, settings.preset, running.manifest.language);
 
   const overlay = createOverlay();

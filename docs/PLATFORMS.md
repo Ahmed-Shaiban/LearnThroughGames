@@ -46,16 +46,17 @@ They talk with the same [protocol](PROTOCOL.md) over WebSocket, wherever they ru
 
 - iOS does not allow drawing over other apps. Use route A (phone companion) or route B (Minecraft).
 
-## LAN pairing (designed, not built)
+## LAN pairing (built: phone as an answer pad)
 
-Before any device other than this computer may connect, the hub needs:
+Tray icon → **Phone as answer pad → Connect a phone…** (`packages/hub/src/phone-gateway.ts`):
 
-1. A **"Pair a device" button** in the desktop app that, for a few minutes, listens on the local network.
-2. A **QR code** with the address and a one-time pairing code. The phone exchanges it for its own device token.
-3. A list of paired devices that the user can remove.
-4. No connections from the internet; local network only.
+1. The app starts a separate **phone gateway** on the home network (port 47475). It stays off until a phone is connected for the first time; after that it starts with the app.
+2. A **QR code** holds the address and a **one-time pairing code** (valid 5 minutes). The phone exchanges it for **its own device token**. The hub's main token never leaves the PC: phones even get their own audio links.
+3. Phones are **screens only**: they see and answer questions, and cannot act as a game (so they cannot fake events or rewards).
+4. Only **private network addresses** are accepted (home Wi-Fi). **Forget all phones** removes every device token and stops the gateway.
+5. The phone page is plain HTML served by the gateway: no app to install. It supports every question kind, Arabic (right to left) and audio.
 
-Until this exists, keep `host` at its default. Opening the hub to the network with only the shared token is not safe.
+Plain HTTP is fine on a home network; do not use it on public Wi-Fi. The main hub still listens on `127.0.0.1` only.
 
 ## Adding a platform: checklist
 
