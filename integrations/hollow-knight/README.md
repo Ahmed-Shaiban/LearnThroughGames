@@ -29,7 +29,7 @@ Prefer the app's window instead? Set `"questionScreen": "overlay"` in the settin
 
 ## Install (players)
 
-1. Download from [Releases](https://github.com/Mohammed-Hashim18/game-learning/releases):
+1. Download from [Releases](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases):
    - `GameLearning-Setup-<version>.exe` (the app)
    - `GameLearning-HollowKnight-<version>.zip` (this mod)
 2. Install the app and start it. A ⭐ icon appears in the tray.

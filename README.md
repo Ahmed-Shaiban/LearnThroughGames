@@ -7,7 +7,7 @@ You keep playing your game (Hollow Knight first; Minecraft, Terraria… later). 
 **Status:** first prototype. Hollow Knight death → question on an overlay → answer → feedback → reward.
 
 - **Roadmap (V1 / V2 / V3 and phases):** [docs/ROADMAP.md](docs/ROADMAP.md)
-- **Want to help?** [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https://github.com/Mohammed-Hashim18/game-learning/labels/good%20first%20issue)
+- **Want to help?** [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https://github.com/Mohammed-Hashim18/LearnThroughGames/labels/good%20first%20issue)
 
 | Doc                                         | What it covers                                            |
 | ------------------------------------------- | --------------------------------------------------------- |
@@ -43,14 +43,14 @@ Other games (later) ─────┘   (WebSocket)          └── Other sc
 
 ## Install (players)
 
-1. Download `GameLearning-Setup-<version>.exe` from [Releases](https://github.com/Mohammed-Hashim18/game-learning/releases) and run it. Windows may warn that the app is from an unknown publisher (it is not code-signed yet): choose **More info → Run anyway**.
+1. Download `GameLearning-Setup-<version>.exe` from [Releases](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases) and run it. Windows may warn that the app is from an unknown publisher (it is not code-signed yet): choose **More info → Run anyway**.
 2. Start **Game Learning**. A ⭐ icon appears in the tray (bottom right). It starts with a small example pack.
 3. To study your own material, right-click the tray icon → **Choose content pack…** and pick the pack folder (the one with `pack.json`).
 4. For Hollow Knight, also download `GameLearning-HollowKnight-<version>.zip` and follow [the mod guide](integrations/hollow-knight/README.md). Since 0.2.0 the questions appear inside the game, so full screen and controllers work.
 
 Tray menu: choose pack, open settings, open the log (useful when something goes wrong), hide/show XP, quit.
 
-**Testing for us?** Follow the [play-test guide](docs/PLAYTEST-GUIDE.md) and fill in the [feedback form](https://github.com/Mohammed-Hashim18/game-learning/issues/new?template=playtest.yml).
+**Testing for us?** Follow the [play-test guide](docs/PLAYTEST-GUIDE.md) and fill in the [feedback form](https://github.com/Mohammed-Hashim18/LearnThroughGames/issues/new?template=playtest.yml).
 
 ## Build the installer (developers)
 

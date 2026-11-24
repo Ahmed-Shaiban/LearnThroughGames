@@ -12,7 +12,7 @@ Every task lives as a GitHub issue with three labels:
 
 Ideas are judged in [IDEAS.md](IDEAS.md) before they get a version.
 
-**Task boards:** [Phase 1](https://github.com/Mohammed-Hashim18/game-learning/milestone/1) · [Phase 2](https://github.com/Mohammed-Hashim18/game-learning/milestone/2) · [Phase 3](https://github.com/Mohammed-Hashim18/game-learning/milestone/3) · [V2 epics](https://github.com/Mohammed-Hashim18/game-learning/milestone/4) · [V3 epics](https://github.com/Mohammed-Hashim18/game-learning/milestone/5) · [Good first issues](https://github.com/Mohammed-Hashim18/game-learning/labels/good%20first%20issue)
+**Task boards:** [Phase 1](https://github.com/Mohammed-Hashim18/LearnThroughGames/milestone/1) · [Phase 2](https://github.com/Mohammed-Hashim18/LearnThroughGames/milestone/2) · [Phase 3](https://github.com/Mohammed-Hashim18/LearnThroughGames/milestone/3) · [V2 epics](https://github.com/Mohammed-Hashim18/LearnThroughGames/milestone/4) · [V3 epics](https://github.com/Mohammed-Hashim18/LearnThroughGames/milestone/5) · [Good first issues](https://github.com/Mohammed-Hashim18/LearnThroughGames/labels/good%20first%20issue)
 
 ---
 

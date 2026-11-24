@@ -9,8 +9,8 @@ Welcome! This project is young and experimental, and beginners are very welcome.
 3. Fork this repo on GitHub, then:
 
 ```sh
-git clone https://github.com/<your-name>/game-learning.git
-cd game-learning
+git clone https://github.com/<your-name>/LearnThroughGames.git
+cd LearnThroughGames
 pnpm install
 pnpm test
 ```

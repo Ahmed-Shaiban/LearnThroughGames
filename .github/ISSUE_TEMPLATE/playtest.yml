@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for testing! Follow the [play-test guide](https://github.com/Mohammed-Hashim18/game-learning/blob/main/docs/PLAYTEST-GUIDE.md) first.
+        Thanks for testing! Follow the [play-test guide](https://github.com/Mohammed-Hashim18/LearnThroughGames/blob/main/docs/PLAYTEST-GUIDE.md) first.
         **Privacy:** no names, photos or recordings of anyone, especially children.
   - type: input
     id: version

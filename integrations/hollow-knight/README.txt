@@ -33,4 +33,4 @@ Problems
 - No question and no voice: is the app still running? It must start first.
 - In the game's main menu, "Mods" should list GameLearning.
 
-More: https://github.com/Mohammed-Hashim18/game-learning
+More: https://github.com/Mohammed-Hashim18/LearnThroughGames

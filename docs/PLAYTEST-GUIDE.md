@@ -4,7 +4,7 @@ Thank you for testing Game Learning! A play-test takes about **30 minutes of pla
 
 ## 1. Install (10 minutes, once)
 
-1. Download both files from the [latest release](https://github.com/Mohammed-Hashim18/game-learning/releases):
+1. Download both files from the [latest release](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases):
    - `GameLearning-Setup-<version>.exe` (the app)
    - `GameLearning-HollowKnight-<version>.zip` (the mod)
 2. Install the app. Windows may say "unknown publisher": choose **More info → Run anyway**.
@@ -38,7 +38,7 @@ While you play, notice:
 
 ## 4. Give feedback (5 minutes)
 
-Fill in the **[play-test form](https://github.com/Mohammed-Hashim18/game-learning/issues/new?template=playtest.yml)**. It is a short GitHub form with ratings and two text boxes.
+Fill in the **[play-test form](https://github.com/Mohammed-Hashim18/LearnThroughGames/issues/new?template=playtest.yml)**. It is a short GitHub form with ratings and two text boxes.
 
 Found a bug? Add the log: tray icon → **Open log**, copy the last lines into the form.
 
@@ -61,8 +61,8 @@ Found a bug? Add the log: tray icon → **Open log**, copy the last lines into t
 
 ## دليل التجربة باختصار (عربي)
 
-1. نزّل التطبيق والمود من صفحة [الإصدارات](https://github.com/Mohammed-Hashim18/game-learning/releases)، وثبّت المود ببرنامج Lumafly.
+1. نزّل التطبيق والمود من صفحة [الإصدارات](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases)، وثبّت المود ببرنامج Lumafly.
 2. شغّل التطبيق أولًا، ثم Hollow Knight في وضع **Borderless** أو نافذة (وليس ملء الشاشة).
 3. العب بشكل طبيعي من ٢٠ إلى ٣٠ دقيقة. عندما تموت يظهر سؤال: أجب بالأرقام ١–٤ أو بالفأرة.
-4. بعدها املأ [نموذج التجربة](https://github.com/Mohammed-Hashim18/game-learning/issues/new?template=playtest.yml) (٥ دقائق).
+4. بعدها املأ [نموذج التجربة](https://github.com/Mohammed-Hashim18/LearnThroughGames/issues/new?template=playtest.yml) (٥ دقائق).
 5. عند تجربة طفل: بموافقة وليّ أمره، وبدون أسماء أو صور أو تسجيلات.
