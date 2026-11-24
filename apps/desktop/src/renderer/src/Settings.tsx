@@ -44,6 +44,7 @@ const FIELD_GROUP: Record<string, string> = {
   xpBadge: 'screen',
   textScale: 'screen',
   highContrast: 'screen',
+  readableFont: 'screen',
   reduceMotion: 'screen',
   feedbackSeconds: 'screen',
   npcFacts: 'screen',

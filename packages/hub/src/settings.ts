@@ -90,6 +90,11 @@ export const Settings = z.object({
   highContrast: z.boolean().default(false),
   /** No sliding or fading cards. */
   reduceMotion: z.boolean().default(false),
+  /**
+   * A font made for easy reading (Atkinson Hyperlegible) for Latin letters in the app's windows;
+   * Arabic keeps Noto Sans Arabic.
+   */
+  readableFont: z.boolean().default(false),
   /** How long the answer stays on screen after answering, in seconds. */
   feedbackSeconds: z.number().int().min(3).max(60).default(8),
   /**

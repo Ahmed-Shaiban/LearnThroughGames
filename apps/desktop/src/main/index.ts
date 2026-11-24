@@ -333,11 +333,16 @@ function homeStatus(): HomeStatus {
   };
 }
 
-/** Text size (setting textScale) for a window of the app. */
+/** Text size and the readable font (settings textScale, readableFont) for an app window. */
+const READABLE_FONT_CSS =
+  'body, button, input, select, .stage { font-family: "Atkinson Hyperlegible", "Noto Sans Arabic", sans-serif; }';
+
 function scaleText(win: BrowserWindow) {
-  win.webContents.on('did-finish-load', () =>
-    win.webContents.setZoomFactor(currentSettings().textScale),
-  );
+  win.webContents.on('did-finish-load', () => {
+    const settings = currentSettings();
+    win.webContents.setZoomFactor(settings.textScale);
+    if (settings.readableFont) void win.webContents.insertCSS(READABLE_FONT_CSS);
+  });
 }
 
 function pushHome() {
@@ -954,6 +959,7 @@ app.whenReady().then(async () => {
   overlay.webContents.once('did-finish-load', () => {
     overlay.webContents.send(IPC.xpBadge, settings.xpBadge);
     overlay.webContents.setZoomFactor(settings.textScale);
+    if (settings.readableFont) void overlay.webContents.insertCSS(READABLE_FONT_CSS);
     overlay.webContents.send(IPC.display, {
       highContrast: settings.highContrast,
       reduceMotion: settings.reduceMotion,

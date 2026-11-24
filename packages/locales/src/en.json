@@ -128,7 +128,8 @@
       "npcFacts": "Facts when talking to characters",
       "factsOnLoading": "A fact while the game loads",
       "packDir": "Content pack folder",
-      "autoUpdate": "Download updates automatically (they install when the app closes)"
+      "autoUpdate": "Download updates automatically (they install when the app closes)",
+      "readableFont": "Easy-to-read font (Latin letters)"
     },
     "groups": {
       "play": "How to play",

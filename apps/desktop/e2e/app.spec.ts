@@ -27,17 +27,22 @@ async function windowTitled(title: string): Promise<Page> {
   throw new Error(`no window titled "${title}"`);
 }
 
-test.beforeEach(async () => {
-  // A fresh config folder per test: its own settings, progress, discovery file and lock.
+/** Starts the app with a fresh config folder: its own settings, progress, discovery file, lock. */
+async function launch(settings: Record<string, unknown> = {}) {
   home = mkdtempSync(join(tmpdir(), 'gl-e2e-'));
   writeFileSync(
     join(home, 'settings.json'),
-    JSON.stringify({ preset: 'gentle', xpBadge: 'always' }),
+    JSON.stringify({ preset: 'gentle', xpBadge: 'always', ...settings }),
   );
   app = await electron.launch({
     args: [appDir, `--user-data-dir=${join(home, 'electron')}`],
     env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: examplePack },
   });
+}
+
+// Tests named "accessibility…" start the app themselves, with their own settings.
+test.beforeEach(async ({ browserName: _ }, info) => {
+  if (!info.title.startsWith('accessibility')) await launch();
 });
 
 test.afterEach(async () => {
@@ -98,4 +103,18 @@ test('a game dies, the overlay asks, and the answer is graded', async () => {
   }
   await expect(verdict).toBeVisible();
   game.close();
+});
+
+test('accessibility settings apply: text size and the readable font', async () => {
+  await launch({ textScale: 1.5, readableFont: true });
+  const main = await windowTitled('Game Learning');
+  await expect(main.getByText('Example: The Solar System')).toBeVisible();
+  const font = await main.evaluate(() => getComputedStyle(document.body).fontFamily);
+  expect(font).toContain('Atkinson Hyperlegible');
+  const zoom = await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .find((w) => w.getTitle() === 'Game Learning')
+      ?.webContents.getZoomFactor(),
+  );
+  expect(zoom).toBe(1.5);
 });

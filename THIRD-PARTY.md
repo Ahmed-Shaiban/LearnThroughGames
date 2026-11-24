@@ -4,16 +4,18 @@ Game Learning is built on open-source work. This file lists what ships with the 
 
 ## In the desktop app
 
-| What                           | Used for                                   | License |
-| ------------------------------ | ------------------------------------------ | ------- |
-| Electron                       | The app runtime (windows, tray, installer) | MIT     |
-| React, React DOM               | The app's windows                          | MIT     |
-| react-markdown, remark-gfm     | Lesson text (Markdown, tables)             | MIT     |
-| ws                             | The local hub's WebSocket server           | MIT     |
-| qrcode                         | The phone pairing code                     | MIT     |
-| zod                            | Checking messages, settings and packs      | MIT     |
-| ts-fsrs                        | Spaced repetition (the FSRS algorithm)     | MIT     |
-| Noto Sans Arabic (@fontsource) | Arabic text in every window                | OFL-1.1 |
+| What                                       | Used for                                   | License |
+| ------------------------------------------ | ------------------------------------------ | ------- |
+| Electron                                   | The app runtime (windows, tray, installer) | MIT     |
+| React, React DOM                           | The app's windows                          | MIT     |
+| react-markdown, remark-gfm                 | Lesson text (Markdown, tables)             | MIT     |
+| ws                                         | The local hub's WebSocket server           | MIT     |
+| qrcode                                     | The phone pairing code                     | MIT     |
+| zod                                        | Checking messages, settings and packs      | MIT     |
+| ts-fsrs                                    | Spaced repetition (the FSRS algorithm)     | MIT     |
+| Noto Sans Arabic (@fontsource)             | Arabic text in every window                | OFL-1.1 |
+| Atkinson Hyperlegible (@fontsource)        | The optional easy-to-read font             | OFL-1.1 |
+| react-markdown's helpers, electron-updater | Lesson text; updates from GitHub           | MIT     |
 
 ## In the content pipeline (not shipped to players)
 
