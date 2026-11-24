@@ -56,6 +56,8 @@ pnpm --filter @game-learning/desktop e2e
 
 They also run in CI on Windows.
 
+The mod's Arabic text shaping has C# tests that need no game: `dotnet test integrations/hollow-knight/tests` (.NET 10 SDK).
+
 You can test everything with the **simulator**, a fake game:
 
 ```sh

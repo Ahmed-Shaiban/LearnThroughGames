@@ -46,3 +46,13 @@ jobs:
           name: e2e-traces
           path: apps/desktop/test-results
           retention-days: 7
+
+  # C# tests of the Hollow Knight mod's game-independent parts (no game files needed).
+  mod-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet test integrations/hollow-knight/tests

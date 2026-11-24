@@ -21,3 +21,10 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: nuget
+    directory: /integrations/hollow-knight/tests
+    schedule:
+      interval: weekly
+    groups:
+      test-tools:
+        patterns: ["*"]

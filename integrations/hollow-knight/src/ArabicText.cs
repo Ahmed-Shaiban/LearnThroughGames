@@ -129,13 +129,60 @@ internal static class ArabicText
     }
 
     /// <summary>
-    /// Right-to-left visual order for one line: words in reverse order, and the letters of
-    /// Arabic words reversed. Numbers and Latin words keep their own order.
+    /// Right-to-left visual order for one line (a simplified Unicode bidi layout): the line is
+    /// cut into runs of Arabic words and runs of other words. Runs go right to left; inside an
+    /// Arabic run the words and their letters are reversed; a run of Latin words or numbers keeps
+    /// its own order ("Game Learning", "1-4"), also when it is glued to Arabic punctuation.
     /// </summary>
     public static string Visual(string shapedLine)
     {
-        var words = shapedLine.Split(' ').Select(w => HasArabic(w) ? Mirror(Reverse(w)) : w).Reverse();
-        return string.Join(" ", words.ToArray());
+        var runs = new List<(bool Rtl, List<string> Words)>();
+        foreach (var word in shapedLine.Split(' '))
+        {
+            var rtl = HasArabic(word);
+            if (runs.Count > 0 && runs[runs.Count - 1].Rtl == rtl) runs[runs.Count - 1].Words.Add(word);
+            else runs.Add((rtl, new List<string> { word }));
+        }
+        var parts = new List<string>();
+        for (var r = runs.Count - 1; r >= 0; r--)
+        {
+            var (rtl, words) = runs[r];
+            if (!rtl)
+            {
+                parts.Add(string.Join(" ", words.ToArray()));
+                continue;
+            }
+            for (var w = words.Count - 1; w >= 0; w--) parts.Add(ReverseArabicWord(words[w]));
+        }
+        return string.Join(" ", parts.ToArray());
+    }
+
+    /// <summary>
+    /// Reverses an Arabic word for drawing, but keeps runs of digits and Latin letters (with
+    /// the - . / : , between them) in reading order, so "1-4،" stays "1-4" with the comma on its left.
+    /// </summary>
+    private static string ReverseArabicWord(string word)
+    {
+        var segments = new List<(bool Ltr, string Text)>();
+        var i = 0;
+        while (i < word.Length)
+        {
+            var ltr = IsLtr(word, i);
+            var start = i;
+            while (i < word.Length && IsLtr(word, i) == ltr) i++;
+            segments.Add((ltr, word.Substring(start, i - start)));
+        }
+        segments.Reverse();
+        return string.Concat(segments.Select(s => s.Ltr ? s.Text : Mirror(Reverse(s.Text))).ToArray());
+    }
+
+    /// <summary>Digits and Latin letters, plus separators that sit between two of them.</summary>
+    private static bool IsLtr(string word, int i)
+    {
+        static bool Strong(char ch) => char.IsDigit(ch) || (ch < 128 && char.IsLetter(ch));
+        var c = word[i];
+        if (Strong(c)) return true;
+        return "-./:,%".IndexOf(c) >= 0 && i > 0 && i + 1 < word.Length && Strong(word[i - 1]) && Strong(word[i + 1]);
     }
 
     private static string Reverse(string word)
