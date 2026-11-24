@@ -550,14 +550,14 @@ let unlocked = false;
 const settingsAllowed = () => !hasPin() || unlocked;
 
 /** Like ipcMain.handle, but refuses while the settings are locked. */
-// biome-ignore lint/suspicious/noExplicitAny: IPC handlers take any arguments
-function handleGuarded(
+function handleGuarded<Args extends unknown[]>(
   channel: string,
-  handler: (event: Electron.IpcMainInvokeEvent, ...args: any[]) => unknown,
+  handler: (event: Electron.IpcMainInvokeEvent, ...args: Args) => unknown,
 ) {
   ipcMain.handle(channel, (event, ...args) => {
     if (!settingsAllowed()) throw new Error('Settings are locked');
-    return handler(event, ...args);
+    // Arguments come from our own sandboxed settings page (no remote content is loaded there).
+    return handler(event, ...(args as Args));
   });
 }
 

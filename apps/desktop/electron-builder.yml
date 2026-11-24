@@ -12,11 +12,25 @@ extraResources:
   - from: resources
     to: .
     filter: ["*.png"]
+  # Licenses travel with the app.
+  - from: ../..
+    to: .
+    filter: ["LICENSE", "THIRD-PARTY.md"]
   - from: ../../content/examples
     to: packs
     filter: ["**/*", "!**/audio/**", "!**/coverage.json"]
 npmRebuild: false
 asar: true
+# Electron fuses (security hardening of the shipped app, see Electron's security checklist):
+# no running as plain Node, no debugger or NODE_OPTIONS switches, code only from app.asar,
+# and app.asar checked against tampering.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 win:
   target: nsis
   icon: build/icon.ico

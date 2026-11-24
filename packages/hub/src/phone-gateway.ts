@@ -72,15 +72,20 @@ export class PhoneGateway {
   async start(): Promise<void> {
     if (this.#http) return;
     const http = createServer((req, res) => this.#serveHttp(req, res));
+    // Listen before attaching ws (see Hub.start): a busy port must reject here, not throw.
+    await new Promise<void>((resolve, reject) => {
+      http.once('error', reject);
+      http.listen(this.#options.port ?? 47475, this.#options.host ?? '0.0.0.0', () => {
+        http.off('error', reject);
+        resolve();
+      });
+    });
     const ws = new WebSocketServer({
       server: http,
       maxPayload: 64 * 1024,
       verifyClient: ({ req }: { req: IncomingMessage }) => isPrivate(req.socket.remoteAddress),
     });
-    await new Promise<void>((resolve, reject) => {
-      http.once('error', reject);
-      http.listen(this.#options.port ?? 47475, this.#options.host ?? '0.0.0.0', resolve);
-    });
+    ws.on('error', (error) => this.#log(`phones: server error: ${String(error)}`));
     ws.on('connection', (socket) => this.#accept(socket));
     this.#http = http;
     this.#ws = ws;

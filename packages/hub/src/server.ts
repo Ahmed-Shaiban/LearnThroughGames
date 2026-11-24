@@ -87,17 +87,24 @@ export class Hub {
     const allowed = new Set(this.#options.allowedOrigins ?? []);
     // One port for both: plain HTTP for audio files, WebSocket for the protocol.
     const http = createServer((req, res) => this.#serveHttp(req, res));
+    // Listen first, then attach the WebSocket server: ws re-emits HTTP errors on itself, so a
+    // busy port would otherwise throw from inside ws instead of rejecting here (and the app's
+    // "use a free port" fallback would never run).
+    await new Promise<void>((resolve, reject) => {
+      http.once('error', reject);
+      http.listen(this.#options.port, this.#options.host ?? '127.0.0.1', () => {
+        http.off('error', reject);
+        resolve();
+      });
+    });
     const server = new WebSocketServer({
       server: http,
       maxPayload: 64 * 1024,
       verifyClient: ({ origin }: { origin: string | undefined }) => !origin || allowed.has(origin),
     });
+    server.on('error', (error) => this.#log(`hub: server error: ${String(error)}`));
     this.#http = http;
     this.#server = server;
-    await new Promise<void>((resolve, reject) => {
-      http.once('error', reject);
-      http.listen(this.#options.port, this.#options.host ?? '127.0.0.1', resolve);
-    });
     server.on('connection', (socket) => this.#accept(socket));
 
     if (this.#options.discoveryPath !== false) {

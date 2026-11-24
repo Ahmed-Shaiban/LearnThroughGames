@@ -289,4 +289,17 @@ describe('Hub lessons', () => {
     expect(await game.next('settings')).toMatchObject({ values: { hints: 2 } });
     game.socket.close();
   });
+
+  it('rejects start() when the port is busy, so the app can pick a free one', async () => {
+    const first = await startHub();
+    const engine = new Engine({
+      pack: { id: 'p', title: 'P', language: 'ar' },
+      questions,
+      store: new MemoryProgressStore(),
+      mechanics: [],
+      rewards: { xpForCorrect: 10, effects: [] },
+    });
+    const second = new Hub({ engine, port: first.port, discoveryPath: false, tickMs: 0 });
+    await expect(second.start()).rejects.toMatchObject({ code: 'EADDRINUSE' });
+  });
 });
