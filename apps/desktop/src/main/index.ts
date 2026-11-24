@@ -67,6 +67,7 @@ import WebSocket from 'ws';
 import { IPC } from '../shared/bridge.ts';
 import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
+import { startUpdates, type UpdateState } from './updates.ts';
 
 /** Log file for play-tests: %APPDATA%/game-learning/logs/app.log (restarted when over 1 MB). */
 const logFile = join(configDir(), 'logs', 'app.log');
@@ -304,6 +305,8 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
 // status, player, template, and every action. Closing it keeps the app running.
 
 let homeWindow: BrowserWindow | undefined;
+let updateState: UpdateState = {};
+let installUpdate = () => {};
 let latestState: StateMessage | undefined;
 let homeInfo:
   | { language: string; pack: { title: string; questions: number }; preset: string }
@@ -326,6 +329,7 @@ function homeStatus(): HomeStatus {
     templates: templateList(language),
     preset: homeInfo?.preset ?? 'gentle',
     phones: phones?.pairedPhones ?? 0,
+    ...(updateState.ready ? { updateReady: updateState.ready } : {}),
   };
 }
 
@@ -405,6 +409,8 @@ function registerHomeHandlers() {
           restart(`player switched to ${value}`);
         }
         return;
+      case 'installUpdate':
+        return installUpdate();
       case 'template':
         if (value && value !== homeInfo?.preset) choosePreset(value);
         return;
@@ -933,6 +939,15 @@ app.whenReady().then(async () => {
     preset: settings.preset,
   };
   registerHomeHandlers();
+  if (settings.autoUpdate) {
+    installUpdate = startUpdates({
+      log,
+      onChange: (state) => {
+        updateState = state;
+        pushHome();
+      },
+    }).install;
+  }
   if (settings.showWindowOnStart && !process.argv.includes('--background')) openHome();
 
   const overlay = createOverlay();

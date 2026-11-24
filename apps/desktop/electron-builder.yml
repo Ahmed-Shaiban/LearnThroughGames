@@ -31,6 +31,12 @@ electronFuses:
   enableNodeCliInspectArguments: false
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
+# Updates come from GitHub Releases (electron-updater reads latest.yml from the release).
+# Upload the installer, its .blockmap and latest.yml from dist/ to each release.
+publish:
+  provider: github
+  owner: Mohammed-Hashim18
+  repo: LearnThroughGames
 win:
   target: nsis
   icon: build/icon.ico

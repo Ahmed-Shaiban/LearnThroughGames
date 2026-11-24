@@ -80,6 +80,11 @@ export const Settings = z.object({
   factsOnLoading: z.boolean().default(true),
   /** Open the main window when the app starts (off: it waits next to the clock). */
   showWindowOnStart: z.boolean().default(true),
+  /**
+   * Download new versions from GitHub Releases in the background; they install when the app
+   * quits (or with "Restart to update"). Sends no player data.
+   */
+  autoUpdate: z.boolean().default(true),
   // Accessibility (textScale above too).
   /** Stronger colours: solid dark cards, white text, a bright highlight. */
   highContrast: z.boolean().default(false),

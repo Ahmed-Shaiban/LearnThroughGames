@@ -59,3 +59,9 @@
   margin-top: 6px;
   cursor: pointer;
 }
+.home .update {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}

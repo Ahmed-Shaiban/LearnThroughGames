@@ -16,6 +16,8 @@ export interface HomeStatus {
   templates: { id: string; name: string; description: string }[];
   preset: string;
   phones: number;
+  /** A downloaded update waiting for a restart (its version). */
+  updateReady?: string;
 }
 
 export type HomeAction =
@@ -27,7 +29,8 @@ export type HomeAction =
   | 'openLog'
   | 'quit'
   | 'player'
-  | 'template';
+  | 'template'
+  | 'installUpdate';
 
 export const HOME_IPC = {
   status: 'gl-home:status',

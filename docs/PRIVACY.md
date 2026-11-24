@@ -13,6 +13,7 @@ The hub only listens on `127.0.0.1` (this computer) and needs a pairing token, s
 ## What is sent to the internet
 
 - **During play: nothing.** Questions, audio and grading all work offline.
+- **Update check:** the installed app asks GitHub (github.com) about once every 6 hours whether a newer version exists, and downloads it if so. This sends nothing about the player: only what any download sends (the computer's internet address and the app version). Turn it off with the setting `autoUpdate`.
 - **When making a content pack** (`apps/pipeline`), the source pages are sent to the AI provider you choose (Gemini today). On free tiers, providers may use inputs to improve their products. Only send material you are allowed to share, and never personal information.
 
 ## Rules for new features

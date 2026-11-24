@@ -32,6 +32,17 @@ export function HomeApp() {
         ⭐ Game Learning <small>{status.version}</small>
       </h1>
 
+      {status.updateReady && (
+        <section className="status ok update">
+          <span>
+            ⬆ {t.updateReady} {status.updateReady}
+          </span>
+          <button type="button" className="primary" onClick={() => act('installUpdate')}>
+            {t.restartToUpdate}
+          </button>
+        </section>
+      )}
+
       <section className={`status ${status.game ? 'ok' : ''}`}>
         {status.game ? `🎮 ${t.connected} ${status.game}` : `🎮 ${t.noGame}`}
       </section>

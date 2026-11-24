@@ -21,6 +21,7 @@ const FIELD_GROUP: Record<string, string> = {
   preset: 'play',
   dailyGoal: 'play',
   showWindowOnStart: 'play',
+  autoUpdate: 'play',
   answerSeconds: 'play',
   hints: 'play',
   askOnDeath: 'when',
