@@ -1,0 +1,101 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import {
+  type ElectronApplication,
+  _electron as electron,
+  expect,
+  type Page,
+  test,
+} from '@playwright/test';
+import WebSocket from 'ws';
+
+const appDir = resolve(import.meta.dirname, '..');
+const examplePack = resolve(appDir, '../../content/examples/solar-system');
+
+let app: ElectronApplication;
+let home: string;
+
+/** The window with this exact title (the app has several: main window, overlay, settings). */
+async function windowTitled(title: string): Promise<Page> {
+  for (let i = 0; i < 100; i++) {
+    for (const page of app.windows()) {
+      if ((await page.title().catch(() => '')) === title) return page;
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`no window titled "${title}"`);
+}
+
+test.beforeEach(async () => {
+  // A fresh config folder per test: its own settings, progress, discovery file and lock.
+  home = mkdtempSync(join(tmpdir(), 'gl-e2e-'));
+  writeFileSync(
+    join(home, 'settings.json'),
+    JSON.stringify({ preset: 'gentle', xpBadge: 'always' }),
+  );
+  app = await electron.launch({
+    args: [appDir, `--user-data-dir=${join(home, 'electron')}`],
+    env: { ...process.env, GAME_LEARNING_HOME: home, GL_PACK: examplePack },
+  });
+});
+
+test.afterEach(async () => {
+  await app?.close();
+});
+
+test('the main window opens with the pack and no game', async () => {
+  const main = await windowTitled('Game Learning');
+  await expect(main.getByText('Example: The Solar System')).toBeVisible();
+  await expect(main.getByText(/No game yet/)).toBeVisible();
+});
+
+test('the settings window opens from the main window', async () => {
+  const main = await windowTitled('Game Learning');
+  await main.getByRole('button', { name: /Settings/ }).click();
+  const settings = await windowTitled('Game Learning: Settings');
+  await expect(settings.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(settings.getByText('Daily goal (questions, 0 = none)')).toBeVisible();
+});
+
+test('a game dies, the overlay asks, and the answer is graded', async () => {
+  const main = await windowTitled('Game Learning');
+  const overlay = await windowTitled('Game Learning overlay');
+  // A fake game, like the simulator: the hub's port and token come from the discovery file.
+  const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+    port: number;
+    token: string;
+  };
+  const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+  await new Promise((r) => game.once('open', r));
+  game.send(
+    JSON.stringify({
+      type: 'hello',
+      protocol: '1',
+      role: 'game',
+      token: discovery.token,
+      integration: { id: 'e2e-sim', name: 'E2E simulator', version: '0' },
+      game: { id: 'e2e-sim', name: 'Test Game' },
+      capabilities: { events: ['player.died'], effects: [] },
+    }),
+  );
+  await expect(main.getByText(/Connected to Test Game/)).toBeVisible();
+
+  game.send(
+    JSON.stringify({ type: 'event', id: 'e1', name: 'player.died', at: new Date().toISOString() }),
+  );
+  await expect(overlay.locator('.card .prompt')).toBeVisible();
+  // Answer whatever kind came (the pack has all five): type, or pick options until done.
+  const verdict = overlay.locator('.card .verdict');
+  for (let step = 0; step < 8 && !(await verdict.count()); step++) {
+    if (await overlay.locator('.card .typed-input').count()) {
+      await overlay.locator('.card .typed-input').fill('Jupiter');
+      await overlay.locator('.card .submit').click();
+    } else {
+      await overlay.locator('.card .choice:not(.submit)').first().click();
+    }
+    await overlay.waitForTimeout(150);
+  }
+  await expect(verdict).toBeVisible();
+  game.close();
+});

@@ -47,6 +47,15 @@ Then open a Pull Request on GitHub. Small pull requests are best: one task per P
 
 ## 4. Try the app without the game
 
+**End-to-end tests** launch the real desktop app and click through it (Playwright, with a separate config folder, so your own settings are safe):
+
+```sh
+pnpm --filter @game-learning/desktop build
+pnpm --filter @game-learning/desktop e2e
+```
+
+They also run in CI on Windows.
+
 You can test everything with the **simulator**, a fake game:
 
 ```sh
