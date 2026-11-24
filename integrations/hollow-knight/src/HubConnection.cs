@@ -54,6 +54,26 @@ internal sealed class HubConnection
 
     public void Start() => Task.Run(RunAsync);
 
+    private bool _playing;
+
+    /// <summary>The companion's current settings (null until connected), for the options menu.</summary>
+    public JObject? Settings { get; private set; }
+    public bool SettingsLocked { get; private set; }
+
+    public void SendSetting(string key, JToken value) =>
+        Send(new JObject { ["type"] = "settings.set", ["key"] = key, ["value"] = value });
+
+    /// <summary>
+    /// In actual play (a save loaded) or at a menu. The hub waits for play before warm-up,
+    /// timed questions and study breaks; sent again after every reconnect.
+    /// </summary>
+    public void SetPlaying(bool playing)
+    {
+        if (playing == _playing) return;
+        _playing = playing;
+        SendEvent(playing ? "play.started" : "play.stopped");
+    }
+
     public void SendEvent(string name, JObject? data = null)
     {
         if (!_connected) return; // Events while the hub is away are dropped on purpose: they are moments, not data.
@@ -149,6 +169,8 @@ internal sealed class HubConnection
                     // Typed answers need a keyboard field; those stay on the app window.
                     ["questionKinds"] = new JArray("multiple-choice", "true-false", "ordering", "matching"),
                 },
+                // Options -> Mods -> Game Learning shows the companion's settings.
+                ["settingsMenu"] = true,
             },
         }.ToString(Newtonsoft.Json.Formatting.None), cancel.Token);
 
@@ -159,6 +181,7 @@ internal sealed class HubConnection
         }
         _log("Connected to the Game Learning hub.");
         _connected = true;
+        if (_playing) SendEvent("play.started");
 
         var sender = Task.Run(async () =>
         {
@@ -188,6 +211,10 @@ internal sealed class HubConnection
                     case "break":
                     case "hint":
                         _uiInbox.Enqueue(message);
+                        break;
+                    case "settings":
+                        Settings = message["values"] as JObject;
+                        SettingsLocked = (bool?)message["locked"] ?? false;
                         break;
                     case "error":
                         _log($"Hub error: {message["message"]}");

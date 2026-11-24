@@ -251,4 +251,42 @@ describe('Hub lessons', () => {
     client.socket.close();
     game.socket.close();
   });
+
+  it('shows settings in a game menu and saves changes, refusing bad values', async () => {
+    const engine = new Engine({
+      pack: { id: 'p', title: 'P', language: 'ar' },
+      questions,
+      store: new MemoryProgressStore(),
+      mechanics: [],
+      rewards: { xpForCorrect: 10, effects: [] },
+    });
+    const values: Record<string, unknown> = { hints: 0 };
+    hub = new Hub({
+      engine,
+      port: 0,
+      discoveryPath: false,
+      tickMs: 0,
+      settingsMenu: {
+        values: () => ({ ...values }),
+        locked: () => false,
+        set: (key, value) => {
+          if (typeof value !== 'number') return false;
+          values[key] = value;
+          return true;
+        },
+      },
+    });
+    await hub.start();
+    const game = await connect(hub, {
+      ...gameHello,
+      capabilities: { ...gameHello.capabilities, settingsMenu: true },
+    });
+    await game.next('welcome');
+    expect(await game.next('settings')).toMatchObject({ values: { hints: 0 }, locked: false });
+    game.send({ type: 'settings.set', key: 'hints', value: 2 });
+    expect(await game.next('settings')).toMatchObject({ values: { hints: 2 } });
+    game.send({ type: 'settings.set', key: 'hints', value: 'lots' });
+    expect(await game.next('settings')).toMatchObject({ values: { hints: 2 } });
+    game.socket.close();
+  });
 });

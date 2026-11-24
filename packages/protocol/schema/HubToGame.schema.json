@@ -510,6 +510,27 @@
       },
       "required": ["type", "challengeId", "removeChoices", "remaining"],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "settings"
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {}
+        },
+        "locked": {
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "values", "locked"],
+      "additionalProperties": false
     }
   ]
 }

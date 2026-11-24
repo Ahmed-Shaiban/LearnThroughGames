@@ -17,6 +17,10 @@ When the Knight dies, the game pauses and a question card appears in the middle 
 | Later (skip this question) | Attack (**X**)                               | Attack (**X**) |
 | Hint (when hints are on)   | Dash (**C**) or **H**                        | Dash (**RT**)  |
 
+**Settings inside the game:** Options → Mods → Game Learning lists the companion's settings (template, when questions come, hints, time limit, rewards, facts, study breaks, daily goal), changed with left/right like the game's own options. Each change is saved in the app, which restarts a few seconds later; the mod reconnects by itself. The menu is in English (the game's menu font has no Arabic letters). The full list stays in the app (tray → Settings). With a PIN lock, the menu cannot change anything.
+
+Questions only start once a save is loaded, never on the title screen.
+
 These are your own Hollow Knight bindings. After answering, the result shows for a few seconds (press Jump to close it sooner), then the game continues. The question is read aloud by the app when the pack has audio.
 
 Arabic is shaped and laid out right to left by the mod itself (`src/ArabicText.cs`), because Unity's built-in text cannot.

@@ -217,6 +217,23 @@
       },
       "required": ["type", "challengeId"],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "settings.set"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "value": {}
+      },
+      "required": ["type", "key", "value"],
+      "additionalProperties": false
     }
   ]
 }

@@ -125,6 +125,19 @@ describe('WarmUp', () => {
     const t = setup([new WarmUp({ questions: 3 })], false);
     expect(t.challenges(t.engine.tick())).toHaveLength(0);
   });
+
+  it('waits at the title screen until the game says play started', async () => {
+    const { WarmUp } = await import('./mechanics.ts');
+    const t = setup([new WarmUp({ questions: 1 })], false);
+    const reports = {
+      ...hello,
+      capabilities: { ...hello.capabilities, events: ['play.started', 'play.stopped'] },
+    };
+    t.engine.gameConnected(reports);
+    expect(t.challenges(t.engine.tick())).toHaveLength(0); // at the menu
+    t.engine.handleGameEvent('sim', event('play.started'));
+    expect(t.challenges(t.engine.tick())).toHaveLength(1);
+  });
 });
 
 describe('BenchLesson and LoadingFacts', () => {

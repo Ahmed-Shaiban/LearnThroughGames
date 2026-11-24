@@ -105,6 +105,9 @@
           },
           "required": ["kind", "input"],
           "additionalProperties": false
+        },
+        "settingsMenu": {
+          "type": "boolean"
         }
       },
       "required": ["events", "effects"],

@@ -29,6 +29,8 @@ import {
   renameProfile,
   reportHtml,
   type Settings,
+  type SettingsMenu,
+  Settings as SettingsSchema,
   saveOwnTemplate,
   setActiveProfile,
   setPin,
@@ -219,6 +221,36 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   reportWindow.show();
   reportWindow.focus();
 }
+
+let gameMenuRestart: NodeJS.Timeout | undefined;
+
+/**
+ * Settings in a game's own options menu (Hollow Knight: Options → Mods → Game Learning).
+ * Each change is saved at once; the app restarts a few seconds after the last one (the game
+ * reconnects by itself). Refused while a PIN locks the settings.
+ */
+const gameSettingsMenu: SettingsMenu = {
+  values: () => ({ ...loadSettings(undefined, log) }),
+  locked: () => !settingsAllowed(),
+  set(key, value) {
+    if (!settingsAllowed() || key === 'packDir') return false;
+    if (key === 'preset') {
+      const known = [...PRESET_NAMES, ...listOwnTemplates().map((t) => t.id)];
+      if (typeof value !== 'string' || !known.includes(value)) return false;
+      saveSetting('preset', value, templateKeys());
+    } else {
+      const field = (
+        SettingsSchema.shape as Record<string, { safeParse(v: unknown): { success: boolean } }>
+      )[key];
+      if (!field?.safeParse(value).success) return false;
+      saveSetting(key, value);
+    }
+    log(`setting ${key} = ${JSON.stringify(value)} from the game menu`);
+    clearTimeout(gameMenuRestart);
+    gameMenuRestart = setTimeout(() => restart('settings changed in the game'), 4000);
+    return true;
+  },
+};
 
 function restart(reason: string) {
   log(`${reason}; restarting`);
@@ -656,6 +688,7 @@ app.whenReady().then(async () => {
       factsOnLoading: settings.factsOnLoading,
       npcFacts: settings.npcFacts,
     },
+    settingsMenu: gameSettingsMenu,
     log,
   };
   let running: Awaited<ReturnType<typeof createHub>>;

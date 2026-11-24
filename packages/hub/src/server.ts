@@ -34,6 +34,16 @@ export interface HubOptions {
   /** How often time passes for the engine (timed questions), in ms. 0 turns it off. Default 5 s. */
   tickMs?: number;
   log?: (message: string) => void;
+  /** Settings shown in a game's own options menu (games that declare settingsMenu). */
+  settingsMenu?: SettingsMenu;
+}
+
+/** What the app lets a game's options menu read and change. */
+export interface SettingsMenu {
+  values(): Record<string, unknown>;
+  locked(): boolean;
+  /** Saves one value; false when refused (locked, or not a valid value). */
+  set(key: string, value: unknown): boolean;
 }
 
 type Peer =
@@ -186,6 +196,7 @@ export class Hub {
           `hub: game connected: ${hello.data.game.name} (${integrationId}), effects: ${hello.data.capabilities.effects.join(', ') || 'none'}`,
         );
         this.#dispatch(engine.gameConnected(hello.data));
+        if (hello.data.capabilities.settingsMenu) this.#sendSettings(socket);
         socket.on('message', (data) => this.#onGameMessage(peer, data));
         socket.on('close', () => {
           this.#peers.delete(peer);
@@ -226,6 +237,12 @@ export class Hub {
     socket.on('close', () => this.#peers.delete(peer));
   }
 
+  #sendSettings(socket: WebSocket) {
+    const menu = this.#options.settingsMenu;
+    if (!menu) return;
+    send(socket, { type: 'settings', values: menu.values(), locked: menu.locked() });
+  }
+
   /** The audio file for a question, if the pack has one (for the phone gateway). */
   audioFile(questionId: string): string | undefined {
     const dir = this.#options.audioDir;
@@ -242,6 +259,10 @@ export class Hub {
     if (data.type === 'event') {
       this.#log(`hub: event ${data.name} from ${peer.integrationId}`);
       this.#dispatch(engine.handleGameEvent(peer.integrationId, data));
+    } else if (data.type === 'settings.set') {
+      const ok = this.#options.settingsMenu?.set(data.key, data.value) ?? false;
+      this.#log(`hub: setting ${data.key} from the game ${ok ? 'saved' : 'refused'}`);
+      this.#sendSettings(peer.socket);
     } else if (data.type === 'effect.result') {
       this.#log(`hub: effect ${data.effectId} ${data.status}`);
       this.#dispatch(engine.handleEffectResult(data));

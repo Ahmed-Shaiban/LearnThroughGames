@@ -8,7 +8,7 @@ namespace GameLearning.HollowKnight;
 /// Reports Hollow Knight events to the Game Learning hub and applies the rewards it sends back.
 /// All game-specific code lives here; the hub only sees standard protocol names.
 /// </summary>
-public sealed class GameLearningMod : Mod
+public sealed class GameLearningMod : Mod, IMenuMod
 {
     internal static GameLearningMod? Instance { get; private set; }
 
@@ -18,12 +18,18 @@ public sealed class GameLearningMod : Mod
 
     public override string GetVersion() => typeof(GameLearningMod).Assembly.GetName().Version.ToString(3);
 
+    // Options -> Mods -> Game Learning: the companion's settings (see SettingsMenu).
+    public bool ToggleButtonInsideMenu => false;
+
+    public System.Collections.Generic.List<IMenuMod.MenuEntry> GetMenuData(IMenuMod.MenuEntry? toggleButtonEntry) =>
+        SettingsMenu.Entries(() => _hub);
+
     public override void Initialize()
     {
         Instance = this;
         _hub = new HubConnection(
             effects: new[] { Effects.CurrencyGrant, Effects.HealthRestore },
-            events: new[] { "player.died", "player.rested", "area.entered", "boss.started", "loading.started", "npc.talked" },
+            events: new[] { "play.started", "play.stopped", "player.died", "player.rested", "area.entered", "boss.started", "loading.started", "npc.talked" },
             log: Log,
             version: GetVersion());
 
@@ -66,8 +72,14 @@ public sealed class GameLearningMod : Mod
     private void OnSceneChanged(UnityEngine.SceneManagement.Scene from, UnityEngine.SceneManagement.Scene to)
     {
         var gm = GameManager.instance;
-        if (gm == null || !gm.IsGameplayScene()) return;
-        var zone = gm.GetCurrentMapZone();
+        var playing = gm != null && gm.IsGameplayScene();
+        _hub?.SetPlaying(playing);
+        if (!playing)
+        {
+            _lastZone = null; // the next save loaded is not "entering" an area
+            return;
+        }
+        var zone = gm!.GetCurrentMapZone();
         if (string.IsNullOrEmpty(zone) || zone == _lastZone) return;
         var first = _lastZone == null;
         _lastZone = zone;

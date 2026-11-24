@@ -17,7 +17,7 @@ export interface MechanicContext {
   challengeActive: boolean;
   /** Effects the connected game can apply (from its "hello"). */
   gameEffects: ReadonlySet<string>;
-  /** Whether any game is connected. */
+  /** A game is connected and in actual play (not at a menu). Clock-based questions wait for it. */
   gameConnected: boolean;
   /** Ask the next question. `reason` is shown to the player (usually the event name). */
   ask(reason: string): void;

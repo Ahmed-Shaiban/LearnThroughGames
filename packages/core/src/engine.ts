@@ -100,6 +100,8 @@ export type Outbound =
 interface ConnectedGame {
   hello: GameHello;
   effects: Set<string>;
+  /** In actual play, not at a menu (always true for games that do not report it). */
+  playing: boolean;
 }
 
 interface ActiveChallenge {
@@ -190,7 +192,11 @@ export class Engine {
   }
 
   gameConnected(hello: GameHello): Outbound[] {
-    this.#games.set(hello.integration.id, { hello, effects: new Set(hello.capabilities.effects) });
+    this.#games.set(hello.integration.id, {
+      hello,
+      effects: new Set(hello.capabilities.effects),
+      playing: !hello.capabilities.events.includes('play.started'),
+    });
     return [{ to: 'clients', message: this.state() }];
   }
 
@@ -205,6 +211,8 @@ export class Engine {
     if (this.#seenEvents.length > 200) this.#seenEvents.shift();
 
     const game = this.#games.get(integrationId);
+    if (game && event.name === 'play.started') game.playing = true;
+    if (game && event.name === 'play.stopped') game.playing = false;
     const out: Outbound[] = [];
     const now = this.#clock();
     this.#dropStale(now);
@@ -226,7 +234,7 @@ export class Engine {
       now,
       challengeActive: busy(),
       gameEffects: game?.effects ?? new Set(),
-      gameConnected: this.#games.size > 0,
+      gameConnected: this.#playing(),
       ask: (reason) => {
         if (!busy()) out.push(...this.#ask(reason, integrationId, now));
       },
@@ -237,6 +245,11 @@ export class Engine {
         if (!busy()) out.push(...this.#fact(reason));
       },
     };
+  }
+
+  /** A game is connected and in actual play (not at its title screen or a menu). */
+  #playing(): boolean {
+    return [...this.#games.values()].some((g) => g.playing);
   }
 
   /** The player ends a study break early (when allowed). */
@@ -251,12 +264,12 @@ export class Engine {
     const time = now.getTime();
     const delta = this.#lastTick === undefined ? 0 : Math.min(time - this.#lastTick, 30_000);
     this.#lastTick = time;
-    if (delta > 0 && this.#games.size > 0) this.#options.store.addPlayTime?.(delta, now);
+    if (delta > 0 && this.#playing()) this.#options.store.addPlayTime?.(delta, now);
     if (!options || options.everyMs <= 0) return [];
 
     const current = this.#break;
     if (!current) {
-      if (this.#games.size === 0) return [];
+      if (!this.#playing()) return [];
       this.#playMs += delta;
       const busy = this.#active !== undefined || this.#pendingLesson !== undefined;
       if (this.#playMs < options.everyMs || busy) return [];

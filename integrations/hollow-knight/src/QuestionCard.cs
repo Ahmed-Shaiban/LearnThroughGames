@@ -576,9 +576,9 @@ internal sealed class QuestionCard : MonoBehaviour
             _progressLines.AddRange(ArabicText.Lines(order, inner, Measure));
         }
         if (_clue.Length > 0) _clueLines.AddRange(ArabicText.Lines(_clue, inner, Measure));
-        var help = Word(_sequence ? "hintPick" : "hint")
-            + (_hintsLeft > 0 ? " " + Word("hintKey").Replace("{n}", _hintsLeft.ToString()) : "");
-        _hintLines.AddRange(ArabicText.Lines(help, inner, Measure));
+        _hintLines.AddRange(ArabicText.Lines(Word(_sequence ? "hintPick" : "hint"), inner, Measure));
+        // Its own line: Latin key names inside an Arabic sentence come out jumbled.
+        if (_hintsLeft > 0) _hintLines.AddRange(ArabicText.Lines(Word("hintKey").Replace("{n}", _hintsLeft.ToString()), inner, Measure));
         for (var i = 0; i < _choices.Count; i++)
         {
             // "1. choice" in reading order; the number is the key that answers it.
@@ -619,7 +619,7 @@ internal sealed class QuestionCard : MonoBehaviour
         ["answerIs"] = ("الإجابة:", "The answer:"),
         ["hint"] = ("اختر بالأسهم أو بالأرقام 1-4، ثم اقفز للإجابة. الضرب: لاحقًا.", "Choose with Up/Down or 1-4, then Jump to answer. Attack: later."),
         ["waiting"] = ("…", "…"),
-        ["hintKey"] = ("الاندفاع أو H: تلميح ({n}).", "Dash or H: hint ({n})."),
+        ["hintKey"] = ("تلميحات متبقية {n}، اطلبها بالاندفاع أو H", "Hints left: {n}. Dash or H for a hint."),
         ["breakTitle"] = ("استراحة دراسة:", "Study break:"),
         ["timeUp"] = ("انتهى الوقت.", "Time's up."),
         ["break.right-answers"] = ("أجب {done}/{needed} إجابات صحيحة لتعود للعب.", "get {done}/{needed} right answers to play again."),

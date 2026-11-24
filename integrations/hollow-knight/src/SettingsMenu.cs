@@ -1,0 +1,114 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Modding;
+using Newtonsoft.Json.Linq;
+
+namespace GameLearning.HollowKnight;
+
+/// <summary>
+/// The companion's settings in Options → Mods → Game Learning, changed with left/right like the
+/// game's own options. Each change goes to the app, which saves it and restarts a few seconds
+/// later (the mod reconnects by itself). English only: the game's menu font has no Arabic.
+/// The full list of settings stays in the app (tray → Settings).
+/// </summary>
+internal static class SettingsMenu
+{
+    private sealed class Field
+    {
+        public string Key = "";
+        public string Name = "";
+        public string Description = "";
+        public JToken[] Values = Array.Empty<JToken>();
+        public string[] Labels = Array.Empty<string>();
+    }
+
+    private static Field OnOff(string key, string name, string description) => new()
+    {
+        Key = key, Name = name, Description = description,
+        Values = new JToken[] { false, true }, Labels = new[] { "Off", "On" },
+    };
+
+    private static Field Numbers(string key, string name, string description, int[] values, string? zero = null, string unit = "") => new()
+    {
+        Key = key, Name = name, Description = description,
+        Values = values.Select(v => (JToken)v).ToArray(),
+        Labels = values.Select(v => v == 0 && zero != null ? zero : v + unit).ToArray(),
+    };
+
+    private static Field Choice(string key, string name, string description, params (string Value, string Label)[] options) => new()
+    {
+        Key = key, Name = name, Description = description,
+        Values = options.Select(o => (JToken)o.Value).ToArray(),
+        Labels = options.Select(o => o.Label).ToArray(),
+    };
+
+    private static readonly Field[] Fields =
+    {
+        Choice("preset", "Template", "A starting point; the settings below change it",
+            ("gentle", "Learn while having fun"), ("student", "Serious study"), ("exam", "Exam prep"),
+            ("language", "Language practice"), ("child", "Child (calm)"), ("challenge", "Challenge"), ("hardcore", "Hardcore")),
+        OnOff("askOnDeath", "Question after a death", "Answer right to earn Geo"),
+        OnOff("askAtBench", "Question at a bench", "When you sit on a bench"),
+        OnOff("askOnNewArea", "Question in a new area", "When you enter a new part of the map"),
+        OnOff("askBeforeBoss", "Question before a boss", "When a strong enemy appears"),
+        Numbers("askEveryMinutes", "Question every", "While playing", new[] { 0, 3, 5, 10, 15, 20, 30 }, "Never", " min"),
+        Numbers("cooldownSeconds", "Wait between death questions", "Fewer questions when you die often", new[] { 0, 10, 20, 30, 45, 60, 120 }, "No wait", " s"),
+        Numbers("warmUpQuestions", "Warm-up questions", "In a row when you load a save", new[] { 0, 1, 2, 3, 5 }, "None"),
+        OnOff("lessonAtBench", "Short lesson at a bench", "Read a little, then a question about it"),
+        Numbers("hints", "Hints per question", "Dash or H asks for a hint; a right answer then earns half", new[] { 0, 1, 2, 3 }, "None"),
+        Numbers("answerSeconds", "Time to answer", "Running out counts as wrong", new[] { 0, 10, 15, 20, 30, 45, 60 }, "No limit", " s"),
+        Numbers("currencyReward", "Geo per right answer", "", new[] { 10, 20, 30, 50, 75, 100, 150 }),
+        OnOff("rewardsInGame", "Rewards in the game", "Off: only XP in the app"),
+        OnOff("knowledgeBonus", "Knowledge bonus", "More Geo for answer streaks and what you know well"),
+        OnOff("factsOnLoading", "Facts while loading", "A short fact between rooms"),
+        Choice("npcFacts", "Facts when talking to NPCs", "", ("off", "Never"), ("sometimes", "Sometimes"), ("often", "Often")),
+        Numbers("studyBreakEveryMinutes", "Study break every", "The game pauses for some study", new[] { 0, 10, 15, 20, 25, 30, 45, 60 }, "Never", " min"),
+        Choice("studyBreakUnlock", "Study break ends after", "", ("right-answers", "Right answers"), ("questions", "Questions"), ("minutes", "Minutes")),
+        Numbers("studyBreakAmount", "How many (answers or minutes)", "", new[] { 1, 3, 5, 10, 15 }),
+        OnOff("studyBreakSkippable", "Study break can be skipped", "Attack ends it early"),
+        Numbers("dailyGoal", "Daily goal", "Questions per day", new[] { 0, 5, 10, 15, 20, 30, 50 }, "None"),
+        Choice("questionScreen", "Show questions", "", ("game", "In the game"), ("overlay", "On the app window")),
+    };
+
+    public static List<IMenuMod.MenuEntry> Entries(Func<HubConnection?> hub)
+    {
+        var entries = new List<IMenuMod.MenuEntry>();
+        foreach (var field in Fields)
+        {
+            var f = field;
+            entries.Add(new IMenuMod.MenuEntry(
+                f.Name,
+                f.Labels,
+                f.Description,
+                index =>
+                {
+                    var h = hub();
+                    // Not connected or locked by a PIN: nothing changes (the value springs back).
+                    if (h == null || !h.IsConnected || h.SettingsLocked) return;
+                    if (index >= 0 && index < f.Values.Length) h.SendSetting(f.Key, f.Values[index]);
+                },
+                () => Current(hub(), f)));
+        }
+        return entries;
+    }
+
+    /// <summary>The option that matches the app's value (the nearest one for numbers).</summary>
+    private static int Current(HubConnection? hub, Field f)
+    {
+        var value = hub?.Settings?[f.Key];
+        if (value == null) return 0;
+        for (var i = 0; i < f.Values.Length; i++)
+        {
+            if (JToken.DeepEquals(f.Values[i], value)) return i;
+        }
+        if (value.Type is JTokenType.Integer or JTokenType.Float)
+        {
+            var number = (double)value;
+            return Enumerable.Range(0, f.Values.Length)
+                .OrderBy(i => Math.Abs((double)f.Values[i] - number))
+                .First();
+        }
+        return 0;
+    }
+}

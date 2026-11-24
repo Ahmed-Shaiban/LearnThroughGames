@@ -29,6 +29,13 @@ export const StandardEvents = {
   sceneChanged: 'scene.changed',
   gamePaused: 'game.paused',
   gameResumed: 'game.resumed',
+  /**
+   * The player is in actual play (a save is loaded), or back at a menu. Games that declare
+   * "play.started" get clock-based questions (warm-up, every N minutes, study breaks) only
+   * while playing; games that do not are treated as always playing.
+   */
+  playStarted: 'play.started',
+  playStopped: 'play.stopped',
 } as const;
 
 /** Effects the hub may ask a game to apply. Games declare which ones they support in "hello". */
@@ -93,6 +100,11 @@ export const GameHello = z.object({
      * This is how players on consoles or phones can learn inside the game.
      */
     surface: SurfaceInfo.optional(),
+    /**
+     * The game can show the companion's settings in its own options menu. The hub then sends
+     * "settings" (current values) and accepts "settings.set".
+     */
+    settingsMenu: z.boolean().optional(),
   }),
 });
 
@@ -234,6 +246,26 @@ export const FeedbackMessage = z.object({
   learnMore: z.object({ title: z.string(), body: z.string() }).optional(),
 });
 
+/**
+ * Current settings, for a game that shows them in its own menu (capabilities.settingsMenu).
+ * Sent on connect and after every change. `locked`: a PIN protects them; show them read-only.
+ */
+export const SettingsMessage = z.object({
+  type: z.literal('settings'),
+  values: Data,
+  locked: z.boolean(),
+});
+
+/**
+ * Change one setting from the game's menu. The companion checks the value; when the change
+ * needs a restart it reconnects a few seconds later. Refused while locked.
+ */
+export const SettingsSetMessage = z.object({
+  type: z.literal('settings.set'),
+  key: z.string().min(1).max(64),
+  value: z.unknown(),
+});
+
 /** The player asks for a hint on the question on screen. */
 export const HintRequestMessage = z.object({ type: z.literal('hint.request'), challengeId: Id });
 
@@ -336,6 +368,7 @@ export const GameToHub = z.discriminatedUnion('type', [
   LessonDoneMessage,
   BreakSkipMessage,
   HintRequestMessage,
+  SettingsSetMessage,
 ]);
 export const HubToGame = z.discriminatedUnion('type', [
   Welcome,
@@ -348,6 +381,7 @@ export const HubToGame = z.discriminatedUnion('type', [
   FactMessage,
   StudyBreakMessage,
   HintMessage,
+  SettingsMessage,
 ]);
 export const ClientToHub = z.discriminatedUnion('type', [
   AnswerMessage,
@@ -395,3 +429,5 @@ export type FactMessage = z.infer<typeof FactMessage>;
 export type StudyBreakMessage = z.infer<typeof StudyBreakMessage>;
 export type HintMessage = z.infer<typeof HintMessage>;
 export type HintRequestMessage = z.infer<typeof HintRequestMessage>;
+export type SettingsMessage = z.infer<typeof SettingsMessage>;
+export type SettingsSetMessage = z.infer<typeof SettingsSetMessage>;
