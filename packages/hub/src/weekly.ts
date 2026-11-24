@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { Pack } from '@game-learning/content/fs';
 import { dayKey } from '@game-learning/core';
+import { messages } from '@game-learning/locales';
 import { profileDir } from './profiles.ts';
 import { type ProgressFile, progressFile, readProgressFile } from './progress-store.ts';
 import { packReport } from './report.ts';
@@ -75,37 +76,12 @@ export async function weeklySummary(
   };
 }
 
-const TEXT = {
-  en: {
-    heading: 'This week',
-    answers: 'answers',
-    right: 'right',
-    minutes: 'minutes played',
-    days: 'days played',
-    goal: 'days with the goal met',
-    learned: 'Learned this week',
-    weak: 'To practise next',
-    none: 'Nothing yet.',
-  },
-  ar: {
-    heading: 'هذا الأسبوع',
-    answers: 'إجابة',
-    right: 'صحيحة',
-    minutes: 'دقيقة لعب',
-    days: 'أيام لعب',
-    goal: 'أيام حقق فيها الهدف',
-    learned: 'تعلّمت هذا الأسبوع',
-    weak: 'للتدريب في الأسبوع القادم',
-    none: 'لا شيء بعد.',
-  },
-};
-
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** A self-contained page (no scripts) for the weekly summary window. */
 export function weeklyHtml(summary: WeeklySummary, language: string): string {
   const lang = language.startsWith('ar') ? 'ar' : 'en';
-  const t = TEXT[lang];
+  const t = messages(lang).weekly;
   const percent = summary.asked ? Math.round((100 * summary.right) / summary.asked) : 0;
   const card = (value: string | number, label: string) =>
     `<div class="card"><b>${value}</b>${label}</div>`;

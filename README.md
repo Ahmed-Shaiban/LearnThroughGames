@@ -35,6 +35,7 @@ Other games (later) ─────┘   (WebSocket)          └── Other sc
 | `packages/protocol`          | The wire protocol (zod schemas + JSON Schema in `schema/`). The public contract for integrations.       |
 | `packages/core`              | Engine with no IO: mechanics (when to ask), question choice (FSRS spaced repetition), grading, rewards. |
 | `packages/hub`               | Local WebSocket service that runs the engine. Writes a discovery file so games can find it.             |
+| `packages/locales`           | All player-facing text: one JSON file per language (`ar.json`, `en.json`).                              |
 | `packages/content`           | Content pack format: facts, lessons, questions.                                                         |
 | `apps/desktop`               | Electron overlay that shows questions on top of the game.                                               |
 | `apps/pipeline`              | CLI that turns a book into a content pack.                                                              |

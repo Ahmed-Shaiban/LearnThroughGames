@@ -31,7 +31,8 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "vite": "^8.3.8",
-    "ws": "^8.23.0"
+    "ws": "^8.23.0",
+    "@game-learning/locales": "workspace:*"
   },
   "productName": "Game Learning",
   "author": "Game Learning contributors",

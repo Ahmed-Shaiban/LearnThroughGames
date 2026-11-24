@@ -1,3 +1,4 @@
+import { LOCALES } from '@game-learning/locales';
 import { useEffect, useMemo, useState } from 'react';
 import type { SettingsBridge, SettingsData } from '../../shared/settings-bridge.ts';
 
@@ -12,189 +13,49 @@ const api = window.gameLearningSettings;
 type Lang = 'ar' | 'en';
 
 /**
- * Labels and groups for known settings. The form itself comes from the schema: a new setting
- * shows up under "More" with its name even before anyone writes a label for it.
+ * Which group each known setting is shown in (the labels are in the locale files,
+ * settings.fields). The form itself comes from the schema: a new setting shows up under "More"
+ * with its name even before anyone writes a label for it.
  */
-const FIELDS: Record<string, { group: string; ar: string; en: string }> = {
-  preset: { group: 'play', ar: 'النمط', en: 'Preset' },
-  dailyGoal: {
-    group: 'play',
-    ar: 'الهدف اليومي (عدد الأسئلة، 0 = بلا هدف)',
-    en: 'Daily goal (questions, 0 = none)',
-  },
-  showWindowOnStart: {
-    group: 'play',
-    ar: 'فتح نافذة البرنامج عند التشغيل',
-    en: 'Open the main window when the app starts',
-  },
-  answerSeconds: {
-    group: 'play',
-    ar: 'ثوانٍ للإجابة (0 = بلا حد)',
-    en: 'Seconds to answer (0 = no limit)',
-  },
-  hints: {
-    group: 'play',
-    ar: 'تلميحات لكل سؤال (0 = بلا تلميحات)',
-    en: 'Hints per question (0 = none)',
-  },
-  askOnDeath: { group: 'when', ar: 'بعد الموت', en: 'After a death' },
-  askAtBench: { group: 'when', ar: 'عند الاستراحة على المقعد', en: 'At a bench' },
-  askOnNewArea: { group: 'when', ar: 'عند دخول منطقة جديدة', en: 'On entering a new area' },
-  askBeforeBoss: { group: 'when', ar: 'قبل قتال الزعيم', en: 'Before a boss' },
-  askEveryMinutes: {
-    group: 'when',
-    ar: 'كل كم دقيقة (0 = أبداً)',
-    en: 'Every N minutes (0 = never)',
-  },
-  cooldownSeconds: {
-    group: 'when',
-    ar: 'أقل وقت بين سؤالين بعد الموت (ثوانٍ)',
-    en: 'Minimum seconds between death questions',
-  },
-  currencyReward: { group: 'rewards', ar: 'جيو لكل إجابة صحيحة', en: 'Geo per right answer' },
-  rewardsInGame: { group: 'rewards', ar: 'مكافآت داخل اللعبة', en: 'Rewards inside the game' },
-  knowledgeBonus: {
-    group: 'rewards',
-    ar: 'مكافأة المعرفة: جيو أكثر مع التتابع والإتقان',
-    en: 'Knowledge bonus: more Geo with streaks and mastery',
-  },
-  questionScreen: { group: 'screen', ar: 'أين تظهر الأسئلة', en: 'Where questions appear' },
-  voice: { group: 'screen', ar: 'قراءة الأسئلة بالصوت', en: 'Read questions aloud' },
-  xpBadge: { group: 'screen', ar: 'شارة نقاط الخبرة', en: 'XP badge' },
-  textScale: { group: 'screen', ar: 'حجم النص (1 = عادي)', en: 'Text size (1 = normal)' },
-  highContrast: { group: 'screen', ar: 'ألوان واضحة (تباين عالٍ)', en: 'High contrast' },
-  reduceMotion: { group: 'screen', ar: 'بدون حركة للبطاقات', en: 'Reduce motion' },
-  feedbackSeconds: {
-    group: 'screen',
-    ar: 'مدة بقاء الإجابة على الشاشة (ثوانٍ)',
-    en: 'Seconds the answer stays on screen',
-  },
-  warmUpQuestions: {
-    group: 'when',
-    ar: 'أسئلة مراجعة عند بدء اللعب (0 = لا)',
-    en: 'Warm-up questions when play starts (0 = none)',
-  },
-  lessonAtBench: { group: 'when', ar: 'درس قصير عند المقعد', en: 'A short lesson at benches' },
-  studyBreakEveryMinutes: {
-    group: 'break',
-    ar: 'استراحة دراسة كل كم دقيقة لعب (0 = لا)',
-    en: 'Study break every N minutes of play (0 = never)',
-  },
-  studyBreakUnlock: { group: 'break', ar: 'ما ينهي الاستراحة', en: 'What ends the break' },
-  studyBreakAmount: {
-    group: 'break',
-    ar: 'كم (إجابات / أسئلة / دقائق)',
-    en: 'How many (answers / questions / minutes)',
-  },
-  studyBreakSkippable: { group: 'break', ar: 'يمكن إنهاؤها مبكراً', en: 'Can be ended early' },
-  npcFacts: {
-    group: 'screen',
-    ar: 'معلومات عند الحديث مع الشخصيات',
-    en: 'Facts when talking to characters',
-  },
-  factsOnLoading: {
-    group: 'screen',
-    ar: 'معلومة أثناء تحميل اللعبة',
-    en: 'A fact while the game loads',
-  },
-  packDir: { group: 'pack', ar: 'مجلد المادة الدراسية', en: 'Content pack folder' },
+const FIELD_GROUP: Record<string, string> = {
+  preset: 'play',
+  dailyGoal: 'play',
+  showWindowOnStart: 'play',
+  answerSeconds: 'play',
+  hints: 'play',
+  askOnDeath: 'when',
+  askAtBench: 'when',
+  askOnNewArea: 'when',
+  askBeforeBoss: 'when',
+  askEveryMinutes: 'when',
+  cooldownSeconds: 'when',
+  warmUpQuestions: 'when',
+  lessonAtBench: 'when',
+  currencyReward: 'rewards',
+  rewardsInGame: 'rewards',
+  knowledgeBonus: 'rewards',
+  studyBreakEveryMinutes: 'break',
+  studyBreakUnlock: 'break',
+  studyBreakAmount: 'break',
+  studyBreakSkippable: 'break',
+  questionScreen: 'screen',
+  voice: 'screen',
+  xpBadge: 'screen',
+  textScale: 'screen',
+  highContrast: 'screen',
+  reduceMotion: 'screen',
+  feedbackSeconds: 'screen',
+  npcFacts: 'screen',
+  factsOnLoading: 'screen',
+  packDir: 'pack',
 };
 
-const GROUPS: Record<string, { ar: string; en: string }> = {
-  play: { ar: 'طريقة اللعب', en: 'How to play' },
-  when: { ar: 'متى تظهر الأسئلة', en: 'When to ask' },
-  break: { ar: 'استراحة الدراسة', en: 'Study break' },
-  rewards: { ar: 'المكافآت', en: 'Rewards' },
-  screen: { ar: 'الشاشة والصوت', en: 'Screen and sound' },
-  pack: { ar: 'المادة', en: 'What to study' },
-  more: { ar: 'المزيد', en: 'More' },
-};
+const GROUP_ORDER = ['play', 'when', 'break', 'rewards', 'screen', 'pack', 'more'];
 
-const OPTION_LABELS: Record<string, { ar: string; en: string }> = {
-  gentle: { ar: 'هادئ (الافتراضي)', en: 'Gentle (default)' },
-  student: { ar: 'طالب', en: 'Student' },
-  challenge: { ar: 'تحدٍّ', en: 'Challenge' },
-  hardcore: { ar: 'صعب جداً', en: 'Hardcore' },
-  game: { ar: 'داخل اللعبة', en: 'Inside the game' },
-  overlay: { ar: 'نافذة التطبيق', en: 'App window' },
-  always: { ar: 'دائماً', en: 'Always' },
-  'with-questions': { ar: 'مع الأسئلة فقط', en: 'Only with questions' },
-  never: { ar: 'مخفية', en: 'Hidden' },
-  'right-answers': { ar: 'إجابات صحيحة', en: 'Right answers' },
-  questions: { ar: 'أسئلة', en: 'Questions' },
-  minutes: { ar: 'دقائق', en: 'Minutes' },
-  off: { ar: 'أبداً', en: 'Never' },
-  sometimes: { ar: 'أحياناً', en: 'Sometimes' },
-  often: { ar: 'كثيراً', en: 'Often' },
-};
-
-const TEXT = {
-  ar: {
-    title: 'الإعدادات',
-    profile: 'اللاعب',
-    newProfile: 'لاعب جديد',
-    add: 'إضافة',
-    rename: 'إعادة تسمية',
-    namePlaceholder: 'الاسم',
-    profileNote: 'لكل لاعب إعداداته وتقدّمه الخاص.',
-    save: 'حفظ وإعادة التشغيل',
-    reset: 'إعادة القيم إلى النمط',
-    choose: 'اختيار…',
-    changed: 'تغييرات غير محفوظة',
-    fromPreset: 'من النمط',
-    template: 'النمط',
-    templateNote: 'اختر نمطاً حسب هدفك، ثم غيّر أي إعداد تريده.',
-    mine: 'نمطي',
-    saveMine: 'حفظ كنمط خاص بي',
-    export: 'تصدير…',
-    import: 'استيراد نمط…',
-    templateName: 'اسم النمط',
-    locked: 'الإعدادات مقفلة. أدخل الرمز.',
-    unlock: 'فتح',
-    wrongPin: 'رمز خاطئ',
-    lock: 'القفل',
-    lockNote: 'رمز من 4 إلى 8 أرقام يمنع تغيير الإعدادات والنمط واللاعب والمادة دون الرمز.',
-    setPin: 'قفل برمز',
-    clearPin: 'إزالة الرمز',
-    scope: 'الإعدادات لـ',
-    allGames: 'كل الألعاب',
-    gameNote: 'القيم هنا لهذه اللعبة فقط؛ الباقي من الإعدادات العامة.',
-    clearGame: 'إزالة إعدادات هذه اللعبة',
-  },
-  en: {
-    title: 'Settings',
-    profile: 'Player',
-    newProfile: 'New player',
-    add: 'Add',
-    rename: 'Rename',
-    namePlaceholder: 'Name',
-    profileNote: 'Each player has their own settings and progress.',
-    save: 'Save and restart',
-    reset: 'Back to the preset values',
-    choose: 'Choose…',
-    changed: 'Unsaved changes',
-    fromPreset: 'from the template',
-    template: 'Template',
-    templateNote: 'Pick a template for your goal, then change any setting you like.',
-    mine: 'mine',
-    saveMine: 'Save as my template',
-    export: 'Export…',
-    import: 'Import a template…',
-    templateName: 'Template name',
-    locked: 'Settings are locked. Enter the PIN.',
-    unlock: 'Unlock',
-    wrongPin: 'Wrong PIN',
-    lock: 'Lock',
-    lockNote:
-      'A 4 to 8 digit PIN stops changes to settings, templates, players and the pack without it.',
-    setPin: 'Lock with a PIN',
-    clearPin: 'Remove the PIN',
-    scope: 'Settings for',
-    allGames: 'All games',
-    gameNote: 'Values here apply to this game only; the rest come from the main settings.',
-    clearGame: "Remove this game's own settings",
-  },
-};
+/** Player-facing text, from @game-learning/locales. */
+const TEXT = { ar: LOCALES.ar.settings, en: LOCALES.en.settings };
+const lookup = (table: object, key: string): string | undefined =>
+  (table as Record<string, string>)[key];
 
 export function SettingsApp() {
   const [data, setData] = useState<SettingsData | undefined>();
@@ -234,12 +95,10 @@ export function SettingsApp() {
     const groups = new Map<string, string[]>();
     for (const key of Object.keys(data?.schema.properties ?? {})) {
       if (key === 'preset' || key === 'games') continue; // template picker; game picker
-      const group = FIELDS[key]?.group ?? 'more';
+      const group = FIELD_GROUP[key] ?? 'more';
       groups.set(group, [...(groups.get(group) ?? []), key]);
     }
-    return Object.keys(GROUPS)
-      .filter((g) => groups.has(g))
-      .map((g) => [g, groups.get(g) ?? []] as const);
+    return GROUP_ORDER.filter((g) => groups.has(g)).map((g) => [g, groups.get(g) ?? []] as const);
   }, [data]);
 
   if (lock?.locked) {
@@ -448,12 +307,12 @@ export function SettingsApp() {
 
       {grouped.map(([group, keys]) => (
         <section key={group}>
-          <h2>{GROUPS[group]?.[lang]}</h2>
+          <h2>{lookup(text.groups, group)}</h2>
           {keys.map((key) => (
             <Field
               key={key}
               name={key}
-              label={FIELDS[key]?.[lang] ?? key}
+              label={lookup(text.fields, key) ?? key}
               schema={data.schema.properties[key] ?? {}}
               value={values[key]}
               lang={lang}
@@ -522,7 +381,7 @@ function Field(props: {
       <select id={id} value={String(value ?? '')} onChange={(e) => props.onChange(e.target.value)}>
         {schema.enum.map((option) => (
           <option key={option} value={option}>
-            {OPTION_LABELS[option]?.[lang] ?? option}
+            {lookup(TEXT[lang].options, option) ?? option}
           </option>
         ))}
       </select>

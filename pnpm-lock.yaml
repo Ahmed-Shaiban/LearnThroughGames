@@ -35,6 +35,9 @@ importers:
       '@game-learning/hub':
         specifier: workspace:*
         version: link:../../packages/hub
+      '@game-learning/locales':
+        specifier: workspace:*
+        version: link:../../packages/locales
       '@game-learning/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -129,6 +132,9 @@ importers:
       '@game-learning/content':
         specifier: workspace:*
         version: link:../content
+      '@game-learning/locales':
+        specifier: workspace:*
+        version: link:../locales
       '@game-learning/protocol':
         specifier: workspace:*
         version: link:../protocol
@@ -144,6 +150,9 @@ importers:
       '@game-learning/core':
         specifier: workspace:*
         version: link:../core
+      '@game-learning/locales':
+        specifier: workspace:*
+        version: link:../locales
       '@game-learning/protocol':
         specifier: workspace:*
         version: link:../protocol
@@ -160,6 +169,8 @@ importers:
       '@types/ws':
         specifier: ^8.18.2
         version: 8.18.2
+
+  packages/locales: {}
 
   packages/protocol:
     dependencies:

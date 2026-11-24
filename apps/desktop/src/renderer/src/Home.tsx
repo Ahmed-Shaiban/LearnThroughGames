@@ -1,3 +1,4 @@
+import { LOCALES } from '@game-learning/locales';
 import { useEffect, useState } from 'react';
 import type { HomeAction, HomeBridge, HomeStatus } from '../../shared/home-bridge.ts';
 
@@ -9,53 +10,8 @@ declare global {
 
 const api = window.gameLearningHome;
 
-const TEXT = {
-  ar: {
-    player: 'اللاعب',
-    studying: 'المادة',
-    questions: 'سؤال',
-    connected: 'متصل بلعبة',
-    noGame: 'لا توجد لعبة بعد. شغّل اللعبة (مع المود) لتبدأ الأسئلة.',
-    xp: 'نقطة',
-    streak: 'إجابات صحيحة متتالية',
-    today: 'اليوم',
-    template: 'النمط',
-    settings: 'الإعدادات',
-    progress: 'تقدّمي',
-    weekly: 'ملخص الأسبوع',
-    phone: 'توصيل هاتف',
-    pack: 'اختيار المادة',
-    log: 'فتح السجل',
-    quit: 'إغلاق البرنامج',
-    locked: 'الإعدادات مقفلة برمز: لا يمكن تغيير اللاعب أو النمط أو المادة.',
-    background:
-      'إغلاق هذه النافذة لا يوقف البرنامج: يبقى يعمل بجانب اللعبة. افتحها مجدداً من أيقونة النجمة بجانب الساعة أو من قائمة ابدأ.',
-    inGame: 'في Hollow Knight: الخيارات ← Mods ← Game Learning لتغيير الإعدادات من داخل اللعبة.',
-  },
-  en: {
-    player: 'Player',
-    studying: 'Studying',
-    questions: 'questions',
-    connected: 'Connected to',
-    noGame: 'No game yet. Start your game (with the mod) and questions will come.',
-    xp: 'XP',
-    streak: 'right in a row',
-    today: 'Today',
-    template: 'Template',
-    settings: 'Settings',
-    progress: 'My progress',
-    weekly: 'Weekly summary',
-    phone: 'Connect a phone',
-    pack: 'Choose content pack',
-    log: 'Open log',
-    quit: 'Quit Game Learning',
-    locked: 'Settings are locked with a PIN: the player, template and pack stay as they are.',
-    background:
-      'Closing this window does not stop Game Learning: it keeps running next to your game. Open it again from the star icon near the clock or from the Start menu.',
-    inGame:
-      'In Hollow Knight: Options → Mods → Game Learning changes settings from inside the game.',
-  },
-};
+/** Player-facing text, from @game-learning/locales. */
+const TEXT = { ar: LOCALES.ar.home, en: LOCALES.en.home };
 
 export function HomeApp() {
   const [status, setStatus] = useState<HomeStatus>();

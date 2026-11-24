@@ -42,6 +42,7 @@ import {
   weeklyHtml,
   weeklySummary,
 } from '@game-learning/hub';
+import { messages } from '@game-learning/locales';
 import {
   type Answer,
   HubToClient,
@@ -454,34 +455,9 @@ let settingsWindow: BrowserWindow | undefined;
 let phones: PhoneGateway | undefined;
 let phoneWindow: BrowserWindow | undefined;
 
-const PHONE_TEXT = {
-  ar: {
-    title: 'توصيل هاتف',
-    steps: [
-      'وصّل الهاتف بنفس شبكة الواي فاي التي عليها هذا الحاسوب.',
-      'امسح الرمز بكاميرا الهاتف وافتح الرابط.',
-      'ستظهر الأسئلة على الهاتف أيضاً، ويمكن الإجابة منه.',
-    ],
-    valid: 'الرمز صالح لمرة واحدة لمدة 5 دقائق.',
-    firewall: 'إذا سأل ويندوز عن الجدار الناري، اسمح بالشبكات الخاصة فقط.',
-    noWifi: 'لم أجد شبكة منزلية على هذا الحاسوب. اتصل بالواي فاي ثم حاول مرة أخرى.',
-  },
-  en: {
-    title: 'Connect a phone',
-    steps: [
-      'Put the phone on the same Wi-Fi as this PC.',
-      "Scan the code with the phone's camera and open the link.",
-      'Questions then also appear on the phone, and you can answer there.',
-    ],
-    valid: 'The code works once, for 5 minutes.',
-    firewall: 'If Windows asks about the firewall, allow private networks only.',
-    noWifi: 'This PC is not on a home network. Connect to Wi-Fi and try again.',
-  },
-};
-
 /** "Connect a phone": starts the phone gateway if needed and shows a one-time QR code. */
 async function connectPhone(language: string) {
-  const text = PHONE_TEXT[language.startsWith('ar') ? 'ar' : 'en'];
+  const text = messages(language).phone.pairing;
   const address = lanAddress();
   if (!phones) return;
   if (!address) {

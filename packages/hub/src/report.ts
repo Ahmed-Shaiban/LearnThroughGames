@@ -7,6 +7,7 @@ import {
   lastDays,
   type ProgressReport,
 } from '@game-learning/core';
+import { messages } from '@game-learning/locales';
 import { type ProgressFile, progressFile, readProgressFile } from './progress-store.ts';
 
 /** Builds the progress report of one pack from its files and the saved progress. */
@@ -90,36 +91,6 @@ export function formatReport(report: ProgressReport, options: { all?: boolean } 
 
 const pad = (n: number, width: number) => String(n).padStart(width);
 
-const STATUS_LABEL: Record<string, Record<FactStatus, string>> = {
-  en: { strong: 'Strong', learning: 'Learning', weak: 'Weak', 'not-seen': 'Not seen yet' },
-  ar: { strong: 'ثابتة', learning: 'قيد التعلّم', weak: 'ضعيفة', 'not-seen': 'لم تُسأل بعد' },
-};
-
-const TEXT: Record<string, Record<string, string>> = {
-  en: {
-    heading: 'My progress',
-    answers: 'answers',
-    right: 'right',
-    lesson: 'Lesson',
-    practise: 'Facts to practise',
-    daily: 'Daily goal',
-    today: 'today',
-    daysInRow: 'days in a row',
-    none: 'Nothing weak yet. Keep playing!',
-  },
-  ar: {
-    heading: 'تقدّمي',
-    answers: 'إجابة',
-    right: 'صحيحة',
-    lesson: 'الدرس',
-    practise: 'معلومات تحتاج تدريبًا',
-    daily: 'الهدف اليومي',
-    today: 'اليوم',
-    daysInRow: 'أيام متتالية',
-    none: 'لا توجد معلومات ضعيفة بعد. واصل اللعب!',
-  },
-};
-
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** A self-contained HTML page (no scripts) for the app's "My progress" window. */
@@ -128,8 +99,8 @@ export function reportHtml(
   options: { title: string; language: string },
 ): string {
   const lang = options.language.split('-')[0] === 'ar' ? 'ar' : 'en';
-  const text = TEXT[lang] as Record<string, string>;
-  const labels = STATUS_LABEL[lang] as Record<FactStatus, string>;
+  const text = messages(lang).report as unknown as Record<string, string>;
+  const labels = messages(lang).report.status as Record<FactStatus, string>;
   const t = report.totals;
   const percent = t.asked ? Math.round((100 * t.right) / t.asked) : 0;
   const statuses: FactStatus[] = ['strong', 'learning', 'weak', 'not-seen'];

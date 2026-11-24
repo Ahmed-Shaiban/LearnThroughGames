@@ -1,0 +1,14 @@
+{
+  "name": "@game-learning/locales",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "Player-facing text in every language (one JSON file per language)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  }
+}

@@ -1,22 +1,9 @@
 import type { Lesson, Question } from '@game-learning/content';
+import { format, messages } from '@game-learning/locales';
 import { learnMoreFor } from './engine.ts';
 
 /** One hint: grey out a wrong choice, or a short clue (never the whole answer). */
 export type HintStep = { removeChoice: number } | { text: string; title?: string };
-
-const TEXT = {
-  en: {
-    startsWith: (letter: string, letters: number) =>
-      `It starts with "${letter}" (${letters} letters).`,
-    first: (item: string) => `The first one is: ${item}`,
-    pair: (left: string, right: string) => `${left} goes with ${right}.`,
-  },
-  ar: {
-    startsWith: (letter: string, letters: number) => `تبدأ بحرف «${letter}» (${letters} أحرف).`,
-    first: (item: string) => `الأول هو: ${item}`,
-    pair: (left: string, right: string) => `${left} مع ${right}.`,
-  },
-};
 
 /**
  * The hints a question can give, easiest first. Multiple choice greys out wrong choices one at a
@@ -29,7 +16,7 @@ export function hintSteps(
   language: string,
   random: () => number = Math.random,
 ): HintStep[] {
-  const t = language.startsWith('ar') ? TEXT.ar : TEXT.en;
+  const t = messages(language).hints;
   const steps: HintStep[] = [];
   switch (question.type) {
     case 'multiple-choice': {
@@ -47,17 +34,17 @@ export function hintSteps(
       const answer = (question.answers[0] ?? '').trim();
       const letters = [...answer.replace(/\s/g, '')].length;
       const first = [...answer][0];
-      if (first) steps.push({ text: t.startsWith(first, letters) });
+      if (first) steps.push({ text: format(t.startsWith, { letter: first, letters }) });
       break;
     }
     case 'ordering': {
       const first = question.items[0];
-      if (first) steps.push({ text: t.first(first) });
+      if (first) steps.push({ text: format(t.first, { item: first }) });
       break;
     }
     case 'matching': {
       const pair = question.pairs[0];
-      if (pair) steps.push({ text: t.pair(pair.left, pair.right) });
+      if (pair) steps.push({ text: format(t.pair, { left: pair.left, right: pair.right }) });
       break;
     }
     case 'true-false':

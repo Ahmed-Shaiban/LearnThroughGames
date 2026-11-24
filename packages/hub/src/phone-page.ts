@@ -1,3 +1,4 @@
+import { LOCALES } from '@game-learning/locales';
 // The phone answer pad: one small page served by the phone gateway (no build step, no framework).
 // Kept as plain strings so the installed app needs no extra files.
 
@@ -44,21 +45,16 @@ export const PHONE_PAGE = `<!doctype html>
 </body>
 </html>`;
 
+/** The phone page's text (from @game-learning/locales), safe to embed in a script. */
+const PHONE_TEXT = JSON.stringify({ ar: LOCALES.ar.phone.page, en: LOCALES.en.phone.page }).replace(
+  /</g,
+  '\\u003c',
+);
+
 export const PHONE_SCRIPT = `(function () {
   'use strict';
   var KINDS = ['multiple-choice', 'true-false', 'typed', 'ordering', 'matching'];
-  var T = {
-    ar: { wait: 'بانتظار سؤال… العب، وسيظهر السؤال هنا.', pair: 'افتح على الحاسوب: أيقونة النجمة ← "توصيل هاتف"، ثم امسح الرمز.',
-      offline: 'غير متصل بالحاسوب. تأكد أن الهاتف والحاسوب على نفس شبكة الواي فاي.', died: 'سقطت! أجب لتكسب مكافأة',
-      rested: 'استراحة! سؤال سريع', warmup: 'إحماء: مراجعة قبل اللعب', question: 'سؤال', yes: 'صح', no: 'خطأ', later: 'لاحقاً', send: 'أجب', undo: 'تراجع',
-      type: 'اكتب الإجابة', right: 'أحسنت!', wrong: 'ليست صحيحة', answer: 'الإجابة', listen: '🔊 استمع', ok: 'متابعة',
-      order: 'اضغط العناصر بالترتيب الصحيح', match: 'اختر ما يناسب', xp: 'نقطة', lesson: 'درس قصير', break: 'استراحة دراسة', skip: 'إنهاء الاستراحة', timeup: 'انتهى الوقت', hint: '💡 تلميح' },
-    en: { wait: 'Waiting for a question… Play, and it will appear here.', pair: 'On the PC: star icon → "Connect a phone", then scan the code.',
-      offline: 'Not connected to the PC. Make sure the phone and PC are on the same Wi-Fi.', died: 'You fell! Answer to earn a reward',
-      rested: 'Rest stop! Quick question', warmup: 'Warm-up: a quick review', question: 'Question', yes: 'True', no: 'False', later: 'Later', send: 'Answer', undo: 'Undo',
-      type: 'Type the answer', right: 'Well done!', wrong: 'Not quite', answer: 'Answer', listen: '🔊 Listen', ok: 'Continue',
-      order: 'Tap the items in the right order', match: 'Choose its partner', xp: 'XP', lesson: 'A short lesson', break: 'Study break', skip: 'End the break', timeup: "Time's up", hint: '💡 Hint' }
-  };
+  var T = ${PHONE_TEXT};
   var app = document.getElementById('app');
   var lang = (navigator.language || 'ar').indexOf('ar') === 0 ? 'ar' : 'en';
   var socket = null, state = null, challenge = null, picked = [], xp = 0, audio = null, today = null, studyBreak = null, hint = null, typed = "";
