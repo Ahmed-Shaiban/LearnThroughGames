@@ -1,0 +1,33 @@
+# Third-party software and assets
+
+Game Learning is built on open-source work. This file lists what ships with the app or is used to make content, with its license. How we choose them: [ADR 0009](docs/adr/0009-reuse-first-trusted-dependencies.md). The full list of packages and versions is in `pnpm-lock.yaml`; each package's own license file is inside it.
+
+## In the desktop app
+
+| What                           | Used for                                   | License |
+| ------------------------------ | ------------------------------------------ | ------- |
+| Electron                       | The app runtime (windows, tray, installer) | MIT     |
+| React, React DOM               | The app's windows                          | MIT     |
+| react-markdown, remark-gfm     | Lesson text (Markdown, tables)             | MIT     |
+| ws                             | The local hub's WebSocket server           | MIT     |
+| qrcode                         | The phone pairing code                     | MIT     |
+| zod                            | Checking messages, settings and packs      | MIT     |
+| ts-fsrs                        | Spaced repetition (the FSRS algorithm)     | MIT     |
+| Noto Sans Arabic (@fontsource) | Arabic text in every window                | OFL-1.1 |
+
+## In the content pipeline (not shipped to players)
+
+| What          | Used for                                      | License    |
+| ------------- | --------------------------------------------- | ---------- |
+| @google/genai | Gemini models for reading books and questions | Apache-2.0 |
+| commander     | Command-line options                          | MIT        |
+| fflate        | Reading Anki deck files                       | MIT        |
+| pdf-lib       | Splitting PDF books                           | MIT        |
+
+## In the Hollow Knight mod
+
+The mod uses the community **Hollow Knight Modding API** and its MonoMod hooks, which players install with Lumafly; they are not bundled. Hollow Knight itself is © Team Cherry; the mod contains none of the game's files.
+
+## Tools (development only)
+
+TypeScript, Vite, electron-vite, electron-builder, Turborepo, pnpm, Biome, Vitest: all open source. They are not shipped in the app.

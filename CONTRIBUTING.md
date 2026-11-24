@@ -70,3 +70,16 @@ See the table in [README.md](README.md) and the design in [docs/ARCHITECTURE.md]
 - Be kind. We are all learning.
 - Never commit API keys, `.env` files, or copyrighted books. Private study material belongs in `content/private/`, which git ignores.
 - Code is Apache-2.0. By contributing you agree your contribution uses the same license.
+- Follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately (see [SECURITY.md](SECURITY.md)).
+
+## Quality checklist
+
+Before you open a pull request:
+
+- **Reuse first** ([ADR 0009](docs/adr/0009-reuse-first-trusted-dependencies.md)): is there a trusted open-source library, standard or free asset for this? A new dependency needs a reason in the PR: license (MIT, ISC, BSD, Apache-2.0; OFL or CC0 for assets), maintained, widely used, and worth its weight. New assets go in [THIRD-PARTY.md](THIRD-PARTY.md).
+- **Tests:** new logic has unit tests; `pnpm lint && pnpm typecheck && pnpm test` pass.
+- **Configurable** ([ADR 0008](docs/adr/0008-everything-configurable.md)): no fixed numbers players might want to change; new settings have safe defaults.
+- **Both languages:** player-facing text exists in Arabic and English, and Arabic reads right to left.
+- **Accessible:** works with the keyboard (and a controller in games), follows the text size and high-contrast settings.
+- **Private by default:** nothing about the player leaves the PC unless they choose it ([PRIVACY.md](docs/PRIVACY.md)).
+- **Docs:** README, PROTOCOL or the guides updated when behavior changes; [TESTING-STATUS.md](docs/TESTING-STATUS.md) lists what still needs a real test; a line in [CHANGELOG.md](CHANGELOG.md).
