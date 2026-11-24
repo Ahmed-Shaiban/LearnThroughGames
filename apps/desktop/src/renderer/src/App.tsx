@@ -25,6 +25,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DisplaySettings, OverlayBridge, XpBadgeMode } from '../../shared/bridge.ts';
 import { isRtl, reasonText, t } from './i18n.ts';
 import { Markdown } from './Markdown.tsx';
+import { playSound } from './sounds.ts';
 
 declare global {
   interface Window {
@@ -67,8 +68,12 @@ export function App() {
     highContrast: false,
     reduceMotion: false,
     feedbackSeconds: FEEDBACK_SECONDS,
+    soundVolume: 0,
   });
   useEffect(() => bridge.onDisplay(setDisplay), []);
+  // The message listener is set up once; it reads the current volume through a ref.
+  const soundVolume = useRef(0);
+  soundVolume.current = display.soundVolume;
 
   // When the game draws questions itself (e.g. the Hollow Knight mod), the overlay stays out of
   // the way and only reads the question aloud: the game cannot play the pack's audio.
@@ -115,6 +120,12 @@ export function App() {
               ? { ...c, hint: message }
               : c,
           );
+        }
+        if (message.type === 'feedback') {
+          playSound(message.correct ? 'correct' : 'wrong', soundVolume.current);
+        }
+        if (message.type === 'reward' && message.status === 'applied') {
+          playSound('reward', soundVolume.current);
         }
         if (message.type === 'feedback') {
           setCard((c) =>

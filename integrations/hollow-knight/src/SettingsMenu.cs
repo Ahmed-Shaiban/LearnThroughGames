@@ -76,6 +76,7 @@ internal static class SettingsMenu
             Values = new JToken[] { 0.8, 1.0, 1.2, 1.5, 2.0 }, Labels = new[] { "Small", "Normal", "Large", "Larger", "Largest" },
         },
         OnOff("highContrast", "High contrast", "Solid black cards, white text, a bright highlight"),
+        OnOff("sounds", "Answer sounds", "A short sound for right and wrong answers (played by the app)"),
         Numbers("feedbackSeconds", "Time to read the answer", "How long the answer stays on screen", new[] { 5, 8, 12, 20, 30 }, null, " s"),
     };
 

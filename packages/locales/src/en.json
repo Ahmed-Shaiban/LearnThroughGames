@@ -129,7 +129,9 @@
       "factsOnLoading": "A fact while the game loads",
       "packDir": "Content pack folder",
       "autoUpdate": "Download updates automatically (they install when the app closes)",
-      "readableFont": "Easy-to-read font (Latin letters)"
+      "readableFont": "Easy-to-read font (Latin letters)",
+      "sounds": "Sounds for right and wrong answers",
+      "soundVolume": "Sound volume (0 to 1)"
     },
     "groups": {
       "play": "How to play",

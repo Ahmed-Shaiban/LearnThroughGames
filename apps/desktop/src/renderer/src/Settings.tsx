@@ -42,6 +42,8 @@ const FIELD_GROUP: Record<string, string> = {
   studyBreakSkippable: 'break',
   questionScreen: 'screen',
   voice: 'screen',
+  sounds: 'screen',
+  soundVolume: 'screen',
   xpBadge: 'screen',
   textScale: 'screen',
   highContrast: 'screen',
