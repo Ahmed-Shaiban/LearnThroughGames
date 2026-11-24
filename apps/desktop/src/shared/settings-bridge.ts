@@ -24,6 +24,9 @@ export interface SettingsData {
   profiles: { active: string; profiles: { id: string; name: string }[] };
   /** UI language (the studied pack's language). */
   language: string;
+  /** Games that can have their own settings, and the one shown (null: all games). */
+  games: { id: string; name: string }[];
+  game: string | null;
 }
 
 /** window.gameLearningSettings in the settings window. */
@@ -36,9 +39,12 @@ export interface SettingsBridge {
   setPin(pin: string): Promise<void>;
   /** Removes the PIN and restarts; needs the settings unlocked. */
   clearPin(): Promise<void>;
-  load(): Promise<SettingsData>;
+  /** With `game`: that game's settings (its own values on top of the main ones). */
+  load(game?: string): Promise<SettingsData>;
   /** Saves values (merged into the file) and restarts the app so they apply. */
-  save(values: Record<string, unknown>, removeKeys: string[]): Promise<void>;
+  save(values: Record<string, unknown>, removeKeys: string[], game?: string): Promise<void>;
+  /** Removes a game's own settings (it then uses the main ones) and restarts. */
+  clearGame(game: string): Promise<void>;
   choosePack(): Promise<string | undefined>;
   switchProfile(id: string): Promise<void>;
   createProfile(name: string): Promise<void>;
@@ -58,6 +64,7 @@ export const SETTINGS_IPC = {
   clearPin: 'gl:settings:clear-pin',
   load: 'gl:settings:load',
   save: 'gl:settings:save',
+  clearGame: 'gl:settings:clear-game',
   choosePack: 'gl:settings:choose-pack',
   switchProfile: 'gl:profiles:switch',
   createProfile: 'gl:profiles:create',

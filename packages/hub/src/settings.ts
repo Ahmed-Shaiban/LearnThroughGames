@@ -80,6 +80,18 @@ export const Settings = z.object({
   factsOnLoading: z.boolean().default(true),
   /** Open the main window when the app starts (off: it waits next to the clock). */
   showWindowOnStart: z.boolean().default(true),
+  // Accessibility (textScale above too).
+  /** Stronger colours: solid dark cards, white text, a bright highlight. */
+  highContrast: z.boolean().default(false),
+  /** No sliding or fading cards. */
+  reduceMotion: z.boolean().default(false),
+  /** How long the answer stays on screen after answering, in seconds. */
+  feedbackSeconds: z.number().int().min(3).max(60).default(8),
+  /**
+   * Settings for one game only, by game id (e.g. "hollow-knight"): any of the settings above.
+   * With its own `preset`, a game starts from that template; otherwise from the main settings.
+   */
+  games: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
 });
 export type Settings = z.infer<typeof Settings>;
 
@@ -256,6 +268,8 @@ function starterFile(): Record<string, unknown> {
 export function loadSettings(
   file: string = settingsFile(),
   log: (message: string) => void = () => {},
+  /** The game being played: its own settings (games.<id>) apply on top. */
+  game?: string,
 ): Settings {
   if (!existsSync(file)) {
     try {
@@ -281,14 +295,37 @@ export function loadSettings(
 
   // Keep only the values written in the file that are valid; report the others.
   const written = validSettings(data as Record<string, unknown>, log, file);
-  const name = written.preset ?? DEFAULT_SETTINGS.preset;
+  const override = game ? gameSettings(written, game, log) : {};
+  const name = override.preset ?? written.preset ?? DEFAULT_SETTINGS.preset;
   let template = templateSettings(name, log);
   if (!template) {
     log(`settings: unknown preset "${name}"; using "${DEFAULT_SETTINGS.preset}"`);
-    written.preset = DEFAULT_SETTINGS.preset;
+    if (override.preset) delete override.preset;
+    else written.preset = DEFAULT_SETTINGS.preset;
     template = PRESETS.gentle;
   }
-  return Settings.parse({ ...template, ...written });
+  // A game with its own template starts from it (the main values do not hide it); the
+  // pack and the per-game table itself always come from the main settings.
+  const base = override.preset
+    ? {
+        ...(written.packDir ? { packDir: written.packDir } : {}),
+        ...(written.games ? { games: written.games } : {}),
+      }
+    : written;
+  return Settings.parse({ ...template, ...base, ...override });
+}
+
+/** The valid settings written for one game (games.<id>), without nested games. */
+export function gameSettings(
+  written: Partial<Settings>,
+  game: string,
+  log: (message: string) => void = () => {},
+): Partial<Settings> {
+  const raw = written.games?.[game];
+  if (!raw) return {};
+  const valid = validSettings(raw, log, `settings for ${game}`);
+  delete valid.games;
+  return valid;
 }
 
 /** The values of a template: built-in, or the player's own (see templates.ts). */

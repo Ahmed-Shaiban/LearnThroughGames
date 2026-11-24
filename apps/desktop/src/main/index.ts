@@ -23,6 +23,7 @@ import {
   PRESET_NAMES,
   PRESETS,
   packReport,
+  profileDir,
   readOwnTemplate,
   readProfiles,
   readSettingsFile,
@@ -115,8 +116,11 @@ function packDir(settings: Settings): string {
 
 const isPack = (dir: string) => existsSync(join(dir, 'pack.json'));
 
-/** Saves one setting without touching the others (the player may have edited the file). */
-function saveSetting(key: string, value: unknown, remove: string[] = []) {
+/**
+ * Saves one setting without touching the others (the player may have edited the file).
+ * With `game`, it goes into that game's own settings (games.<id>).
+ */
+function saveSetting(key: string, value: unknown, remove: string[] = [], game?: string) {
   const file = settingsFile();
   let data: Record<string, unknown> = {};
   try {
@@ -124,11 +128,75 @@ function saveSetting(key: string, value: unknown, remove: string[] = []) {
   } catch {
     // Missing or broken file: start fresh.
   }
-  for (const k of remove) delete data[k];
-  data[key] = value;
+  let target = data;
+  if (game) {
+    const games = (data.games ?? {}) as Record<string, Record<string, unknown>>;
+    games[game] ??= {};
+    data.games = games;
+    target = games[game];
+  }
+  for (const k of remove) delete target[k];
+  target[key] = value;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
 }
+
+// ─── Games ────────────────────────────────────────────────────────────────────
+// Each game can have its own settings (games.<id> in the settings file). The app remembers
+// the games it has seen and the last one played, and uses that game's settings at start.
+
+interface KnownGames {
+  last?: string;
+  games: { id: string; name: string }[];
+}
+
+const knownGamesFile = () => join(profileDir(), 'games.json');
+
+function readKnownGames(): KnownGames {
+  try {
+    const data = JSON.parse(readFileSync(knownGamesFile(), 'utf8')) as KnownGames;
+    return { ...(data.last ? { last: data.last } : {}), games: data.games ?? [] };
+  } catch {
+    return { games: [] };
+  }
+}
+
+/** Games to offer in the settings window: seen ones and ones with their own settings. */
+function gameList(): { id: string; name: string }[] {
+  const known = readKnownGames().games;
+  const configured = Object.keys((readSettingsFile().games ?? {}) as Record<string, unknown>);
+  return [
+    ...known,
+    ...configured.filter((id) => !known.some((g) => g.id === id)).map((id) => ({ id, name: id })),
+  ];
+}
+
+/** The game whose settings apply now (the last one played). */
+let currentGame: string | undefined;
+const currentSettings = () => loadSettings(undefined, log, currentGame);
+
+/** A game connected: remember it; if its settings differ, restart quietly to use them. */
+function gameSeen(id: string, name: string) {
+  const known = readKnownGames();
+  const games = known.games.some((g) => g.id === id)
+    ? known.games.map((g) => (g.id === id ? { id, name } : g))
+    : [...known.games, { id, name }];
+  try {
+    mkdirSync(dirname(knownGamesFile()), { recursive: true });
+    writeFileSync(knownGamesFile(), `${JSON.stringify({ last: id, games }, null, 2)}\n`);
+  } catch (error) {
+    log(`could not remember the game: ${String(error)}`);
+  }
+  if (id === currentGame) return;
+  const before = JSON.stringify(currentSettings());
+  currentGame = id;
+  if (JSON.stringify(currentSettings()) !== before) restart(`settings for ${name}`, true);
+}
+
+/** The game's own settings exist: changes from its menu go there. */
+const hasOwnSettings = (game: string | undefined) =>
+  game !== undefined &&
+  Object.hasOwn((readSettingsFile().games ?? {}) as Record<string, unknown>, game);
 
 /** Every setting some template (built-in or own) decides. */
 function templateKeys(): string[] {
@@ -183,7 +251,7 @@ let weeklyWindow: BrowserWindow | undefined;
 /** The weekly summary (tray, or once a week by itself). Stays on this PC. */
 async function showWeekly(running: Awaited<ReturnType<typeof createHub>>, onlyIfActive = false) {
   running.flushProgress();
-  const summary = await weeklySummary(running.packDir, { dailyGoal: loadSettings().dailyGoal });
+  const summary = await weeklySummary(running.packDir, { dailyGoal: currentSettings().dailyGoal });
   if (onlyIfActive && summary.asked === 0 && summary.playMinutes === 0) return;
   const html = weeklyHtml(summary, running.manifest.language);
   if (!weeklyWindow || weeklyWindow.isDestroyed()) {
@@ -210,7 +278,7 @@ let reportWindow: BrowserWindow | undefined;
 async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   running.flushProgress();
   const report = await packReport(running.packDir, undefined, {
-    dailyGoal: loadSettings().dailyGoal,
+    dailyGoal: currentSettings().dailyGoal,
   });
   const html = reportHtml(report, {
     title: running.manifest.title,
@@ -260,6 +328,13 @@ function homeStatus(): HomeStatus {
   };
 }
 
+/** Text size (setting textScale) for a window of the app. */
+function scaleText(win: BrowserWindow) {
+  win.webContents.on('did-finish-load', () =>
+    win.webContents.setZoomFactor(currentSettings().textScale),
+  );
+}
+
 function pushHome() {
   if (homeWindow && !homeWindow.isDestroyed()) {
     homeWindow.webContents.send(HOME_IPC.changed, homeStatus());
@@ -288,6 +363,7 @@ function openHome() {
       sandbox: true,
     },
   });
+  scaleText(homeWindow);
   // Always come up restored and in front (Windows may start it minimized or behind).
   homeWindow.once('ready-to-show', () => {
     if (homeWindow?.isMinimized()) homeWindow.restore();
@@ -343,20 +419,21 @@ let gameMenuRestart: NodeJS.Timeout | undefined;
  * reconnects by itself). Refused while a PIN locks the settings.
  */
 const gameSettingsMenu: SettingsMenu = {
-  values: () => ({ ...loadSettings(undefined, log) }),
+  values: () => ({ ...currentSettings() }),
   locked: () => !settingsAllowed(),
   set(key, value) {
     if (!settingsAllowed() || key === 'packDir') return false;
     if (key === 'preset') {
       const known = [...PRESET_NAMES, ...listOwnTemplates().map((t) => t.id)];
       if (typeof value !== 'string' || !known.includes(value)) return false;
-      saveSetting('preset', value, templateKeys());
+      const game = hasOwnSettings(currentGame) ? currentGame : undefined;
+      saveSetting('preset', value, templateKeys(), game);
     } else {
       const field = (
         SettingsSchema.shape as Record<string, { safeParse(v: unknown): { success: boolean } }>
       )[key];
-      if (!field?.safeParse(value).success) return false;
-      saveSetting(key, value);
+      if (!field?.safeParse(value).success || key === 'games') return false;
+      saveSetting(key, value, [], hasOwnSettings(currentGame) ? currentGame : undefined);
     }
     log(`setting ${key} = ${JSON.stringify(value)} from the game menu`);
     clearTimeout(gameMenuRestart);
@@ -455,6 +532,7 @@ function openSettings(language: string) {
     },
   });
   settingsLanguage = language;
+  scaleText(settingsWindow);
   settingsWindow.on('closed', () => {
     unlocked = false;
   });
@@ -501,10 +579,14 @@ function registerSettingsHandlers() {
     clearPin();
     restart('settings PIN removed');
   });
-  handleGuarded(SETTINGS_IPC.load, () => ({
+  handleGuarded(SETTINGS_IPC.load, (_e, game?: string) => ({
     schema: settingsJsonSchema(),
-    effective: loadSettings(undefined, log),
-    written: readSettingsFile(),
+    effective: loadSettings(undefined, log, game || undefined),
+    written: game
+      ? (((readSettingsFile().games ?? {}) as Record<string, Record<string, unknown>>)[game] ?? {})
+      : readSettingsFile(),
+    games: gameList(),
+    game: game || null,
     presets: {
       ...PRESETS,
       ...Object.fromEntries(
@@ -518,14 +600,35 @@ function registerSettingsHandlers() {
     profiles: readProfiles(),
     language: settingsLanguage,
   }));
-  handleGuarded(SETTINGS_IPC.save, (_e, values: Record<string, unknown>, removeKeys: string[]) => {
+  handleGuarded(
+    SETTINGS_IPC.save,
+    (_e, values: Record<string, unknown>, removeKeys: string[], game?: string) => {
+      const file = settingsFile();
+      const data = readSettingsFile(file);
+      let target = data;
+      if (game) {
+        const games = (data.games ?? {}) as Record<string, Record<string, unknown>>;
+        games[game] ??= {};
+        data.games = games;
+        target = games[game];
+      }
+      for (const key of removeKeys) delete target[key];
+      const { games: _ignored, ...rest } = values;
+      Object.assign(target, rest);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+      restart('settings saved');
+    },
+  );
+  handleGuarded(SETTINGS_IPC.clearGame, (_e, game: string) => {
     const file = settingsFile();
     const data = readSettingsFile(file);
-    for (const key of removeKeys) delete data[key];
-    Object.assign(data, values);
-    mkdirSync(dirname(file), { recursive: true });
+    const games = (data.games ?? {}) as Record<string, unknown>;
+    delete games[game];
+    if (Object.keys(games).length === 0) delete data.games;
+    else data.games = games;
     writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
-    restart('settings saved');
+    restart(`settings for ${game} removed`);
   });
   handleGuarded(SETTINGS_IPC.choosePack, async () => {
     const result = await dialog.showOpenDialog({ properties: ['openDirectory'] });
@@ -703,6 +806,8 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
     if (message.data.type === 'state') {
       latestState = message.data;
       pushHome();
+      const game = message.data.games[0];
+      if (game) gameSeen(game.integrationId, game.gameName);
     }
   });
   ipcMain.on(IPC.answer, (_e, challengeId: string, answer: Answer) =>
@@ -773,7 +878,9 @@ function setInteractive(overlay: BrowserWindow, interactive: boolean) {
 
 app.whenReady().then(async () => {
   log(`Game Learning ${app.getVersion()} starting`);
-  const settings = loadSettings(undefined, log);
+  currentGame = readKnownGames().last;
+  const settings = currentSettings();
+  if (currentGame) log(`settings for: ${currentGame}`);
   let pack = packDir(settings);
   if (!isPack(pack)) {
     dialog.showErrorBox(
@@ -855,6 +962,12 @@ app.whenReady().then(async () => {
   const overlay = createOverlay();
   overlay.webContents.once('did-finish-load', () => {
     overlay.webContents.send(IPC.xpBadge, settings.xpBadge);
+    overlay.webContents.setZoomFactor(settings.textScale);
+    overlay.webContents.send(IPC.display, {
+      highContrast: settings.highContrast,
+      reduceMotion: settings.reduceMotion,
+      feedbackSeconds: settings.feedbackSeconds,
+    });
     connectClient(running.hub.port, running.hub.token, overlay);
   });
   ipcMain.on(IPC.interactive, (_e, interactive: boolean) => setInteractive(overlay, interactive));

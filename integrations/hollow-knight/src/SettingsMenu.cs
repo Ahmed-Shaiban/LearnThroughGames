@@ -69,6 +69,14 @@ internal static class SettingsMenu
         OnOff("studyBreakSkippable", "Study break can be skipped", "Attack ends it early"),
         Numbers("dailyGoal", "Daily goal", "Questions per day", new[] { 0, 5, 10, 15, 20, 30, 50 }, "None"),
         Choice("questionScreen", "Show questions", "", ("game", "In the game"), ("overlay", "On the app window")),
+        // Accessibility
+        new Field
+        {
+            Key = "textScale", Name = "Text size", Description = "Question cards, here and in the app",
+            Values = new JToken[] { 0.8, 1.0, 1.2, 1.5, 2.0 }, Labels = new[] { "Small", "Normal", "Large", "Larger", "Largest" },
+        },
+        OnOff("highContrast", "High contrast", "Solid black cards, white text, a bright highlight"),
+        Numbers("feedbackSeconds", "Time to read the answer", "How long the answer stays on screen", new[] { 5, 8, 12, 20, 30 }, null, " s"),
     };
 
     public static List<IMenuMod.MenuEntry> Entries(Func<HubConnection?> hub)

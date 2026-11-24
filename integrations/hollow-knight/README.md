@@ -21,6 +21,8 @@ When the Knight dies, the game pauses and a question card appears in the middle 
 
 Questions only start once a save is loaded, never on the title screen.
 
+The question card follows the accessibility settings: **Text size**, **High contrast** and **Time to read the answer** (also in the game menu). When Hollow Knight has its own settings in the app (Settings for → Hollow Knight), changes from the game menu go there.
+
 These are your own Hollow Knight bindings. After answering, the result shows for a few seconds (press Jump to close it sooner), then the game continues. The question is read aloud by the app when the pack has audio.
 
 Arabic is shaped and laid out right to left by the mod itself (`src/ArabicText.cs`), because Unity's built-in text cannot.

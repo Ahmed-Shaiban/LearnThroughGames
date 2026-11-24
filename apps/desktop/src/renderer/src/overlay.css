@@ -353,3 +353,35 @@ body,
   margin-inline-start: auto;
   margin-inline-end: 8px;
 }
+
+/* Accessibility: high contrast (setting highContrast). */
+.contrast .card,
+.contrast .fact,
+.contrast .hud,
+.contrast .study-break-box {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+.contrast .choice {
+  background: #000;
+  color: #fff;
+  border: 2px solid #fff;
+}
+.contrast .choice:hover,
+.contrast .choice:focus-visible {
+  background: #ffd400;
+  color: #000;
+}
+.contrast .reason,
+.contrast .hint {
+  color: #ffd400;
+}
+
+/* Accessibility: no animations (setting reduceMotion). */
+.still *,
+.still *::before,
+.still *::after {
+  animation: none !important;
+  transition: none !important;
+}

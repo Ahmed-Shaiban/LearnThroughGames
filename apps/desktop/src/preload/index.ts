@@ -1,11 +1,17 @@
 import type { HubToClient } from '@game-learning/protocol';
 import { contextBridge, ipcRenderer } from 'electron';
-import { IPC, type OverlayBridge, type XpBadgeMode } from '../shared/bridge.ts';
+import {
+  type DisplaySettings,
+  IPC,
+  type OverlayBridge,
+  type XpBadgeMode,
+} from '../shared/bridge.ts';
 
 const bridge: OverlayBridge & {
   onHotkey(listener: (key: number) => void): () => void;
   onXpBadge(listener: (mode: XpBadgeMode) => void): () => void;
   onToggleXpBadge(listener: () => void): () => void;
+  onDisplay(listener: (display: DisplaySettings) => void): () => void;
 } = {
   onMessage(listener) {
     const handler = (_: unknown, message: HubToClient) => listener(message);
@@ -21,6 +27,11 @@ const bridge: OverlayBridge & {
     const handler = (_: unknown, mode: XpBadgeMode) => listener(mode);
     ipcRenderer.on(IPC.xpBadge, handler);
     return () => ipcRenderer.off(IPC.xpBadge, handler);
+  },
+  onDisplay(listener) {
+    const handler = (_: unknown, display: DisplaySettings) => listener(display);
+    ipcRenderer.on(IPC.display, handler);
+    return () => ipcRenderer.off(IPC.display, handler);
   },
   onToggleXpBadge(listener) {
     const handler = () => listener();

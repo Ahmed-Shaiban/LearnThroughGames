@@ -19,6 +19,13 @@ export interface OverlayBridge {
 
 export type XpBadgeMode = 'always' | 'with-questions' | 'never';
 
+/** Accessibility settings the overlay applies (text size is the window's zoom). */
+export interface DisplaySettings {
+  highContrast: boolean;
+  reduceMotion: boolean;
+  feedbackSeconds: number;
+}
+
 export const IPC = {
   message: 'gl:message',
   answer: 'gl:answer',
@@ -30,5 +37,6 @@ export const IPC = {
   keyboard: 'gl:keyboard',
   hotkey: 'gl:hotkey',
   xpBadge: 'gl:xp-badge',
+  display: 'gl:display',
   toggleXpBadge: 'gl:toggle-xp-badge',
 } as const;

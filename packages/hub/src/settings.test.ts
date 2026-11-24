@@ -99,4 +99,45 @@ describe('loadSettings', () => {
     expect(loadSettings(file, (m) => messages.push(m))).toEqual(DEFAULT_SETTINGS);
     expect(messages[0]).toContain('preset');
   });
+
+  it("applies a game's own settings on top, only for that game", () => {
+    const file = tempFile();
+    writeFileSync(
+      file,
+      JSON.stringify({ hints: 1, games: { 'hollow-knight': { hints: 3, answerSeconds: 20 } } }),
+    );
+    expect(loadSettings(file).hints).toBe(1);
+    expect(loadSettings(file, undefined, 'minecraft').hints).toBe(1);
+    expect(loadSettings(file, undefined, 'hollow-knight')).toMatchObject({
+      hints: 3,
+      answerSeconds: 20,
+    });
+  });
+
+  it('starts a game with its own template from that template, not the main values', () => {
+    const file = tempFile();
+    writeFileSync(
+      file,
+      JSON.stringify({
+        packDir: 'C:/packs/science',
+        cooldownSeconds: 45,
+        games: { 'hollow-knight': { preset: 'hardcore' } },
+      }),
+    );
+    const settings = loadSettings(file, undefined, 'hollow-knight');
+    expect(settings.cooldownSeconds).toBe(PRESETS.hardcore.cooldownSeconds);
+    expect(settings.packDir).toBe('C:/packs/science');
+  });
+
+  it("ignores a bad value in a game's settings and keeps the rest", () => {
+    const file = tempFile();
+    writeFileSync(
+      file,
+      JSON.stringify({ games: { 'hollow-knight': { hints: 'lots', voice: false } } }),
+    );
+    const messages: string[] = [];
+    const settings = loadSettings(file, (m) => messages.push(m), 'hollow-knight');
+    expect(settings).toMatchObject({ hints: 0, voice: false });
+    expect(messages.join(' ')).toContain('hints');
+  });
 });

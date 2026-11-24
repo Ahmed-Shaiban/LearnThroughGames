@@ -62,6 +62,13 @@ const FIELDS: Record<string, { group: string; ar: string; en: string }> = {
   voice: { group: 'screen', ar: 'قراءة الأسئلة بالصوت', en: 'Read questions aloud' },
   xpBadge: { group: 'screen', ar: 'شارة نقاط الخبرة', en: 'XP badge' },
   textScale: { group: 'screen', ar: 'حجم النص (1 = عادي)', en: 'Text size (1 = normal)' },
+  highContrast: { group: 'screen', ar: 'ألوان واضحة (تباين عالٍ)', en: 'High contrast' },
+  reduceMotion: { group: 'screen', ar: 'بدون حركة للبطاقات', en: 'Reduce motion' },
+  feedbackSeconds: {
+    group: 'screen',
+    ar: 'مدة بقاء الإجابة على الشاشة (ثوانٍ)',
+    en: 'Seconds the answer stays on screen',
+  },
   warmUpQuestions: {
     group: 'when',
     ar: 'أسئلة مراجعة عند بدء اللعب (0 = لا)',
@@ -149,6 +156,10 @@ const TEXT = {
     lockNote: 'رمز من 4 إلى 8 أرقام يمنع تغيير الإعدادات والنمط واللاعب والمادة دون الرمز.',
     setPin: 'قفل برمز',
     clearPin: 'إزالة الرمز',
+    scope: 'الإعدادات لـ',
+    allGames: 'كل الألعاب',
+    gameNote: 'القيم هنا لهذه اللعبة فقط؛ الباقي من الإعدادات العامة.',
+    clearGame: 'إزالة إعدادات هذه اللعبة',
   },
   en: {
     title: 'Settings',
@@ -178,6 +189,10 @@ const TEXT = {
       'A 4 to 8 digit PIN stops changes to settings, templates, players and the pack without it.',
     setPin: 'Lock with a PIN',
     clearPin: 'Remove the PIN',
+    scope: 'Settings for',
+    allGames: 'All games',
+    gameNote: 'Values here apply to this game only; the rest come from the main settings.',
+    clearGame: "Remove this game's own settings",
   },
 };
 
@@ -190,11 +205,14 @@ export function SettingsApp() {
   const [lock, setLock] = useState<{ locked: boolean; hasPin: boolean; language: string }>();
   const [pin, setPin] = useState('');
   const [wrongPin, setWrongPin] = useState(false);
+  /** '' = all games; otherwise the game whose own settings are shown. */
+  const [scope, setScope] = useState('');
 
-  const loadAll = () =>
-    api.load().then((d) => {
+  const loadAll = (game = scope) =>
+    api.load(game || undefined).then((d) => {
       setData(d);
       setValues(d.effective);
+      setChanged(new Set());
     });
 
   useEffect(() => {
@@ -215,7 +233,7 @@ export function SettingsApp() {
   const grouped = useMemo(() => {
     const groups = new Map<string, string[]>();
     for (const key of Object.keys(data?.schema.properties ?? {})) {
-      if (key === 'preset') continue; // shown as the template picker
+      if (key === 'preset' || key === 'games') continue; // template picker; game picker
       const group = FIELDS[key]?.group ?? 'more';
       groups.set(group, [...(groups.get(group) ?? []), key]);
     }
@@ -275,7 +293,7 @@ export function SettingsApp() {
     const toSave = Object.fromEntries([...changed].map((k) => [k, values[k]]));
     // A new template: forget old values it decides, unless the player changed them just now.
     const remove = changed.has('preset') ? templateKeys.filter((k) => !changed.has(k)) : [];
-    void api.save(toSave, remove);
+    void api.save(toSave, remove, scope || undefined);
   };
 
   // Show what the chosen template will give (defaults for what it does not decide).
@@ -287,13 +305,17 @@ export function SettingsApp() {
   };
 
   const reload = (select?: string) =>
-    api.load().then((d) => {
+    api.load(scope || undefined).then((d) => {
       setData(d);
       if (select) chooseTemplate(select, d);
     });
 
   // Remove the values presets control from the file, so the chosen preset decides them.
   const resetToPreset = () => {
+    if (scope) {
+      void api.clearGame(scope);
+      return;
+    }
     const controlled = [...new Set(Object.values(data.presets).flatMap((p) => Object.keys(p)))];
     void api.save({ preset: values.preset }, controlled);
   };
@@ -345,6 +367,30 @@ export function SettingsApp() {
           </button>
         </div>
       </section>
+
+      {data.games.length > 0 && (
+        <section>
+          <h2>{text.scope}</h2>
+          <div className="row">
+            <select
+              aria-label={text.scope}
+              value={scope}
+              onChange={(e) => {
+                setScope(e.target.value);
+                void loadAll(e.target.value);
+              }}
+            >
+              <option value="">{text.allGames}</option>
+              {data.games.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {scope && <p className="note">{text.gameNote}</p>}
+        </section>
+      )}
 
       <section>
         <h2>{text.template}</h2>
@@ -447,7 +493,7 @@ export function SettingsApp() {
       <footer>
         {changed.size > 0 && <span className="changed">{text.changed}</span>}
         <button type="button" className="secondary" onClick={resetToPreset}>
-          {text.reset}
+          {scope ? text.clearGame : text.reset}
         </button>
         <button type="button" className="primary" disabled={changed.size === 0} onClick={save}>
           {text.save}

@@ -11,7 +11,7 @@ import type {
   StudyBreakMessage,
 } from '@game-learning/protocol';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { OverlayBridge, XpBadgeMode } from '../../shared/bridge.ts';
+import type { DisplaySettings, OverlayBridge, XpBadgeMode } from '../../shared/bridge.ts';
 import { isRtl, reasonText, t } from './i18n.ts';
 import { Markdown } from './Markdown.tsx';
 
@@ -21,6 +21,7 @@ declare global {
       onHotkey(listener: (key: number) => void): () => void;
       onXpBadge(listener: (mode: XpBadgeMode) => void): () => void;
       onToggleXpBadge(listener: () => void): () => void;
+      onDisplay(listener: (display: DisplaySettings) => void): () => void;
     };
   }
 }
@@ -51,6 +52,12 @@ export function App() {
   const [xpHidden, setXpHidden] = useState(false);
   useEffect(() => bridge.onXpBadge(setXpBadge), []);
   useEffect(() => bridge.onToggleXpBadge(() => setXpHidden((hidden) => !hidden)), []);
+  const [display, setDisplay] = useState<DisplaySettings>({
+    highContrast: false,
+    reduceMotion: false,
+    feedbackSeconds: FEEDBACK_SECONDS,
+  });
+  useEffect(() => bridge.onDisplay(setDisplay), []);
 
   // When the game draws questions itself (e.g. the Hollow Knight mod), the overlay stays out of
   // the way and only reads the question aloud: the game cannot play the pack's audio.
@@ -166,17 +173,22 @@ export function App() {
 
   useEffect(() => {
     if (card?.kind !== 'feedback') return;
-    const seconds = card.feedback.learnMore ? LEARN_MORE_SECONDS : FEEDBACK_SECONDS;
+    const base = display.feedbackSeconds;
+    const seconds = card.feedback.learnMore ? Math.max(LEARN_MORE_SECONDS, base) : base;
     const timer = setTimeout(() => setCard(undefined), seconds * 1000);
     return () => clearTimeout(timer);
-  }, [card]);
+  }, [card, display.feedbackSeconds]);
 
   const language =
     card?.kind === 'lesson'
       ? card.lesson.language
       : (card?.challenge.language ?? studyBreak?.language ?? fact?.language ?? 'ar');
   return (
-    <div className="stage" dir={isRtl(language) ? 'rtl' : 'ltr'} lang={language}>
+    <div
+      className={`stage${display.highContrast ? ' contrast' : ''}${display.reduceMotion ? ' still' : ''}`}
+      dir={isRtl(language) ? 'rtl' : 'ltr'}
+      lang={language}
+    >
       {state && showXpBadge(xpBadge, xpHidden, card !== undefined) && (
         <div className="hud">
           ⭐ {state.xp} {t(language, 'xp')}

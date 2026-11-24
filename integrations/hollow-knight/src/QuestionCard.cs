@@ -15,8 +15,13 @@ namespace GameLearning.HollowKnight;
 /// </summary>
 internal sealed class QuestionCard : MonoBehaviour
 {
-    private const float FeedbackSeconds = 3.5f;
-    private const float WrongFeedbackSeconds = 6f;
+    // Accessibility settings from the app (textScale, highContrast, feedbackSeconds).
+    private float TextScale => Mathf.Clamp((float?)_hub?.Settings?["textScale"] ?? 1f, 0.5f, 3f);
+    private bool HighContrast => (bool?)_hub?.Settings?["highContrast"] ?? false;
+    /// <summary>Default 8 s gives 3.6 s after a right answer and 6 s after a wrong one (Jump closes sooner).</summary>
+    private float FeedbackSeconds => ((float?)_hub?.Settings?["feedbackSeconds"] ?? 8f) * 0.45f;
+    private float WrongFeedbackSeconds => ((float?)_hub?.Settings?["feedbackSeconds"] ?? 8f) * 0.75f;
+    private bool _contrastFor;
     /// <summary>Safety net: never keep the game paused longer than this.</summary>
     private const float MaxOpenSeconds = 120f;
 
@@ -590,9 +595,14 @@ internal sealed class QuestionCard : MonoBehaviour
 
     private void EnsureStyles(float scale)
     {
-        _panel ??= Solid(new Color(0.07f, 0.08f, 0.11f, 0.92f));
-        _highlight ??= Solid(new Color(0.25f, 0.42f, 0.75f, 0.55f));
-        var size = Mathf.RoundToInt(30 * scale);
+        if (_panel == null || _contrastFor != HighContrast)
+        {
+            // High contrast: a solid black card and a bright yellow highlight.
+            _contrastFor = HighContrast;
+            _panel = Solid(_contrastFor ? Color.black : new Color(0.07f, 0.08f, 0.11f, 0.92f));
+            _highlight = Solid(_contrastFor ? new Color(1f, 0.83f, 0f, 0.6f) : new Color(0.25f, 0.42f, 0.75f, 0.55f));
+        }
+        var size = Mathf.RoundToInt(30 * scale * TextScale);
         if (_text == null || _text.fontSize != size)
         {
             _text = new GUIStyle(GUI.skin.label) { fontSize = size, wordWrap = false, richText = false, clipping = TextClipping.Overflow };
