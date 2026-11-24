@@ -10,6 +10,17 @@ import type {
   StateMessage,
   StudyBreakMessage,
 } from '@game-learning/protocol';
+import {
+  BookOpen,
+  CalendarDays,
+  CircleCheck,
+  Flame,
+  Gift,
+  Lightbulb,
+  Star,
+  Timer,
+  Volume2,
+} from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DisplaySettings, OverlayBridge, XpBadgeMode } from '../../shared/bridge.ts';
 import { isRtl, reasonText, t } from './i18n.ts';
@@ -191,12 +202,22 @@ export function App() {
     >
       {state && showXpBadge(xpBadge, xpHidden, card !== undefined) && (
         <div className="hud">
-          ⭐ {state.xp} {t(language, 'xp')}
-          {state.streak > 1 && ` · 🔥 ${state.streak} ${t(language, 'streak')}`}
-          {state.today &&
-            ` · 📅 ${Math.min(state.today.answered, state.today.goal)}/${state.today.goal}${
-              state.today.answered >= state.today.goal ? ' ✓' : ''
-            }`}
+          <Star size="1em" aria-hidden className="icon" /> {state.xp} {t(language, 'xp')}
+          {state.streak > 1 && (
+            <>
+              {' · '}
+              <Flame size="1em" aria-hidden className="icon" /> {state.streak}{' '}
+              {t(language, 'streak')}
+            </>
+          )}
+          {state.today && (
+            <>
+              {' · '}
+              <CalendarDays size="1em" aria-hidden className="icon" />{' '}
+              {Math.min(state.today.answered, state.today.goal)}/{state.today.goal}
+              {state.today.answered >= state.today.goal ? ' ✓' : ''}
+            </>
+          )}
         </div>
       )}
       {studyBreak && (
@@ -225,14 +246,16 @@ export function App() {
       )}
       {fact && !card && (
         <div className="fact enter">
-          💡 {fact.text}
+          <Lightbulb size="1em" aria-hidden className="icon" /> {fact.text}
           {fact.source && <small> · {fact.source}</small>}
         </div>
       )}
       {card?.kind === 'lesson' && (
         <div className="card enter">
           <div className="reason">{reasonText(language, card.lesson.reason)}</div>
-          <div className="prompt">📖 {card.lesson.title}</div>
+          <div className="prompt">
+            <BookOpen size="1em" aria-hidden className="icon" /> {card.lesson.title}
+          </div>
           <Markdown text={card.lesson.body} />
           <div className="footer">
             <span />
@@ -357,14 +380,16 @@ function ChallengeCard(props: {
             aria-label={t(lang, 'listen')}
             title={t(lang, 'listen')}
           >
-            🔊
+            <Volume2 size="1em" aria-hidden className="icon" />
           </button>
         )}
       </div>
       {challenge.timeLimitSeconds !== undefined && left !== undefined && (
         <div className="timer">
           <div style={{ width: `${(100 * left) / challenge.timeLimitSeconds}%` }} />
-          <span>⏱ {left}</span>
+          <span>
+            <Timer size="1em" aria-hidden className="icon" /> {left}
+          </span>
         </div>
       )}
       <div className="prompt">{challenge.view.prompt}</div>
@@ -403,13 +428,15 @@ function ChallengeCard(props: {
       )}
       {props.hint?.text && (
         <div className="hint-box">
-          💡 {props.hint.title && <strong>{props.hint.title}: </strong>}
+          <Lightbulb size="1em" aria-hidden className="icon" />{' '}
+          {props.hint.title && <strong>{props.hint.title}: </strong>}
           <Markdown text={props.hint.text} />
         </div>
       )}
       <div className="footer">
         <span className="offer">
-          🎁 {challenge.offer.map((o) => `${o.amount} ${t(lang, o.name)}`).join(' + ')}
+          <Gift size="1em" aria-hidden className="icon" />{' '}
+          {challenge.offer.map((o) => `${o.amount} ${t(lang, o.name)}`).join(' + ')}
         </span>
         {hintsLeft > 0 && (
           <button
@@ -418,7 +445,8 @@ function ChallengeCard(props: {
             onClick={props.onHint}
             title={t(lang, 'hintCost')}
           >
-            💡 {t(lang, 'hint')} (H) · {hintsLeft}
+            <Lightbulb size="1em" aria-hidden className="icon" /> {t(lang, 'hint')} (H) ·{' '}
+            {hintsLeft}
           </button>
         )}
         <button type="button" className="later" onClick={props.onLater}>
@@ -444,11 +472,19 @@ function FeedbackCard(props: {
   return (
     <div className={`card enter ${feedback.correct ? 'good' : 'bad'}`}>
       <div className="verdict">
-        {feedback.correct
-          ? `✅ ${t(lang, 'correct')}`
-          : feedback.timedOut
-            ? `⏱ ${t(lang, 'timeUp')}`
-            : `💡 ${t(lang, 'wrong')}`}
+        {feedback.correct ? (
+          <>
+            <CircleCheck size="1em" aria-hidden className="icon" /> {t(lang, 'correct')}
+          </>
+        ) : feedback.timedOut ? (
+          <>
+            <Timer size="1em" aria-hidden className="icon" /> {t(lang, 'timeUp')}
+          </>
+        ) : (
+          <>
+            <Lightbulb size="1em" aria-hidden className="icon" /> {t(lang, 'wrong')}
+          </>
+        )}
       </div>
       {!feedback.correct && right && (
         <div className="right-answer">
@@ -459,7 +495,8 @@ function FeedbackCard(props: {
       {feedback.learnMore && (
         <div className="learn-more">
           <div className="learn-more-title">
-            📖 {t(lang, 'learnMore')}: {feedback.learnMore.title}
+            <BookOpen size="1em" aria-hidden className="icon" /> {t(lang, 'learnMore')}:{' '}
+            {feedback.learnMore.title}
           </div>
           <Markdown text={feedback.learnMore.body} />
         </div>

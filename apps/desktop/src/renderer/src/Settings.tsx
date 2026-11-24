@@ -1,4 +1,5 @@
 import { LOCALES } from '@game-learning/locales';
+import { Lock } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { SettingsBridge, SettingsData } from '../../shared/settings-bridge.ts';
 
@@ -107,7 +108,9 @@ export function SettingsApp() {
     const l: Lang = lock.language.startsWith('ar') ? 'ar' : 'en';
     return (
       <main dir={l === 'ar' ? 'rtl' : 'ltr'} lang={l}>
-        <h1>🔒 {TEXT[l].title}</h1>
+        <h1>
+          <Lock size="1em" aria-hidden className="icon" /> {TEXT[l].title}
+        </h1>
         <p className="note">{TEXT[l].locked}</p>
         <form
           className="row"
@@ -328,7 +331,9 @@ export function SettingsApp() {
       ))}
 
       <section>
-        <h2>🔒 {text.lock}</h2>
+        <h2>
+          <Lock size="1em" aria-hidden className="icon" /> {text.lock}
+        </h2>
         <p className="note">{text.lockNote}</p>
         {lock?.hasPin ? (
           <button type="button" onClick={() => void api.clearPin()}>

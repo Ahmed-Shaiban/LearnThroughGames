@@ -1,4 +1,17 @@
 import { LOCALES } from '@game-learning/locales';
+import {
+  BookOpen,
+  CalendarDays,
+  ChartColumn,
+  CircleArrowUp,
+  FileText,
+  Gamepad2,
+  Lightbulb,
+  Lock,
+  Settings as SettingsIcon,
+  Smartphone,
+  Star,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { HomeAction, HomeBridge, HomeStatus } from '../../shared/home-bridge.ts';
 
@@ -24,18 +37,20 @@ export function HomeApp() {
   const lang = status.language.startsWith('ar') ? 'ar' : 'en';
   const t = TEXT[lang];
   const act = (action: HomeAction, value?: string) => void api.act(action, value);
-  const lock = status.locked ? ' 🔒' : '';
+  const lock = status.locked ? <Lock size="1em" aria-hidden className="icon" /> : null;
 
   return (
     <main dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} className="home">
       <h1>
-        ⭐ Game Learning <small>{status.version}</small>
+        <Star size="1em" aria-hidden className="icon" /> Game Learning{' '}
+        <small>{status.version}</small>
       </h1>
 
       {status.updateReady && (
         <section className="status ok update">
           <span>
-            ⬆ {t.updateReady} {status.updateReady}
+            <CircleArrowUp size="1em" aria-hidden className="icon" /> {t.updateReady}{' '}
+            {status.updateReady}
           </span>
           <button type="button" className="primary" onClick={() => act('installUpdate')}>
             {t.restartToUpdate}
@@ -44,7 +59,8 @@ export function HomeApp() {
       )}
 
       <section className={`status ${status.game ? 'ok' : ''}`}>
-        {status.game ? `🎮 ${t.connected} ${status.game}` : `🎮 ${t.noGame}`}
+        <Gamepad2 size="1em" aria-hidden className="icon" />{' '}
+        {status.game ? `${t.connected} ${status.game}` : t.noGame}
       </section>
 
       <div className="stats">
@@ -104,33 +120,39 @@ export function HomeApp() {
           ))}
         </select>
       </div>
-      {status.locked && <p className="note">🔒 {t.locked}</p>}
+      {status.locked && (
+        <p className="note">
+          <Lock size="1em" aria-hidden className="icon" /> {t.locked}
+        </p>
+      )}
 
       <div className="actions">
         <button type="button" className="primary" onClick={() => act('settings')}>
-          ⚙️ {t.settings}
+          <SettingsIcon size="1em" aria-hidden className="icon" /> {t.settings}
           {lock}
         </button>
         <button type="button" onClick={() => act('progress')}>
-          📊 {t.progress}
+          <ChartColumn size="1em" aria-hidden className="icon" /> {t.progress}
         </button>
         <button type="button" onClick={() => act('weekly')}>
-          📅 {t.weekly}
+          <CalendarDays size="1em" aria-hidden className="icon" /> {t.weekly}
         </button>
         <button type="button" disabled={status.locked} onClick={() => act('phone')}>
-          📱 {t.phone}
+          <Smartphone size="1em" aria-hidden className="icon" /> {t.phone}
           {lock}
         </button>
         <button type="button" disabled={status.locked} onClick={() => act('choosePack')}>
-          📚 {t.pack}
+          <BookOpen size="1em" aria-hidden className="icon" /> {t.pack}
           {lock}
         </button>
         <button type="button" onClick={() => act('openLog')}>
-          📄 {t.log}
+          <FileText size="1em" aria-hidden className="icon" /> {t.log}
         </button>
       </div>
 
-      <p className="note">💡 {t.inGame}</p>
+      <p className="note">
+        <Lightbulb size="1em" aria-hidden className="icon" /> {t.inGame}
+      </p>
       <p className="note">{t.background}</p>
       <button type="button" className="quit" onClick={() => act('quit')}>
         {t.quit}

@@ -95,3 +95,9 @@ footer {
   color: #ffb454;
   margin-inline-end: auto;
 }
+
+/* Icons (Lucide) sit on the text line like a letter. */
+.icon {
+  vertical-align: -0.125em;
+  flex-shrink: 0;
+}
