@@ -67,6 +67,11 @@ export const Settings = z.object({
   studyBreakSkippable: z.boolean().default(true),
   /** Seconds to answer a question (0 = no limit). Running out counts as wrong. */
   answerSeconds: z.number().int().min(0).max(60).default(0),
+  /**
+   * Hints a player may ask for on each question (0 = none): grey out a wrong choice, a first
+   * letter, then the lesson part. A right answer after a hint earns half.
+   */
+  hints: z.number().int().min(0).max(3).default(0),
   /** Questions to answer per day; 0 = no daily goal. */
   dailyGoal: z.number().int().min(0).max(200).default(10),
   /** Talking to an NPC sometimes brings a fact: never, sometimes (1 in 3) or often (4 in 5). */
@@ -110,6 +115,7 @@ export const TEMPLATES = {
       warmUpQuestions: 3,
       lessonAtBench: true,
       factsOnLoading: true,
+      hints: 1,
       studyBreakEveryMinutes: 25,
       studyBreakUnlock: 'right-answers',
       studyBreakAmount: 5,
@@ -149,15 +155,22 @@ export const TEMPLATES = {
       factsOnLoading: true,
       npcFacts: 'often',
       voice: true,
+      hints: 2,
     },
   },
   child: {
     name: { ar: 'طفل (هادئ)', en: 'Child (calm)' },
     description: {
-      ar: 'أسئلة أقل ومكافآت أكبر، بلا مؤقت، والصوت يقرأ الأسئلة.',
-      en: 'Fewer questions and bigger rewards, no timer, questions read aloud.',
+      ar: 'أسئلة أقل ومكافآت أكبر، بلا مؤقت، مع تلميحات، والصوت يقرأ الأسئلة.',
+      en: 'Fewer questions and bigger rewards, no timer, hints, questions read aloud.',
     },
-    settings: { cooldownSeconds: 45, currencyReward: 75, voice: true, textScale: 1.2 },
+    settings: {
+      cooldownSeconds: 45,
+      currencyReward: 75,
+      voice: true,
+      textScale: 1.2,
+      hints: 2,
+    },
   },
   challenge: {
     name: { ar: 'تحدٍّ', en: 'Challenge' },

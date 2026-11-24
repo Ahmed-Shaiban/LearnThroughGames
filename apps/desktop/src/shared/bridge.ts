@@ -9,6 +9,8 @@ export interface OverlayBridge {
   lessonDone(lessonId: string): void;
   /** End a study break early (when it is skippable). */
   skipBreak(breakId: string): void;
+  /** Ask for a hint on the question on screen. */
+  hint(challengeId: string): void;
   /** Tells the main process whether the card is on screen (to accept clicks and hotkeys). */
   setInteractive(interactive: boolean): void;
   /** Typed answers need the keyboard: lets the overlay take focus (and gives it back). */
@@ -23,6 +25,7 @@ export const IPC = {
   dismiss: 'gl:dismiss',
   lessonDone: 'gl:lesson-done',
   skipBreak: 'gl:skip-break',
+  hint: 'gl:hint',
   interactive: 'gl:interactive',
   keyboard: 'gl:keyboard',
   hotkey: 'gl:hotkey',

@@ -89,6 +89,9 @@ internal sealed class HubConnection
     public void SendLessonDone(string lessonId) =>
         Send(new JObject { ["type"] = "lesson.done", ["lessonId"] = lessonId });
 
+    public void SendHintRequest(string challengeId) =>
+        Send(new JObject { ["type"] = "hint.request", ["challengeId"] = challengeId });
+
     public void SendDismiss(string challengeId) =>
         Send(new JObject { ["type"] = "dismiss", ["challengeId"] = challengeId });
 
@@ -183,6 +186,7 @@ internal sealed class HubConnection
                     case "lesson":
                     case "fact":
                     case "break":
+                    case "hint":
                         _uiInbox.Enqueue(message);
                         break;
                     case "error":

@@ -147,6 +147,22 @@
       },
       "required": ["type", "breakId"],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "hint.request"
+        },
+        "challengeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["type", "challengeId"],
+      "additionalProperties": false
     }
   ]
 }

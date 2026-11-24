@@ -10,6 +10,7 @@ export {
   type StudyBreakOptions,
 } from './engine.ts';
 export { correctAnswer, isCorrect, normalizeText, textMatches, toView } from './grading.ts';
+export { type HintStep, hintSteps } from './hints.ts';
 export {
   BenchLesson,
   DeathRecovery,

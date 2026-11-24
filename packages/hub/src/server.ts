@@ -264,6 +264,7 @@ export class Hub {
     if (data.type === 'answer') return engine.handleAnswer(data);
     if (data.type === 'lesson.done') return engine.handleLessonDone(data.lessonId);
     if (data.type === 'break.skip') return engine.handleBreakSkip(data.breakId);
+    if (data.type === 'hint.request') return engine.handleHintRequest(data.challengeId);
     return engine.handleDismiss(data.challengeId);
   }
 
@@ -313,9 +314,9 @@ function isForSurface(
   m: HubToClient,
 ): m is Extract<
   HubToClient,
-  { type: 'challenge' | 'feedback' | 'reward' | 'lesson' | 'fact' | 'break' }
+  { type: 'challenge' | 'feedback' | 'reward' | 'lesson' | 'fact' | 'break' | 'hint' }
 > {
-  return ['challenge', 'feedback', 'reward', 'lesson', 'fact', 'break'].includes(m.type);
+  return ['challenge', 'feedback', 'reward', 'lesson', 'fact', 'break', 'hint'].includes(m.type);
 }
 
 const SAFE_ID = /^[a-z0-9-]+$/;

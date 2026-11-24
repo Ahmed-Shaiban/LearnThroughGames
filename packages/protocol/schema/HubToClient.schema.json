@@ -232,6 +232,11 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "hints": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
         "offer": {
           "type": "array",
           "items": {
@@ -513,6 +518,41 @@
         }
       },
       "required": ["type", "id", "state", "language", "unlock", "needed", "done", "skippable"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "hint"
+        },
+        "challengeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "removeChoices": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "text": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "remaining": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["type", "challengeId", "removeChoices", "remaining"],
       "additionalProperties": false
     }
   ]

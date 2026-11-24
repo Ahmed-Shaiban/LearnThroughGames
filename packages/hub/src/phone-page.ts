@@ -35,6 +35,7 @@ export const PHONE_PAGE = `<!doctype html>
   .good { color: #5fd38d; font-size: 24px; font-weight: 700; }
   .bad { color: #ffb454; font-size: 24px; font-weight: 700; }
   .center { text-align: center; color: #a7adbb; margin-top: 30vh; }
+  .hint { background: rgba(255,214,102,.12); border: 1px solid rgba(255,214,102,.35); border-radius: 10px; padding: 10px 12px; }
 </style>
 </head>
 <body>
@@ -51,16 +52,16 @@ export const PHONE_SCRIPT = `(function () {
       offline: 'غير متصل بالحاسوب. تأكد أن الهاتف والحاسوب على نفس شبكة الواي فاي.', died: 'سقطت! أجب لتكسب مكافأة',
       rested: 'استراحة! سؤال سريع', warmup: 'إحماء: مراجعة قبل اللعب', question: 'سؤال', yes: 'صح', no: 'خطأ', later: 'لاحقاً', send: 'أجب', undo: 'تراجع',
       type: 'اكتب الإجابة', right: 'أحسنت!', wrong: 'ليست صحيحة', answer: 'الإجابة', listen: '🔊 استمع', ok: 'متابعة',
-      order: 'اضغط العناصر بالترتيب الصحيح', match: 'اختر ما يناسب', xp: 'نقطة', lesson: 'درس قصير', break: 'استراحة دراسة', skip: 'إنهاء الاستراحة', timeup: 'انتهى الوقت' },
+      order: 'اضغط العناصر بالترتيب الصحيح', match: 'اختر ما يناسب', xp: 'نقطة', lesson: 'درس قصير', break: 'استراحة دراسة', skip: 'إنهاء الاستراحة', timeup: 'انتهى الوقت', hint: '💡 تلميح' },
     en: { wait: 'Waiting for a question… Play, and it will appear here.', pair: 'On the PC: star icon → "Connect a phone", then scan the code.',
       offline: 'Not connected to the PC. Make sure the phone and PC are on the same Wi-Fi.', died: 'You fell! Answer to earn a reward',
       rested: 'Rest stop! Quick question', warmup: 'Warm-up: a quick review', question: 'Question', yes: 'True', no: 'False', later: 'Later', send: 'Answer', undo: 'Undo',
       type: 'Type the answer', right: 'Well done!', wrong: 'Not quite', answer: 'Answer', listen: '🔊 Listen', ok: 'Continue',
-      order: 'Tap the items in the right order', match: 'Choose its partner', xp: 'XP', lesson: 'A short lesson', break: 'Study break', skip: 'End the break', timeup: "Time's up" }
+      order: 'Tap the items in the right order', match: 'Choose its partner', xp: 'XP', lesson: 'A short lesson', break: 'Study break', skip: 'End the break', timeup: "Time's up", hint: '💡 Hint' }
   };
   var app = document.getElementById('app');
   var lang = (navigator.language || 'ar').indexOf('ar') === 0 ? 'ar' : 'en';
-  var socket = null, state = null, challenge = null, picked = [], xp = 0, audio = null, today = null, studyBreak = null;
+  var socket = null, state = null, challenge = null, picked = [], xp = 0, audio = null, today = null, studyBreak = null, hint = null, typed = "";
 
   function t(key) { return (T[lang] || T.en)[key] || key; }
   function setLang(l) {
@@ -122,7 +123,7 @@ export const PHONE_SCRIPT = `(function () {
   function handle(m) {
     if (m.type === 'state') { xp = m.xp; today = m.today || null; if (!challenge) render(); }
     if (m.type === 'challenge') {
-      challenge = m; picked = []; state = 'question'; setLang(m.language);
+      challenge = m; picked = []; hint = null; typed = ''; state = 'question'; setLang(m.language);
       if (m.timeLimitSeconds) {
         var started = Date.now(), limit = m.timeLimitSeconds, id = m.id;
         var tick = setInterval(function () {
@@ -155,6 +156,9 @@ export const PHONE_SCRIPT = `(function () {
       show([el('p', { class: 'center', text: '💡 ' + m.text + (m.source ? '  · ' + m.source : '') })]);
       setTimeout(function () { if (!challenge) render(); }, 8000);
     }
+    if (m.type === 'hint' && challenge && m.challengeId === challenge.id && state === 'question') {
+      hint = m; render();
+    }
     if (m.type === 'feedback' && challenge && m.challengeId === challenge.id) {
       state = 'feedback'; renderFeedback(m);
       setTimeout(function () { if (state === 'feedback') { challenge = null; render(); } }, 8000);
@@ -177,19 +181,28 @@ export const PHONE_SCRIPT = `(function () {
     var parts = [el('div', { class: 'reason', text: reason })];
     if (challenge.timeLimitSeconds) parts.push(el('div', { id: 'timer', class: 'reason' }));
     parts.push(el('div', { class: 'prompt', text: v.prompt }));
-    if (v.kind === 'multiple-choice') v.choices.forEach(function (c, i) { parts.push(choice(i + 1, c, function () { answer({ kind: 'choice', index: i }); })); });
+    var removed = hint ? hint.removeChoices : [];
+    if (v.kind === 'multiple-choice') v.choices.forEach(function (c, i) {
+      var b = choice(i + 1, c, function () { answer({ kind: 'choice', index: i }); });
+      if (removed.indexOf(i) >= 0) { b.disabled = true; b.style.opacity = '0.3'; b.style.textDecoration = 'line-through'; }
+      parts.push(b);
+    });
     if (v.kind === 'true-false') {
       parts.push(choice(1, t('yes'), function () { answer({ kind: 'boolean', value: true }); }));
       parts.push(choice(2, t('no'), function () { answer({ kind: 'boolean', value: false }); }));
     }
     if (v.kind === 'typed') {
       var input = el('input', { placeholder: t('type'), dir: 'auto', maxlength: '200' });
+      input.value = typed; input.oninput = function () { typed = input.value; };
       parts.push(input, el('div', { class: 'row' }, [el('button', { class: 'primary', text: t('send'), onclick: function () {
         if (input.value.trim()) answer({ kind: 'text', value: input.value.trim() }); } })]));
       setTimeout(function () { input.focus(); }, 50);
     }
     if (v.kind === 'ordering' || v.kind === 'matching') parts = parts.concat(pickParts(v));
+    if (hint && hint.text) parts.push(el('p', { class: 'hint', text: '💡 ' + (hint.title ? hint.title + ': ' : '') + hint.text.replace(/[*_#>]/g, '') }));
     var row = [el('button', { class: 'small', text: t('later'), onclick: function () { send({ type: 'dismiss', challengeId: challenge.id }); challenge = null; render(); } })];
+    var hintsLeft = hint ? hint.remaining : (challenge.hints || 0);
+    if (hintsLeft > 0) row.push(el('button', { class: 'small', text: t('hint') + ' · ' + hintsLeft, onclick: function () { send({ type: 'hint.request', challengeId: challenge.id }); } }));
     if (audio) row.push(el('button', { class: 'small', text: t('listen'), onclick: function () { audio.currentTime = 0; audio.play().catch(function () {}); } }));
     parts.push(el('div', { class: 'row' }, row));
     show(parts);

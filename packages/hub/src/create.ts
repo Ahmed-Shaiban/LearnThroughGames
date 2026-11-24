@@ -34,6 +34,8 @@ export interface CreateHubOptions extends Omit<HubOptions, 'engine'> {
   answerSeconds?: number;
   /** Questions per day (0 = none). */
   dailyGoal?: number;
+  /** Hints per question (0 = none). */
+  hints?: number;
   /** Study breaks (off when everyMinutes is 0). */
   studyBreak?: {
     everyMinutes: number;
@@ -60,6 +62,7 @@ export async function createHub(options: CreateHubOptions) {
     inGameQuestions: options.inGameQuestions ?? true,
     dailyGoal: options.dailyGoal ?? 0,
     answerSeconds: options.answerSeconds ?? 0,
+    hints: options.hints ?? 0,
     ...(options.studyBreak && options.studyBreak.everyMinutes > 0
       ? {
           studyBreak: {

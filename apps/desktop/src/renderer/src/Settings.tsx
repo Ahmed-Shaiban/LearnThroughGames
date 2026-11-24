@@ -22,6 +22,16 @@ const FIELDS: Record<string, { group: string; ar: string; en: string }> = {
     ar: 'الهدف اليومي (عدد الأسئلة، 0 = بلا هدف)',
     en: 'Daily goal (questions, 0 = none)',
   },
+  answerSeconds: {
+    group: 'play',
+    ar: 'ثوانٍ للإجابة (0 = بلا حد)',
+    en: 'Seconds to answer (0 = no limit)',
+  },
+  hints: {
+    group: 'play',
+    ar: 'تلميحات لكل سؤال (0 = بلا تلميحات)',
+    en: 'Hints per question (0 = none)',
+  },
   askOnDeath: { group: 'when', ar: 'بعد الموت', en: 'After a death' },
   askAtBench: { group: 'when', ar: 'عند الاستراحة على المقعد', en: 'At a bench' },
   askOnNewArea: { group: 'when', ar: 'عند دخول منطقة جديدة', en: 'On entering a new area' },

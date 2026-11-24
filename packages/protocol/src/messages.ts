@@ -189,6 +189,11 @@ export const ChallengeMessage = z.object({
   audioUrl: z.string().optional(),
   /** Seconds to answer; screens show a countdown. Running out counts as a wrong answer. */
   timeLimitSeconds: z.number().positive().optional(),
+  /**
+   * How many hints the player may ask for ("hint.request"). Omitted: no hints. A right answer
+   * after a hint earns half the reward.
+   */
+  hints: z.number().int().positive().optional(),
   /** Reward offered for a correct answer, already limited to what the game supports. */
   offer: z.array(
     z.object({ kind: z.enum(['xp', 'effect']), name: z.string(), amount: z.number() }),
@@ -227,6 +232,22 @@ export const FeedbackMessage = z.object({
   timedOut: z.boolean().optional(),
   /** After a wrong answer: the part of the lesson that teaches it (Markdown). */
   learnMore: z.object({ title: z.string(), body: z.string() }).optional(),
+});
+
+/** The player asks for a hint on the question on screen. */
+export const HintRequestMessage = z.object({ type: z.literal('hint.request'), challengeId: Id });
+
+/** A hint. Screens show it on the question card; every screen gets it. */
+export const HintMessage = z.object({
+  type: z.literal('hint'),
+  challengeId: Id,
+  /** Choices to grey out (indexes into view.choices, all hints so far). Keys keep their numbers. */
+  removeChoices: z.array(z.number().int().min(0)),
+  /** A clue (Markdown when it is a lesson part), with a title for lesson parts. */
+  text: z.string().optional(),
+  title: z.string().optional(),
+  /** Hints still available for this question. */
+  remaining: z.number().int().min(0),
 });
 
 /** Sent when the game confirms (or refuses) an in-game reward after feedback was shown. */
@@ -314,6 +335,7 @@ export const GameToHub = z.discriminatedUnion('type', [
   DismissMessage,
   LessonDoneMessage,
   BreakSkipMessage,
+  HintRequestMessage,
 ]);
 export const HubToGame = z.discriminatedUnion('type', [
   Welcome,
@@ -325,12 +347,14 @@ export const HubToGame = z.discriminatedUnion('type', [
   LessonMessage,
   FactMessage,
   StudyBreakMessage,
+  HintMessage,
 ]);
 export const ClientToHub = z.discriminatedUnion('type', [
   AnswerMessage,
   DismissMessage,
   LessonDoneMessage,
   BreakSkipMessage,
+  HintRequestMessage,
 ]);
 export const HubToClient = z.discriminatedUnion('type', [
   Welcome,
@@ -342,6 +366,7 @@ export const HubToClient = z.discriminatedUnion('type', [
   LessonMessage,
   FactMessage,
   StudyBreakMessage,
+  HintMessage,
 ]);
 
 export type GameHello = z.infer<typeof GameHello>;
@@ -368,3 +393,5 @@ export type HubToClient = z.infer<typeof HubToClient>;
 export type LessonMessage = z.infer<typeof LessonMessage>;
 export type FactMessage = z.infer<typeof FactMessage>;
 export type StudyBreakMessage = z.infer<typeof StudyBreakMessage>;
+export type HintMessage = z.infer<typeof HintMessage>;
+export type HintRequestMessage = z.infer<typeof HintRequestMessage>;

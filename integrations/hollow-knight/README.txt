@@ -18,7 +18,8 @@ Install
 3. Start the Game Learning app first (a star icon appears near the clock).
 4. Start Hollow Knight (any screen mode).
 5. Die. A question appears. Answer with keys 1-4, or choose with Up/Down
-   and press Jump. Attack = answer later. (Your own game controls.)
+   and press Jump. Attack = answer later. Dash or H = hint (when hints
+   are on). (Your own game controls.)
 
 Without Lumafly
 ---------------

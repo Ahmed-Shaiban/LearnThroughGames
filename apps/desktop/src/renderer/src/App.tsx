@@ -3,6 +3,7 @@ import type {
   ChallengeMessage,
   FactMessage,
   FeedbackMessage,
+  HintMessage,
   HubToClient,
   LessonMessage,
   RewardMessage,
@@ -32,7 +33,7 @@ const FACT_SECONDS = 8;
 
 type Card =
   | { kind: 'lesson'; lesson: LessonMessage }
-  | { kind: 'challenge'; challenge: ChallengeMessage }
+  | { kind: 'challenge'; challenge: ChallengeMessage; hint?: HintMessage }
   | {
       kind: 'feedback';
       challenge: ChallengeMessage;
@@ -90,6 +91,13 @@ export function App() {
             setStudyBreak(message);
           }
         }
+        if (message.type === 'hint') {
+          setCard((c) =>
+            c?.kind === 'challenge' && c.challenge.id === message.challengeId
+              ? { ...c, hint: message }
+              : c,
+          );
+        }
         if (message.type === 'feedback') {
           setCard((c) =>
             c?.kind === 'challenge' && c.challenge.id === message.challengeId
@@ -133,11 +141,15 @@ export function App() {
           return setCard(undefined);
         }
         if (card?.kind !== 'challenge') return;
+        if (key === HINT_KEY) return askHint(card);
         const { view } = card.challenge;
         if (view.kind === 'true-false') {
           if (key === 1 || key === 2) answer({ kind: 'boolean', value: key === 1 });
         } else if (view.kind === 'multiple-choice') {
-          if (key <= view.choices.length) answer({ kind: 'choice', index: key - 1 });
+          const removed = card.hint?.removeChoices ?? [];
+          if (key <= view.choices.length && !removed.includes(key - 1)) {
+            answer({ kind: 'choice', index: key - 1 });
+          }
         } else {
           pickWithKey.current?.(key);
         }
@@ -228,6 +240,8 @@ export function App() {
       {card?.kind === 'challenge' && (
         <ChallengeCard
           challenge={card.challenge}
+          hint={card.hint}
+          onHint={() => askHint(card)}
           onAnswer={answer}
           pickWithKey={pickWithKey}
           onLater={() => {
@@ -248,6 +262,14 @@ export function App() {
   );
 }
 
+/** The hotkey for "hint" (the main process sends it as key 0, see ANSWER_KEYS). */
+const HINT_KEY = 0;
+
+function askHint(card: { challenge: ChallengeMessage; hint?: HintMessage }) {
+  const left = card.hint ? card.hint.remaining : (card.challenge.hints ?? 0);
+  if (left > 0) bridge.hint(card.challenge.id);
+}
+
 function options(challenge: ChallengeMessage): { label: string; answer: Answer }[] {
   const { view } = challenge;
   if (view.kind === 'multiple-choice') {
@@ -266,6 +288,8 @@ function sameAnswer(a: Answer, b: Answer) {
 
 function ChallengeCard(props: {
   challenge: ChallengeMessage;
+  hint: HintMessage | undefined;
+  onHint: () => void;
   onAnswer: (answer: Answer) => void;
   onLater: () => void;
   pickWithKey: { current: ((key: number) => void) | null };
@@ -299,6 +323,9 @@ function ChallengeCard(props: {
     );
     return () => clearInterval(timer);
   }, [challenge.timeLimitSeconds]);
+
+  const removed = props.hint?.removeChoices ?? [];
+  const hintsLeft = props.hint ? props.hint.remaining : (challenge.hints ?? 0);
 
   const replay = () => {
     if (!audio.current) return;
@@ -352,7 +379,8 @@ function ChallengeCard(props: {
             <button
               type="button"
               key={option.label}
-              className="choice"
+              className={`choice ${removed.includes(i) && challenge.view.kind === 'multiple-choice' ? 'removed' : ''}`}
+              disabled={removed.includes(i) && challenge.view.kind === 'multiple-choice'}
               onClick={() => props.onAnswer(option.answer)}
             >
               <span className="key">{i + 1}</span>
@@ -361,10 +389,26 @@ function ChallengeCard(props: {
           ))}
         </div>
       )}
+      {props.hint?.text && (
+        <div className="hint-box">
+          💡 {props.hint.title && <strong>{props.hint.title}: </strong>}
+          <Markdown text={props.hint.text} />
+        </div>
+      )}
       <div className="footer">
         <span className="offer">
           🎁 {challenge.offer.map((o) => `${o.amount} ${t(lang, o.name)}`).join(' + ')}
         </span>
+        {hintsLeft > 0 && (
+          <button
+            type="button"
+            className="later ask-hint"
+            onClick={props.onHint}
+            title={t(lang, 'hintCost')}
+          >
+            💡 {t(lang, 'hint')} (H) · {hintsLeft}
+          </button>
+        )}
         <button type="button" className="later" onClick={props.onLater}>
           {t(lang, 'later')}
         </button>

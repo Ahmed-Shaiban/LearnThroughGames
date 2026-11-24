@@ -45,9 +45,14 @@ export class QuestionScheduler {
     return fresh ?? soonest?.q ?? (pool[0] as Question);
   }
 
-  record(questionId: string, correct: boolean, now: Date): void {
+  /** `hinted`: right, but only with a hint (rated "hard", so it comes back sooner). */
+  record(questionId: string, correct: boolean, now: Date, hinted = false): void {
     const card = this.#store.getCard(questionId) ?? createEmptyCard(now);
-    const result = this.#fsrs.next(card, now, correct ? Rating.Good : Rating.Again);
+    const result = this.#fsrs.next(
+      card,
+      now,
+      correct ? (hinted ? Rating.Hard : Rating.Good) : Rating.Again,
+    );
     this.#store.setCard(questionId, result.card);
   }
 }

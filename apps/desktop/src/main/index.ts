@@ -562,11 +562,14 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
   ipcMain.on(IPC.skipBreak, (_e, breakId: string) =>
     socket.send(JSON.stringify({ type: 'break.skip', breakId })),
   );
+  ipcMain.on(IPC.hint, (_e, challengeId: string) =>
+    socket.send(JSON.stringify({ type: 'hint.request', challengeId })),
+  );
   return socket;
 }
 
-// Up to 6: ordering questions can have six items.
-const ANSWER_KEYS = ['1', '2', '3', '4', '5', '6'];
+// Up to 6: ordering questions can have six items. H asks for a hint (sent as key 0).
+const ANSWER_KEYS = ['1', '2', '3', '4', '5', '6', 'H'];
 let typing = false;
 
 /**
@@ -604,7 +607,9 @@ function setInteractive(overlay: BrowserWindow, interactive: boolean) {
   for (const key of ANSWER_KEYS) {
     if (interactive && !typing && !globalShortcut.isRegistered(key)) {
       // Number keys answer while a card is shown, so the player never has to leave the controller/keyboard.
-      globalShortcut.register(key, () => overlay.webContents.send(IPC.hotkey, Number(key)));
+      globalShortcut.register(key, () =>
+        overlay.webContents.send(IPC.hotkey, key === 'H' ? 0 : Number(key)),
+      );
     } else if (!interactive && globalShortcut.isRegistered(key)) {
       globalShortcut.unregister(key);
     }
@@ -633,6 +638,7 @@ app.whenReady().then(async () => {
     inGameQuestions: settings.questionScreen === 'game',
     dailyGoal: settings.dailyGoal,
     answerSeconds: settings.answerSeconds,
+    hints: settings.hints,
     studyBreak: {
       everyMinutes: settings.studyBreakEveryMinutes,
       unlock: settings.studyBreakUnlock,

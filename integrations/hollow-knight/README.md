@@ -15,6 +15,7 @@ When the Knight dies, the game pauses and a question card appears in the middle 
 | Choose                     | Up / Down, or keys **1–4** (answers at once) | D-pad / stick  |
 | Answer                     | Jump (**Z**)                                 | Jump (**A**)   |
 | Later (skip this question) | Attack (**X**)                               | Attack (**X**) |
+| Hint (when hints are on)   | Dash (**C**) or **H**                        | Dash (**RT**)  |
 
 These are your own Hollow Knight bindings. After answering, the result shows for a few seconds (press Jump to close it sooner), then the game continues. The question is read aloud by the app when the pack has audio.
 

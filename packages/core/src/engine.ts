@@ -10,6 +10,7 @@ import type {
   StateMessage,
 } from '@game-learning/protocol';
 import { correctAnswer, isCorrect, toView } from './grading.ts';
+import { type HintStep, hintSteps } from './hints.ts';
 import type { Mechanic, MechanicContext } from './mechanics.ts';
 import { type AnswerStats, addAnswer, addDay, type DayStats, dayKey } from './report.ts';
 import { type CardStore, QuestionScheduler } from './scheduler.ts';
@@ -74,6 +75,8 @@ export interface EngineOptions {
   dailyGoal?: number;
   /** Study breaks: play pauses every `everyMs` of play until the unlock is reached. */
   studyBreak?: StudyBreakOptions;
+  /** Hints the player may ask for per question (0 = none). A hinted right answer earns half. */
+  hints?: number;
   /** The pack's facts, for facts shown while loading. */
   facts?: { id: string; statement: string; lessonId: string }[];
 }
@@ -104,6 +107,9 @@ interface ActiveChallenge {
   question: Question;
   integrationId: string | undefined;
   askedAt: number;
+  /** Hints this question can still give, and the ones already given. */
+  hints: HintStep[];
+  hintsUsed: number;
 }
 
 export class Engine {
@@ -426,6 +432,31 @@ export class Engine {
     }
   }
 
+  /** The player asks for a hint on the question on screen. */
+  handleHintRequest(challengeId: string): Outbound[] {
+    const active = this.#active;
+    if (!active || active.message.id !== challengeId) return [];
+    const allowed = active.message.hints ?? 0;
+    const step = active.hints[active.hintsUsed];
+    if (!step || active.hintsUsed >= allowed) return [];
+    active.hintsUsed++;
+    const given = active.hints.slice(0, active.hintsUsed);
+    const removeChoices = given.flatMap((h) => ('removeChoice' in h ? [h.removeChoice] : []));
+    return [
+      {
+        to: 'clients',
+        message: {
+          type: 'hint',
+          challengeId,
+          removeChoices,
+          ...('text' in step ? { text: step.text } : {}),
+          ...('text' in step && step.title ? { title: step.title } : {}),
+          remaining: Math.min(allowed, active.hints.length) - active.hintsUsed,
+        },
+      },
+    ];
+  }
+
   handleAnswer(message: AnswerMessage): Outbound[] {
     const active = this.#active;
     if (!active || active.message.id !== message.challengeId) return [];
@@ -446,7 +477,9 @@ export class Engine {
     this.#active = undefined;
     const { question } = active;
     const now = this.#clock();
-    this.#scheduler.record(question.id, correct, now);
+    const hinted = active.hintsUsed > 0;
+    // Right with a hint: the scheduler hears "hard" (sooner review) and the reward is halved.
+    this.#scheduler.record(question.id, correct, now, hinted);
     const store = this.#options.store;
     store.recordAnswer?.(question.id, correct, now);
     store.setStreak(correct ? store.streak + 1 : 0);
@@ -454,7 +487,10 @@ export class Engine {
     const out: Outbound[] = [];
     const rewards: { kind: 'xp' | 'effect'; name: string; amount: number }[] = [];
     if (correct) {
-      for (const offer of active.message.offer) {
+      const offers = active.message.offer.map((o) =>
+        hinted ? { ...o, amount: Math.max(1, Math.round(o.amount / 2)) } : o,
+      );
+      for (const offer of offers) {
         if (offer.kind === 'xp') {
           store.addXp(offer.amount);
           rewards.push(offer);
@@ -554,6 +590,16 @@ export class Engine {
     this.#lastQuestionId = question.id;
     const game = integrationId ? this.#games.get(integrationId) : undefined;
     const { rewards } = this.#options;
+    const hints =
+      (this.#options.hints ?? 0) > 0
+        ? hintSteps(
+            question,
+            this.#options.lessons ?? [],
+            this.#options.pack.language,
+            this.#options.random,
+          )
+        : [];
+    const hintCount = Math.min(this.#options.hints ?? 0, hints.length);
     const message: ChallengeMessage = {
       type: 'challenge',
       id: this.#newId(),
@@ -564,6 +610,7 @@ export class Engine {
       ...((this.#options.answerSeconds ?? 0) > 0
         ? { timeLimitSeconds: this.#options.answerSeconds }
         : {}),
+      ...(hintCount > 0 ? { hints: hintCount } : {}),
       offer: [
         { kind: 'xp', name: 'xp', amount: rewards.xpForCorrect },
         ...rewards.effects
@@ -575,7 +622,14 @@ export class Engine {
           })),
       ],
     };
-    this.#active = { message, question, integrationId, askedAt: now.getTime() };
+    this.#active = {
+      message,
+      question,
+      integrationId,
+      askedAt: now.getTime(),
+      hints,
+      hintsUsed: 0,
+    };
     return [{ to: 'clients', message }];
   }
 }

@@ -10,7 +10,7 @@ namespace GameLearning.HollowKnight;
 /// Draws the hub's questions inside Hollow Knight, so they work in full screen and with a
 /// controller. The game is paused while a question is open.
 ///
-/// Controls: Up/Down choose, Jump answers, Attack = "later"; keys 1-4 answer directly.
+/// Controls: Up/Down choose, Jump answers, Attack = "later"; keys 1-4 answer directly; Dash or H = hint.
 /// These are the player's own Hollow Knight bindings, keyboard or controller.
 /// </summary>
 internal sealed class QuestionCard : MonoBehaviour
@@ -41,6 +41,13 @@ internal sealed class QuestionCard : MonoBehaviour
     private float _openedAt;
     /// <summary>Seconds to answer (0 = no limit); the hub decides when time is up.</summary>
     private float _timeLimit;
+
+    // Hints: how many are left, wrong choices greyed out, and the latest clue.
+    private int _hintsLeft;
+    private bool _hintAsked;
+    private readonly HashSet<int> _removed = new();
+    private string _clue = "";
+    private readonly List<string> _clueLines = new();
 
     private bool _showingFeedback;
     private bool _correct;
@@ -129,6 +136,9 @@ internal sealed class QuestionCard : MonoBehaviour
             case "break":
                 UpdateBreak(message);
                 break;
+            case "hint" when (string?)message["challengeId"] == _challengeId:
+                ShowHint(message);
+                break;
             case "fact":
                 var source = (string?)message["source"];
                 _factText = ((string?)message["text"] ?? "") + (string.IsNullOrEmpty(source) ? "" : "  · " + source);
@@ -164,8 +174,44 @@ internal sealed class QuestionCard : MonoBehaviour
         _showingFeedback = false;
         _openedAt = Time.realtimeSinceStartup;
         _timeLimit = (float?)message["timeLimitSeconds"] ?? 0f;
+        _hintsLeft = (int?)message["hints"] ?? 0;
+        _hintAsked = false;
+        _removed.Clear();
+        _clue = "";
         _layoutFor = -1;
         Pause();
+    }
+
+    private void ShowHint(JObject message)
+    {
+        _hintAsked = false;
+        _hintsLeft = (int?)message["remaining"] ?? 0;
+        _removed.Clear();
+        if (!_sequence && !_trueFalse)
+        {
+            foreach (var index in (message["removeChoices"] as JArray) ?? new JArray()) _removed.Add((int)index);
+        }
+        var text = (string?)message["text"];
+        if (!string.IsNullOrEmpty(text))
+        {
+            var title = (string?)message["title"];
+            var plain = System.Text.RegularExpressions.Regex.Replace(text, @"[*_#>]", "");
+            _clue = (string.IsNullOrEmpty(title) ? "" : title + ": ") + plain;
+        }
+        if (_removed.Contains(_selected)) _selected = Step(_selected, 1);
+        _layoutFor = -1;
+    }
+
+    /// <summary>The next choice up or down that is not greyed out by a hint.</summary>
+    private int Step(int from, int direction)
+    {
+        var index = from;
+        for (var n = 0; n < _choices.Count; n++)
+        {
+            index = (index + direction + _choices.Count) % _choices.Count;
+            if (!_removed.Contains(index)) return index;
+        }
+        return from;
     }
 
     private void UpdateBreak(JObject message)
@@ -243,14 +289,20 @@ internal sealed class QuestionCard : MonoBehaviour
         if (_choices.Count == 0) return;
         for (var i = 0; i < _choices.Count && i < 6; i++)
         {
-            if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i))
+            if ((Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) && !_removed.Contains(i))
             {
                 Answer(i);
                 return;
             }
         }
-        if (Pressed(a => a.up)) _selected = (_selected + _choices.Count - 1) % _choices.Count;
-        if (Pressed(a => a.down)) _selected = (_selected + 1) % _choices.Count;
+        if (_hintsLeft > 0 && !_hintAsked && _challengeId != null && (Pressed(a => a.dash) || Input.GetKeyDown(KeyCode.H)))
+        {
+            _hintAsked = true; // one request at a time; the hub's reply says how many are left
+            _hub!.SendHintRequest(_challengeId);
+            return;
+        }
+        if (Pressed(a => a.up)) _selected = Step(_selected, -1);
+        if (Pressed(a => a.down)) _selected = Step(_selected, 1);
         if (Pressed(a => a.jump)) Answer(_selected);
         else if (Pressed(a => a.attack) && _challengeId != null)
         {
@@ -367,7 +419,8 @@ internal sealed class QuestionCard : MonoBehaviour
         var lines = _showingFeedback
             ? _feedbackLines.Count + 1
             : _promptLines.Count + 0.5f + _progressLines.Count + (_progressLines.Count > 0 ? 0.4f : 0f)
-              + _choiceLines.Sum(c => c.Count) + _choiceLines.Count * 0.35f + 0.4f + _hintLines.Count + (_timeLimit > 0 ? 1f : 0f);
+              + _choiceLines.Sum(c => c.Count) + _choiceLines.Count * 0.35f + 0.4f + _hintLines.Count + (_timeLimit > 0 ? 1f : 0f)
+              + _clueLines.Count + (_clueLines.Count > 0 ? 0.4f : 0f);
         var height = lines * lineHeight + 2 * pad;
         var x = (Screen.width - width) / 2f;
         var y = (Screen.height - height) / 2f;
@@ -413,13 +466,25 @@ internal sealed class QuestionCard : MonoBehaviour
             {
                 GUI.DrawTexture(new Rect(x + pad * 0.5f, cy - lineHeight * 0.1f, width - pad, blockHeight + lineHeight * 0.2f), _highlight);
             }
-            _text.normal.textColor = i == _selected ? Color.white : new Color(0.82f, 0.85f, 0.9f);
+            _text.normal.textColor = _removed.Contains(i) ? new Color(0.4f, 0.42f, 0.47f)
+                : i == _selected ? Color.white : new Color(0.82f, 0.85f, 0.9f);
             foreach (var line in _choiceLines[i])
             {
                 GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
                 cy += lineHeight;
             }
             cy += lineHeight * 0.35f;
+        }
+
+        if (_clueLines.Count > 0)
+        {
+            _text.normal.textColor = new Color(1f, 0.84f, 0.4f);
+            foreach (var line in _clueLines)
+            {
+                GUI.Label(new Rect(x + pad, cy, inner, lineHeight), line, _text);
+                cy += lineHeight;
+            }
+            cy += lineHeight * 0.4f;
         }
 
         _text.normal.textColor = new Color(0.65f, 0.68f, 0.75f);
@@ -489,6 +554,7 @@ internal sealed class QuestionCard : MonoBehaviour
         _feedbackLines.Clear();
         _progressLines.Clear();
         _hintLines.Clear();
+        _clueLines.Clear();
         if (_showingFeedback)
         {
             _feedbackLines.AddRange(ArabicText.Lines(_feedbackText, inner, Measure));
@@ -509,7 +575,10 @@ internal sealed class QuestionCard : MonoBehaviour
             var order = string.Join("   ", _picked.Select((item, i) => $"{i + 1}. {item}").ToArray());
             _progressLines.AddRange(ArabicText.Lines(order, inner, Measure));
         }
-        _hintLines.AddRange(ArabicText.Lines(Word(_sequence ? "hintPick" : "hint"), inner, Measure));
+        if (_clue.Length > 0) _clueLines.AddRange(ArabicText.Lines(_clue, inner, Measure));
+        var help = Word(_sequence ? "hintPick" : "hint")
+            + (_hintsLeft > 0 ? " " + Word("hintKey").Replace("{n}", _hintsLeft.ToString()) : "");
+        _hintLines.AddRange(ArabicText.Lines(help, inner, Measure));
         for (var i = 0; i < _choices.Count; i++)
         {
             // "1. choice" in reading order; the number is the key that answers it.
@@ -550,6 +619,7 @@ internal sealed class QuestionCard : MonoBehaviour
         ["answerIs"] = ("الإجابة:", "The answer:"),
         ["hint"] = ("اختر بالأسهم أو بالأرقام 1-4، ثم اقفز للإجابة. الضرب: لاحقًا.", "Choose with Up/Down or 1-4, then Jump to answer. Attack: later."),
         ["waiting"] = ("…", "…"),
+        ["hintKey"] = ("الاندفاع أو H: تلميح ({n}).", "Dash or H: hint ({n})."),
         ["breakTitle"] = ("استراحة دراسة:", "Study break:"),
         ["timeUp"] = ("انتهى الوقت.", "Time's up."),
         ["break.right-answers"] = ("أجب {done}/{needed} إجابات صحيحة لتعود للعب.", "get {done}/{needed} right answers to play again."),
