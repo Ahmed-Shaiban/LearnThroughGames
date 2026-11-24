@@ -44,8 +44,8 @@ Other games (later) ─────┘   (WebSocket)          └── Other sc
 ## Install (players)
 
 1. Download `GameLearning-Setup-<version>.exe` from [Releases](https://github.com/Mohammed-Hashim18/LearnThroughGames/releases) and run it. Windows may warn that the app is from an unknown publisher (it is not code-signed yet): choose **More info → Run anyway**.
-2. Start **Game Learning**. A ⭐ icon appears in the tray (bottom right). It starts with a small example pack.
-3. To study your own material, right-click the tray icon → **Choose content pack…** and pick the pack folder (the one with `pack.json`).
+2. Start **Game Learning**. Its main window opens: game status, XP, player, template, and buttons for settings, progress, phone and the content pack. A ⭐ icon also appears in the tray (bottom right): left-click it to open the window again, right-click for a quick menu. Closing the window keeps the app running next to your game (turn off **Open the main window when the app starts** in settings if you prefer it to wait quietly). It starts with a small example pack.
+3. To study your own material, click **Choose content pack** in the main window and pick the pack folder (the one with `pack.json`).
 4. For Hollow Knight, also download `GameLearning-HollowKnight-<version>.zip` and follow [the mod guide](integrations/hollow-knight/README.md). Since 0.2.0 the questions appear inside the game, so full screen and controllers work.
 
 Tray menu: choose pack, open settings, open the log (useful when something goes wrong), hide/show XP, quit.

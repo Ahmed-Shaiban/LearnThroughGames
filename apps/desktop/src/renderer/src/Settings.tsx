@@ -22,6 +22,11 @@ const FIELDS: Record<string, { group: string; ar: string; en: string }> = {
     ar: 'الهدف اليومي (عدد الأسئلة، 0 = بلا هدف)',
     en: 'Daily goal (questions, 0 = none)',
   },
+  showWindowOnStart: {
+    group: 'play',
+    ar: 'فتح نافذة البرنامج عند التشغيل',
+    en: 'Open the main window when the app starts',
+  },
   answerSeconds: {
     group: 'play',
     ar: 'ثوانٍ للإجابة (0 = بلا حد)',

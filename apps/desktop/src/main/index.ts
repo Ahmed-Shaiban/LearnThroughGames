@@ -41,7 +41,12 @@ import {
   weeklyHtml,
   weeklySummary,
 } from '@game-learning/hub';
-import { type Answer, HubToClient, PROTOCOL_VERSION } from '@game-learning/protocol';
+import {
+  type Answer,
+  HubToClient,
+  PROTOCOL_VERSION,
+  type StateMessage,
+} from '@game-learning/protocol';
 import { configDir, DEFAULT_PORT } from '@game-learning/protocol/discovery';
 import {
   app,
@@ -58,6 +63,7 @@ import {
 import QRCode from 'qrcode';
 import WebSocket from 'ws';
 import { IPC } from '../shared/bridge.ts';
+import { HOME_IPC, type HomeAction, type HomeStatus } from '../shared/home-bridge.ts';
 import { SETTINGS_IPC } from '../shared/settings-bridge.ts';
 
 /** Log file for play-tests: %APPDATA%/game-learning/logs/app.log (restarted when over 1 MB). */
@@ -88,6 +94,8 @@ const bundledPack = app.isPackaged
   : resolve(app.getAppPath(), '../../content/examples/solar-system');
 
 if (!app.requestSingleInstanceLock()) app.quit();
+// Opening the app again (Start menu, desktop icon) shows the main window of the running one.
+app.on('second-instance', () => openHome());
 
 /**
  * Which content pack to study: --pack=<dir>, then GL_PACK, then settings.json, then a default
@@ -222,6 +230,111 @@ async function showReport(running: Awaited<ReturnType<typeof createHub>>) {
   reportWindow.focus();
 }
 
+// ─── Main window ────────────────────────────────────────────────────────────────
+// The app runs next to the game (tray icon + overlay); this window is its front door:
+// status, player, template, and every action. Closing it keeps the app running.
+
+let homeWindow: BrowserWindow | undefined;
+let latestState: StateMessage | undefined;
+let homeInfo:
+  | { language: string; pack: { title: string; questions: number }; preset: string }
+  | undefined;
+
+function homeStatus(): HomeStatus {
+  const profiles = readProfiles();
+  const language = homeInfo?.language ?? 'en';
+  return {
+    version: app.getVersion(),
+    language,
+    players: profiles.profiles,
+    activePlayer: profiles.active,
+    pack: homeInfo?.pack ?? { title: '', questions: 0 },
+    game: latestState?.games[0]?.gameName ?? null,
+    xp: latestState?.xp ?? 0,
+    streak: latestState?.streak ?? 0,
+    ...(latestState?.today ? { today: latestState.today } : {}),
+    locked: hasPin(),
+    templates: templateList(language),
+    preset: homeInfo?.preset ?? 'gentle',
+    phones: phones?.pairedPhones ?? 0,
+  };
+}
+
+function pushHome() {
+  if (homeWindow && !homeWindow.isDestroyed()) {
+    homeWindow.webContents.send(HOME_IPC.changed, homeStatus());
+  }
+}
+
+function openHome() {
+  if (!app.isReady() || !homeInfo) return;
+  if (homeWindow && !homeWindow.isDestroyed()) {
+    if (homeWindow.isMinimized()) homeWindow.restore();
+    homeWindow.show();
+    homeWindow.focus();
+    return;
+  }
+  homeWindow = new BrowserWindow({
+    width: 720,
+    height: 840,
+    show: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#14161c',
+    title: 'Game Learning',
+    icon: join(resourcesDir, 'tray.png'),
+    webPreferences: {
+      preload: join(import.meta.dirname, '../preload/home.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+    },
+  });
+  // Always come up restored and in front (Windows may start it minimized or behind).
+  homeWindow.once('ready-to-show', () => {
+    if (homeWindow?.isMinimized()) homeWindow.restore();
+    homeWindow?.show();
+    homeWindow?.focus();
+  });
+  if (process.env.ELECTRON_RENDERER_URL) {
+    void homeWindow.loadURL(`${process.env.ELECTRON_RENDERER_URL}/home.html`);
+  } else {
+    void homeWindow.loadFile(join(import.meta.dirname, '../renderer/home.html'));
+  }
+}
+
+function registerHomeHandlers() {
+  ipcMain.handle(HOME_IPC.status, () => homeStatus());
+  ipcMain.handle(HOME_IPC.act, (_e, action: HomeAction, value?: string) => {
+    const language = homeInfo?.language ?? 'en';
+    const lockedOut = hasPin() && ['player', 'template', 'choosePack', 'phone'].includes(action);
+    if (lockedOut) return;
+    switch (action) {
+      case 'settings':
+        return openSettings(language);
+      case 'progress':
+        return openReport();
+      case 'weekly':
+        return openWeekly();
+      case 'phone':
+        return void connectPhone(language);
+      case 'choosePack':
+        return void choosePack();
+      case 'openLog':
+        return void shell.openPath(logFile);
+      case 'quit':
+        return app.quit();
+      case 'player':
+        if (value && value !== readProfiles().active) {
+          setActiveProfile(value);
+          restart(`player switched to ${value}`);
+        }
+        return;
+      case 'template':
+        if (value && value !== homeInfo?.preset) choosePreset(value);
+        return;
+    }
+  });
+}
+
 let gameMenuRestart: NodeJS.Timeout | undefined;
 
 /**
@@ -247,14 +360,16 @@ const gameSettingsMenu: SettingsMenu = {
     }
     log(`setting ${key} = ${JSON.stringify(value)} from the game menu`);
     clearTimeout(gameMenuRestart);
-    gameMenuRestart = setTimeout(() => restart('settings changed in the game'), 4000);
+    gameMenuRestart = setTimeout(() => restart('settings changed in the game', true), 4000);
     return true;
   },
 };
 
-function restart(reason: string) {
+/** Restarts the app; `quiet`: come back without opening the main window (e.g. mid-game). */
+function restart(reason: string, quiet = false) {
   log(`${reason}; restarting`);
-  app.relaunch();
+  const args = process.argv.slice(1).filter((a) => a !== '--background');
+  app.relaunch({ args: quiet ? [...args, '--background'] : args });
   app.exit(0);
 }
 
@@ -466,11 +581,14 @@ function createTray(packTitle: string, preset: string, language: string) {
   const profiles = readProfiles();
   const player = activeProfile().name;
   tray.setToolTip(`Game Learning: ${packTitle} (${player})`);
+  tray.on('click', () => openHome());
+  tray.on('double-click', () => openHome());
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: `Game Learning ${app.getVersion()}`, enabled: false },
       { label: `Studying: ${packTitle}`, enabled: false },
       { type: 'separator' },
+      { label: 'Open Game Learning', click: () => openHome() },
       { label: 'My progress…', click: () => openReport() },
       { label: 'Weekly summary…', click: () => openWeekly() },
       { label: locked ? 'Settings… 🔒' : 'Settings…', click: () => openSettings(language) },
@@ -580,7 +698,12 @@ function connectClient(port: number, token: string, overlay: BrowserWindow) {
   );
   socket.on('message', (raw) => {
     const message = HubToClient.safeParse(JSON.parse(String(raw)));
-    if (message.success) overlay.webContents.send(IPC.message, message.data);
+    if (!message.success) return;
+    overlay.webContents.send(IPC.message, message.data);
+    if (message.data.type === 'state') {
+      latestState = message.data;
+      pushHome();
+    }
   });
   ipcMain.on(IPC.answer, (_e, challengeId: string, answer: Answer) =>
     socket.send(JSON.stringify({ type: 'answer', challengeId, answer })),
@@ -721,6 +844,13 @@ app.whenReady().then(async () => {
     await phones.start().catch((error) => log(`phones: could not start (${String(error)})`));
   }
   createTray(running.manifest.title, settings.preset, running.manifest.language);
+  homeInfo = {
+    language: running.manifest.language,
+    pack: { title: running.manifest.title, questions: running.questions },
+    preset: settings.preset,
+  };
+  registerHomeHandlers();
+  if (settings.showWindowOnStart && !process.argv.includes('--background')) openHome();
 
   const overlay = createOverlay();
   overlay.webContents.once('did-finish-load', () => {

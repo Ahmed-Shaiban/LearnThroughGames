@@ -17,6 +17,7 @@ export default defineConfig({
         input: {
           index: resolve(import.meta.dirname, 'src/preload/index.ts'),
           settings: resolve(import.meta.dirname, 'src/preload/settings.ts'),
+          home: resolve(import.meta.dirname, 'src/preload/home.ts'),
         },
         output: { format: 'cjs' },
       },
@@ -30,6 +31,7 @@ export default defineConfig({
         input: {
           index: resolve(import.meta.dirname, 'src/renderer/index.html'),
           settings: resolve(import.meta.dirname, 'src/renderer/settings.html'),
+          home: resolve(import.meta.dirname, 'src/renderer/home.html'),
         },
       },
     },

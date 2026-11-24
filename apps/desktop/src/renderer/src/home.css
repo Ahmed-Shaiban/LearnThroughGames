@@ -1,0 +1,61 @@
+.home h1 small {
+  font-size: 13px;
+  color: #7d8494;
+  font-weight: normal;
+}
+.home .status {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #2a2330;
+  border: 1px solid #4a3a52;
+  margin-bottom: 14px;
+}
+.home .status.ok {
+  background: #1d2b24;
+  border-color: #2f5a44;
+}
+.home .stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.home .stats div {
+  background: #1f232c;
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-width: 110px;
+  color: #a7adbb;
+  font-size: 14px;
+}
+.home .stats b {
+  display: block;
+  font-size: 22px;
+  color: #eef0f4;
+}
+.home select {
+  min-width: 240px;
+}
+.home .actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.home .actions button {
+  padding: 12px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.home .actions button.primary {
+  background: #2c4a86;
+  border-color: #3d62ad;
+}
+.home .actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.home .quit {
+  margin-top: 6px;
+  cursor: pointer;
+}

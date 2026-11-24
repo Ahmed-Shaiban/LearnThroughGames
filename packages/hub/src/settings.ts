@@ -78,6 +78,8 @@ export const Settings = z.object({
   npcFacts: z.enum(['off', 'sometimes', 'often']).default('sometimes'),
   /** Show a fact from your material while the game loads (games that support it). */
   factsOnLoading: z.boolean().default(true),
+  /** Open the main window when the app starts (off: it waits next to the clock). */
+  showWindowOnStart: z.boolean().default(true),
 });
 export type Settings = z.infer<typeof Settings>;
 
