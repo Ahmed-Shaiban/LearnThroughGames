@@ -118,3 +118,36 @@ test('accessibility settings apply: text size and the readable font', async () =
   );
   expect(zoom).toBe(1.5);
 });
+
+test('the companion drops in when a save loads and changes into the game costume', async () => {
+  const overlay = await windowTitled('Game Learning overlay');
+  const discovery = JSON.parse(readFileSync(join(home, 'hub.json'), 'utf8')) as {
+    port: number;
+    token: string;
+  };
+  const game = new WebSocket(`ws://127.0.0.1:${discovery.port}/`);
+  await new Promise((r) => game.once('open', r));
+  game.send(
+    JSON.stringify({
+      type: 'hello',
+      protocol: '1',
+      role: 'game',
+      token: discovery.token,
+      integration: { id: 'hollow-knight', name: 'Hollow Knight mod', version: '0' },
+      game: { id: 'hollow-knight', name: 'Hollow Knight' },
+      capabilities: { events: ['play.started', 'play.stopped'], effects: [] },
+    }),
+  );
+  // At the title screen: no companion yet.
+  await overlay.waitForTimeout(500);
+  await expect(overlay.locator('.companion')).toHaveCount(0);
+  game.send(
+    JSON.stringify({ type: 'event', id: 'p1', name: 'play.started', at: new Date().toISOString() }),
+  );
+  await expect(overlay.locator('.companion')).toBeVisible();
+  await expect(overlay.locator('.companion[data-costume="hollow-knight"]')).toBeVisible({
+    timeout: 6_000,
+  });
+  await expect(overlay.locator('.companion-bubble')).toBeVisible();
+  game.close();
+});

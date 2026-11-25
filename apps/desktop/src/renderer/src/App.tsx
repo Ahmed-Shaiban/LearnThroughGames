@@ -23,9 +23,11 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DisplaySettings, OverlayBridge, XpBadgeMode } from '../../shared/bridge.ts';
+import { Companion } from './Companion.tsx';
 import { isRtl, reasonText, t } from './i18n.ts';
 import { Markdown } from './Markdown.tsx';
 import { playSound } from './sounds.ts';
+import { useCompanion } from './useCompanion.ts';
 
 declare global {
   interface Window {
@@ -39,6 +41,8 @@ declare global {
 }
 
 const bridge = window.gameLearning;
+/** A stable function (props through contextBridge may be new objects on every access). */
+const onHubMessage = (listener: (message: HubToClient) => void) => bridge.onMessage(listener);
 const FEEDBACK_SECONDS = 8;
 /** More time to read when a lesson snippet is shown. */
 const LEARN_MORE_SECONDS = 25;
@@ -69,11 +73,16 @@ export function App() {
     reduceMotion: false,
     feedbackSeconds: FEEDBACK_SECONDS,
     soundVolume: 0,
+    companion: false,
   });
   useEffect(() => bridge.onDisplay(setDisplay), []);
   // The message listener is set up once; it reads the current volume through a ref.
   const soundVolume = useRef(0);
   soundVolume.current = display.soundVolume;
+  const buddy = useCompanion(onHubMessage, {
+    enabled: display.companion,
+    reduceMotion: display.reduceMotion,
+  });
 
   // When the game draws questions itself (e.g. the Hollow Knight mod), the overlay stays out of
   // the way and only reads the question aloud: the game cannot play the pack's audio.
@@ -254,6 +263,15 @@ export function App() {
             )}
           </div>
         </div>
+      )}
+      {buddy.visible && (
+        <Companion
+          mood={buddy.mood}
+          costume={buddy.costume}
+          entrance={buddy.entrance}
+          line={buddy.line}
+          rtl={isRtl(buddy.language)}
+        />
       )}
       {fact && !card && (
         <div className="fact enter">

@@ -168,6 +168,7 @@ export class Engine {
         gameName: g.hello.game.name,
         effects: [...g.effects],
         showsChallenges: this.showsChallenges(g.hello),
+        playing: g.playing,
       })),
       xp: this.#options.store.xp,
       streak: this.#options.store.streak,
@@ -211,9 +212,12 @@ export class Engine {
     if (this.#seenEvents.length > 200) this.#seenEvents.shift();
 
     const game = this.#games.get(integrationId);
-    if (game && event.name === 'play.started') game.playing = true;
-    if (game && event.name === 'play.stopped') game.playing = false;
     const out: Outbound[] = [];
+    if (game && (event.name === 'play.started' || event.name === 'play.stopped')) {
+      game.playing = event.name === 'play.started';
+      // Screens learn it at once (the companion greets the player when a save loads).
+      out.push({ to: 'clients', message: this.state() });
+    }
     const now = this.#clock();
     this.#dropStale(now);
     for (const mechanic of this.#options.mechanics) {

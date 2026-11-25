@@ -135,7 +135,10 @@ describe('WarmUp', () => {
     };
     t.engine.gameConnected(reports);
     expect(t.challenges(t.engine.tick())).toHaveLength(0); // at the menu
-    t.engine.handleGameEvent('sim', event('play.started'));
+    expect(t.engine.state().games[0]?.playing).toBe(false);
+    const out = t.engine.handleGameEvent('sim', event('play.started'));
+    // Screens hear about it at once (the companion greets the player).
+    expect(out.some((o) => o.message.type === 'state' && o.message.games[0]?.playing)).toBe(true);
     expect(t.challenges(t.engine.tick())).toHaveLength(1);
   });
 });

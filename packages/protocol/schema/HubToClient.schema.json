@@ -64,6 +64,9 @@
               },
               "showsChallenges": {
                 "type": "boolean"
+              },
+              "playing": {
+                "type": "boolean"
               }
             },
             "required": ["integrationId", "gameName", "effects"],

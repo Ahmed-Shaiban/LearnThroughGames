@@ -24,6 +24,8 @@ export interface DisplaySettings {
   highContrast: boolean;
   reduceMotion: boolean;
   feedbackSeconds: number;
+  /** Show the companion character. */
+  companion: boolean;
   /** Feedback sounds volume (0 = off). */
   soundVolume: number;
 }

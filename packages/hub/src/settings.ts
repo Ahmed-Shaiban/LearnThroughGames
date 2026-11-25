@@ -44,6 +44,8 @@ export const Settings = z.object({
    * screen) or "never". Ctrl+Shift+H hides or shows it at any time.
    */
   xpBadge: z.enum(['always', 'with-questions', 'never']).default('always'),
+  /** The companion character: it presents questions and cheers you on (docs/COMPANION.md). */
+  companion: z.boolean().default(true),
   /** Short sounds for right and wrong answers and rewards. */
   sounds: z.boolean().default(true),
   /** Volume of those sounds, 0 to 1. */

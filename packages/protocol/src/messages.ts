@@ -349,6 +349,8 @@ export const StateMessage = z.object({
       effects: z.array(z.string()),
       /** The game shows questions in its own UI, so other screens can stay out of the way. */
       showsChallenges: z.boolean().optional(),
+      /** In actual play (a save is loaded), not at a menu. Screens may greet the player then. */
+      playing: z.boolean().optional(),
     }),
   ),
   xp: z.number(),

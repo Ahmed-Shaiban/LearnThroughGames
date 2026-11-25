@@ -5,6 +5,7 @@ import '@fontsource/noto-sans-arabic/arabic-700.css';
 import '@fontsource/atkinson-hyperlegible/latin-400.css';
 import '@fontsource/atkinson-hyperlegible/latin-700.css';
 import { StrictMode } from 'react';
+import './companion.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import './overlay.css';

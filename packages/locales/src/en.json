@@ -131,7 +131,8 @@
       "autoUpdate": "Download updates automatically (they install when the app closes)",
       "readableFont": "Easy-to-read font (Latin letters)",
       "sounds": "Sounds for right and wrong answers",
-      "soundVolume": "Sound volume (0 to 1)"
+      "soundVolume": "Sound volume (0 to 1)",
+      "companion": "Show the companion"
     },
     "groups": {
       "play": "How to play",
@@ -233,5 +234,27 @@
       "firewall": "If Windows asks about the firewall, allow private networks only.",
       "noWifi": "This PC is not on a home network. Connect to Wi-Fi and try again."
     }
+  },
+  "companion": {
+    "greet": [
+      "Let's play and learn together!",
+      "I'm right here with you. Let's go!",
+      "Welcome back! I'm ready."
+    ],
+    "correct": ["Great job!", "Correct! You're so smart!", "Yes! That's it!", "You knew it!"],
+    "wrong": [
+      "That's okay, we'll learn it together.",
+      "Close! Let's remember it for next time.",
+      "Every mistake teaches us something."
+    ],
+    "timeUp": [
+      "Time's up! A bit faster next time.",
+      "Oops, time ran out. You'll get it next time!"
+    ],
+    "streak": "{n} right in a row! You're a star!",
+    "reward": "Here you go: {amount} {name}!",
+    "hint": ["Here's a little hint from me.", "Let me help you a bit."],
+    "lesson": ["Let's read this together.", "This part is interesting!"],
+    "breakStart": ["Study break! I'll wait right here.", "Time to study a little. You can do it!"]
   }
 }

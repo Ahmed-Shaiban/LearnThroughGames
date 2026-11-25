@@ -965,6 +965,7 @@ app.whenReady().then(async () => {
       reduceMotion: settings.reduceMotion,
       feedbackSeconds: settings.feedbackSeconds,
       soundVolume: settings.sounds ? settings.soundVolume : 0,
+      companion: settings.companion,
     });
     connectClient(running.hub.port, running.hub.token, overlay);
   });
